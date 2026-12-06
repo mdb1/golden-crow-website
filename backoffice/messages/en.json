@@ -444,7 +444,7 @@
         "nutrition": "Nutrition",
         "payments": "Payments",
         "summary": "Summary",
-        "mobilitySessions": "Mobility sessions"
+        "mobilitySessions": "Mobility routines"
       },
       "personalRecords": {
         "title": "Personal records",
@@ -571,12 +571,12 @@
         "showMore": "See more ({count})"
       },
       "mobilitySessions": {
-        "title": "Mobility sessions",
-        "empty": "No mobility sessions logged yet.",
-        "statSessions": "sessions",
+        "title": "Mobility routines",
+        "empty": "No mobility routines logged yet.",
+        "statSessions": "routines",
         "statMinutes": "minutes",
         "minutesUnit": "min",
-        "barLabel": "sessions",
+        "barLabel": "routines",
         "rangeAll": "All",
         "range90": "90d",
         "range30": "30d",
@@ -747,7 +747,7 @@
           "bodyWeight": "Body weight",
           "muscleGroups": "Weekly sets and volume",
           "volume": "Volume and workouts",
-          "mobilitySessions": "Mobility sessions",
+          "mobilitySessions": "Mobility routines",
           "habits": "Habits",
           "exerciseProgress": "Per-exercise progression",
           "dailySteps": "Daily steps",

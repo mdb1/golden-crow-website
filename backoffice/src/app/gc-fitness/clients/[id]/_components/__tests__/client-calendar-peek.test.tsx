@@ -154,6 +154,7 @@ function chip(overrides: Partial<MonthWorkoutChip> = {}): MonthWorkoutChip {
     clientId: CLIENT_ID,
     scheduledFor: SOURCE_DAY,
     originallyScheduledFor: null,
+    kind: "strength",
     templateName: "Push Day",
     templateTag: "push",
     status: "scheduled",

@@ -49,8 +49,17 @@ describe("buildDefaults", () => {
       description: { en: "", es: "" },
       tag: "custom",
       tags: [],
+      kind: "strength",
       exercises: [],
     });
+  });
+
+  // gc-fitness#1734 — the form always holds a concrete kind; absent / unknown on the stored
+  // doc or draft ⇒ strength, so a pre-2.4.0 routine opens with «Entrenamiento» selected.
+  it("restores the routine kind, defaulting to strength", () => {
+    expect(buildDefaults({ name: { en: "Hips", es: "" }, kind: "mobility" }, "edit").kind).toBe("mobility");
+    expect(buildDefaults({ name: { en: "Legs", es: "" } }, "edit").kind).toBe("strength");
+    expect(buildDefaults({ kind: "yoga" } as never, "edit").kind).toBe("strength");
   });
 
   it("migrates the legacy single tag and mirrors a one-language name", () => {
