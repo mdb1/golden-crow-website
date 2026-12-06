@@ -32,6 +32,7 @@ import { civilDateFormat } from "./civil-date";
 import { coachVisibleClientName } from "./client-name";
 import { resolveExerciseDocsById } from "./exercise-resolution";
 import { CIVIL_DATE_REGEX } from "./workout-assignment-schema";
+import { isMobilityAssignment, type WorkoutKind } from "./workout-kind";
 import {
   coerceLegacyHabitLogValue,
   logCountsAsCompleted,
@@ -88,6 +89,9 @@ export interface MonthWorkoutChip {
   originallyScheduledFor: string | null;
   templateName: string;
   templateTag: string | null;
+  /** gc-fitness#1734 — `templateSnapshot.kind`, absent ⇒ strength. Drives the chip's own
+   *  mobility palette + glyph + «Movilidad» tooltip. */
+  kind: WorkoutKind;
   status: "scheduled" | "started" | "completed" | "missed";
   seriesId: string | null;
   recurrenceKind: string | null;
@@ -411,6 +415,8 @@ export interface AssignmentDetail {
   status: "scheduled" | "started" | "completed" | "missed";
   templateName: string;
   templateTag: string | null;
+  /** gc-fitness#1734 — frozen `templateSnapshot.kind`; the dialog shows a «Movilidad» badge. */
+  kind: WorkoutKind;
   meetingNotes: string | null;
   seriesId: string | null;
   recurrence: Record<string, unknown> | null;
@@ -572,6 +578,7 @@ export async function getAssignmentDetail(id: string): Promise<AssignmentDetail>
       ((data.status as AssignmentDetail["status"]) ?? "scheduled"),
     templateName,
     templateTag,
+    kind: isMobilityAssignment(data) ? "mobility" : "strength",
     meetingNotes:
       typeof data.meetingNotes === "string" ? data.meetingNotes : null,
     seriesId,
@@ -960,7 +967,7 @@ async function loadMonthForClients(
       clientId?: string;
       scheduledFor?: string;
       originallyScheduledFor?: string;
-      templateSnapshot?: { name?: unknown; tag?: unknown; exercises?: unknown };
+      templateSnapshot?: { name?: unknown; tag?: unknown; kind?: unknown; exercises?: unknown };
       seriesId?: string | null;
       recurrence?: { kind?: string };
       status?: string;
@@ -1017,6 +1024,7 @@ async function loadMonthForClients(
       originallyScheduledFor: originalCivil,
       templateName,
       templateTag: tag,
+      kind: isMobilityAssignment(data) ? "mobility" : "strength",
       status,
       seriesId: data.seriesId ?? null,
       recurrenceKind:
