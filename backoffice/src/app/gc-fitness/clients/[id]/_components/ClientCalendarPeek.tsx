@@ -68,7 +68,8 @@ export function ClientCalendarPeek({
 }) {
   const locale = useLocale();
   const t = useTranslations("clients.detail.calendarPeek");
-  const mobilityLabel = useTranslations("common.workoutKind")("mobility");
+  const tKind = useTranslations("common.workoutKind");
+  const mobilityLabel = tKind("mobility");
   const [peek, setPeek] = useState(initialPayload);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

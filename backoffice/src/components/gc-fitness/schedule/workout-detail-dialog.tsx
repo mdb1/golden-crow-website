@@ -524,7 +524,8 @@ function ShareCardSlot({
 }
 
 function DetailBody({ data }: { data: AssignmentDetail }) {
-  const tKindLabel = useTranslations("common.workoutKind")("label");
+  const tKind = useTranslations("common.workoutKind");
+  const tKindLabel = tKind("label");
   const recurrence = recurrenceLabel(data.recurrence);
 
   return (
