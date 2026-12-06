@@ -8,7 +8,8 @@
 //     gc-fitness/Packages/GCFitnessCore/Sources/GCFitnessCore/Schema/ExerciseRef.swift
 //     .planning/schemas/workout-templates.md
 //     firestore.rules (planned P04-02 keys() guard)
-//   in the SAME commit. Drift between the surfaces is a Pitfall 7 contract
+//   in the SAME commit (gc-fitness#1734: `kind` is documented there by M1 #1746). Drift
+//   between the surfaces is a Pitfall 7 contract
 //   break — the JSON-substring tests on the Swift side + this schema's
 //   `safeParse` round-trip on the TS side both lock the literal field names.
 //
@@ -32,6 +33,12 @@
 import { z } from "zod";
 
 import { SET_TYPES } from "./set-type";
+import { WORKOUT_KINDS } from "./workout-kind";
+
+// gc-fitness#1734 (2.4.0) — routine kind. OPTIONAL on input and absent ⇒ strength; the Server
+// Action never writes `"strength"` (see `kindWireFields`), so old docs and new strength docs
+// look identical on the wire. Twin: Swift `WorkoutTemplate.kind: WorkoutKind?`.
+export const workoutKindSchema = z.enum(WORKOUT_KINDS);
 
 // Tags are trainer-defined free text in v1. We still keep the canonical
 // defaults in the UI, but the schema no longer hard-codes a closed enum.
@@ -244,6 +251,7 @@ export const workoutTemplateSchema = z.object({
     .optional(),
   tag: workoutTagSchema,
   tags: workoutTagsSchema,
+  kind: workoutKindSchema.optional(),
   exercises: z
     .array(exerciseRefSchema)
     .min(1, "Add at least one exercise to the template.")
@@ -265,6 +273,7 @@ export const workoutTemplateUpdateSchema = z.object({
     .optional(),
   tag: workoutTagSchema.optional(),
   tags: workoutTagsSchema.optional(),
+  kind: workoutKindSchema.optional(),
   exercises: z
     .array(exerciseRefSchema)
     .min(1, "Add at least one exercise to the template.")

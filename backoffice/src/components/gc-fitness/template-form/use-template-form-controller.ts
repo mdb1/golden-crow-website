@@ -62,6 +62,9 @@ export function useTemplateFormController({
   pickerInitialFilters,
 }: TemplateFormProps) {
   const t = useTranslations("templates.form");
+  // gc-fitness#1734 — the kind strings are shared across surfaces (list filter, calendar,
+  // feeds), so they live under `common.workoutKind`, not in the form namespace.
+  const tKind = useTranslations("common.workoutKind");
   const tHeatmap = useTranslations("muscleHeatmap");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -841,6 +844,7 @@ export function useTemplateFormController({
     exerciseLibrary,
     tagSourceTemplates,
     t,
+    tKind,
     tHeatmap,
     router,
     initialDefaults,

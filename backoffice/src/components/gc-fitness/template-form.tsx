@@ -60,6 +60,7 @@ import { ExercisePickerPopover } from "./exercise-picker-popover";
 import { WorkoutMuscleHeatmapSection } from "./workout-muscle-heatmap-section";
 import { ExerciseMultiAddDialog } from "./exercise-multi-add-dialog";
 import { TemplateTagsPicker } from "./template-tags-picker";
+import { WorkoutKindSegmentedControl } from "./workout-kind-segmented-control";
 
 import type { TemplateFormProps } from "./template-form/types";
 import { SortableExerciseRow } from "./template-form/sortable-exercise-row";
@@ -90,6 +91,7 @@ export function TemplateForm(props: TemplateFormProps) {
     remove,
     move,
     t,
+    tKind,
     tHeatmap,
     esPrimary,
     primaryLang,
@@ -216,6 +218,29 @@ export function TemplateForm(props: TemplateFormProps) {
                 />
               </FormControl>
               <FormDescription>{t("tagsHint")}</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* gc-fitness#1734 — routine kind (D3): «Entrenamiento» / «Movilidad». A mobility
+            routine is shown everywhere with a badge but never counts as a workout
+            (ring, streak, roster, charts). Default strength; the wire omits strength. */}
+        <FormField
+          control={form.control}
+          name="kind"
+          render={({ field }) => (
+            <FormItem className="max-w-2xl">
+              <FormLabel>{tKind("label")}</FormLabel>
+              <FormControl>
+                <WorkoutKindSegmentedControl
+                  value={field.value ?? "strength"}
+                  onChange={field.onChange}
+                  ariaLabel={tKind("label")}
+                  labels={{ strength: tKind("strength"), mobility: tKind("mobility") }}
+                />
+              </FormControl>
+              <FormDescription>{t("kindHint")}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
