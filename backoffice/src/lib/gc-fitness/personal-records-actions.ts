@@ -15,6 +15,7 @@ import { adminCanViewClientUnderCoach } from "@/lib/gc-fitness/coachless-user-mo
 import { gcFitnessFirestore } from "@/lib/firebase/gc-fitness-admin";
 import { readClientUserDoc } from "@/lib/gc-fitness/client-doc-read";
 import { FirestoreCollections } from "@/lib/gc-fitness/collections";
+import { isMobilityLog } from "@/lib/gc-fitness/workout-kind";
 import {
   buildPersonalRecords,
   flattenLogPRs,
@@ -112,6 +113,10 @@ async function loadClientPersonalRecords(
 
   for (const doc of snap.docs) {
     const data = doc.data() as Record<string, unknown>;
+
+    // gc-fitness#1734 (D2) — no PRs are detected on a mobility log (apps + functions), and
+    // the board does not read a stale one either: the session is not strength work.
+    if (isMobilityLog(data)) continue;
 
     // Names from the log's templateSnapshot (same source the detail builder uses).
     const templateExercises =

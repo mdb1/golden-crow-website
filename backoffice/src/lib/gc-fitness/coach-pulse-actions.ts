@@ -6,6 +6,7 @@ import { getCurrentTrainer } from "./auth-helpers";
 import { civilDateFormat, civilDateToday } from "./civil-date";
 import { assignedBy } from "./assigned-by";
 import { FirestoreCollections } from "./collections";
+import { isMobilityAssignment, isMobilityLog } from "./workout-kind";
 import { listClients, type ClientRosterEntry } from "./client-roster";
 import { coerceLegacyHabitLogValue } from "./habit-compliance";
 import { isHabitScheduledOn } from "./habit-schedule";
@@ -350,6 +351,7 @@ export async function getCoachPulse(): Promise<CoachPulse> {
       if (!scheduledFor || !clientId) return null;
       if (!rosterUids.has(clientId)) return null; // stale trainerId — issue #446
       if (scheduledFor < windowStart || scheduledFor > windowEnd) return null;
+      if (isMobilityAssignment(data)) return null; // gc-fitness#1734 (D2) — not a workout
       return { clientId, scheduledFor };
     })
     .filter((row): row is Assignment => row !== null);
@@ -376,6 +378,7 @@ export async function getCoachPulse(): Promise<CoachPulse> {
         typeof data.clientId === "string" ? data.clientId : "";
       if (!clientId) return null;
       if (!rosterUids.has(clientId)) return null; // stale trainerId — issue #446
+      if (isMobilityLog(data)) return null; // gc-fitness#1734 (D2) — not a workout
       const startedAt = asDate(data.startedAt) ?? asDate(data.createdAt);
       if (!startedAt) return null;
       const civilDate = civilDateFormat(startedAt, trainerTz);

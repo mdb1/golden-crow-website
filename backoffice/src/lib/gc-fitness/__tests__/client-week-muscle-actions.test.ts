@@ -119,6 +119,18 @@ it("queries the client's Monday→Sunday calendar week and counts planned non-wa
   expect(mockCivilDateToday).not.toHaveBeenCalled();
 });
 
+it("gc-fitness#1734: a mobility assignment in the week adds no sets to the heatmap", async () => {
+  fake.seed({
+    "workout_assignments/a-mob": {
+      clientId: "client-1",
+      scheduledFor: "2026-10-14",
+      templateSnapshot: { kind: "mobility", exercises: [{ exerciseId: "bench", sets: 50 }] },
+    },
+  });
+  const res = await getClientWeekMuscleMap({ clientId: "client-1", anchorCivil: "2026-10-15" });
+  expect(res.totalSets).toBe(9);
+});
+
 it("a Sunday anchor belongs to the week that started the previous Monday", async () => {
   const res = await getClientWeekMuscleMap({ clientId: "client-1", anchorCivil: "2026-10-18" });
   expect(res.weekStartCivil).toBe("2026-10-12");
