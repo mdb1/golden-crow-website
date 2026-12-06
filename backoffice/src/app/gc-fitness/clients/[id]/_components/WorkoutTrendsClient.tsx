@@ -4,6 +4,9 @@
 // Holds the selected range, re-buckets the server-provided session points,
 // and renders the frequency bar chart + summary stats. All math is local —
 // the server shipped one lightweight point per counted session.
+//
+// gc-fitness#1734 — also the body of MobilitySessionsClient (`variant="mobility"`):
+// same buckets and bars, but the stats are sessions + minutes (no sets, no volume).
 
 import { useMemo, useState } from "react";
 import { useLocale } from "next-intl";
@@ -34,9 +37,16 @@ export interface WorkoutTrendPoint {
   sets: number;
   /** tonnage (kg) of completed, non-warmup sets, rounded. */
   volumeKg: number;
+  /** gc-fitness#1734 — whole minutes of the session (stored duration, else completedAt −
+   *  startedAt), or null when unknown. The mobility variant sums it. */
+  durationMinutes?: number | null;
 }
 
+export type WorkoutTrendsVariant = "workouts" | "mobility";
+
 export interface WorkoutTrendsClientProps {
+  /** `workouts` (default): sessions · sets · volume. `mobility`: sessions · minutes. */
+  variant?: WorkoutTrendsVariant;
   points: WorkoutTrendPoint[];
   today: string;
   rangeStarts: Record<TrendRangeKey, string>;
@@ -44,9 +54,12 @@ export interface WorkoutTrendsClientProps {
     title: string;
     empty: string;
     statWorkouts: string;
-    statSets: string;
-    statVolume: string;
-    volumeUnit: string;
+    statSets?: string;
+    statVolume?: string;
+    volumeUnit?: string;
+    /** Mobility variant only. */
+    statMinutes?: string;
+    minutesUnit?: string;
     barLabel: string;
     ranges: Record<TrendRangeKey, string>;
   };
@@ -70,6 +83,7 @@ function formatVolume(kg: number): string {
 }
 
 export function WorkoutTrendsClient({
+  variant = "workouts",
   points,
   today,
   rangeStarts,
@@ -87,9 +101,10 @@ export function WorkoutTrendsClient({
         acc.workouts += 1;
         acc.sets += p.sets;
         acc.volumeKg += p.volumeKg;
+        acc.minutes += p.durationMinutes ?? 0;
         return acc;
       },
-      { workouts: 0, sets: 0, volumeKg: 0 },
+      { workouts: 0, sets: 0, volumeKg: 0, minutes: 0 },
     );
 
     const granularity = bucketGranularity(range);
@@ -139,14 +154,24 @@ export function WorkoutTrendsClient({
         <p className="text-sm text-muted-foreground">{labels.empty}</p>
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-3 gap-2">
-            <Stat value={String(totals.workouts)} label={labels.statWorkouts} />
-            <Stat value={String(totals.sets)} label={labels.statSets} />
-            <Stat
-              value={`${formatVolume(totals.volumeKg)} ${labels.volumeUnit}`}
-              label={labels.statVolume}
-            />
-          </div>
+          {variant === "mobility" ? (
+            <div className="mb-3 grid grid-cols-2 gap-2" data-testid="mobility-sessions-stats">
+              <Stat value={String(totals.workouts)} label={labels.statWorkouts} />
+              <Stat
+                value={`${totals.minutes} ${labels.minutesUnit ?? "min"}`}
+                label={labels.statMinutes ?? ""}
+              />
+            </div>
+          ) : (
+            <div className="mb-3 grid grid-cols-3 gap-2">
+              <Stat value={String(totals.workouts)} label={labels.statWorkouts} />
+              <Stat value={String(totals.sets)} label={labels.statSets ?? ""} />
+              <Stat
+                value={`${formatVolume(totals.volumeKg)} ${labels.volumeUnit ?? "kg"}`}
+                label={labels.statVolume ?? ""}
+              />
+            </div>
+          )}
 
           <div className="h-44 w-full rounded-md border bg-muted/20 p-2 sm:p-3">
             <ResponsiveContainer width="100%" height="100%">
@@ -186,7 +211,7 @@ export function WorkoutTrendsClient({
                 />
                 <Bar
                   dataKey="count"
-                  fill="var(--chart-1)"
+                  fill={variant === "mobility" ? "var(--chart-2)" : "var(--chart-1)"}
                   radius={[3, 3, 0, 0]}
                   maxBarSize={28}
                 />
