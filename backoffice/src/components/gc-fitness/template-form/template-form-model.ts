@@ -7,6 +7,7 @@
 
 import { mirrorLocalizedBlank } from "@/components/gc-fitness/localized-field";
 import { type SetType, isSetType } from "@/lib/gc-fitness/set-type";
+import { parseWorkoutKind } from "@/lib/gc-fitness/workout-kind";
 import type { WorkoutTemplateInput } from "@/lib/gc-fitness/workout-template-schema";
 
 import type { TemplateFormMode } from "./types";
@@ -132,6 +133,9 @@ export function buildDefaults(
     description: mirrorLocalizedBlank(passed?.description ?? { en: "", es: "" }),
     tag: passed?.tag ?? restoredTags[0] ?? "custom",
     tags: restoredTags,
+    // gc-fitness#1734 — absent (every pre-2.4.0 doc / draft) ⇒ strength. The form always
+    // holds a concrete value so the segmented control has a selection.
+    kind: parseWorkoutKind(passed?.kind),
     exercises: withTransitionRestDefault(passed?.exercises),
   };
 }

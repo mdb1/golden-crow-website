@@ -22,6 +22,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 
 import { FirestoreCollections } from "./collections";
+import { isMobilityLog } from "./workout-kind";
 import { chunkList } from "./map-in-batches";
 import {
   filterPrLogsToRoster,
@@ -98,7 +99,9 @@ export function buildPrNotifications(
   const rows = filterPrLogsToRoster(
     logs.map((log) => ({ ...log, clientId: log.data.clientId })),
     opts.rosterUids,
-  ).filter((row) => row.data.deleted !== true);
+  )
+    // gc-fitness#1734 (D2) — a mobility session carries no PR and never feeds the baseline.
+    .filter((row) => row.data.deleted !== true && !isMobilityLog(row.data));
 
   const candidates = rows
     .filter((row) => row.data.trainerId === opts.trainerUid)

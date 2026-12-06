@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { WorkoutKindBadge } from "@/components/gc-fitness/workout-kind-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -523,6 +524,8 @@ function ShareCardSlot({
 }
 
 function DetailBody({ data }: { data: AssignmentDetail }) {
+  const tKind = useTranslations("common.workoutKind");
+  const tKindLabel = tKind("label");
   const recurrence = recurrenceLabel(data.recurrence);
 
   return (
@@ -557,6 +560,16 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
             <Badge variant="secondary" className="mt-1">
               {data.templateTag}
             </Badge>
+          </div>
+        ) : null}
+        {data.kind === "mobility" ? (
+          // gc-fitness#1734 — a mobility routine is shown like any other assignment, but it
+          // never counts as a workout; the badge says why the calendar tints it differently.
+          <div>
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              {tKindLabel}
+            </p>
+            <WorkoutKindBadge kind={data.kind} className="mt-1" />
           </div>
         ) : null}
         {recurrence ? (

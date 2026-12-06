@@ -78,6 +78,8 @@ import {
   sortFavoritesFirst,
 } from "@/lib/gc-fitness/favorites";
 import { FavoriteStarButton } from "@/components/gc-fitness/favorite-star-button";
+import { WorkoutKindBadge } from "@/components/gc-fitness/workout-kind-badge";
+import { parseWorkoutKind, type WorkoutKind } from "@/lib/gc-fitness/workout-kind";
 import type { TemplateListRow } from "@/components/gc-fitness/templates/types";
 import { TemplateAssignmentsView } from "./_components/TemplateAssignmentsView";
 
@@ -120,8 +122,12 @@ interface NewTemplateDraft {
   description?: { en?: string; es?: string };
   tag?: string;
   tags?: string[];
+  kind?: string;
   exercises?: Array<unknown>;
 }
+
+/** gc-fitness#1734 — the library's «Tipo» filter: every routine, or one kind. */
+type KindFilter = "all" | WorkoutKind;
 
 function readNewDraft(): NewTemplateDraft | null {
   if (typeof window === "undefined") return null;
@@ -170,12 +176,14 @@ export function TemplatesLibraryClient({
   const router = useRouter();
   const t = useTranslations("templates.list");
   const tFilters = useTranslations("exercises.filters");
+  const tKind = useTranslations("common.workoutKind");
   const locale = useLocale();
   const queryClient = useQueryClient();
   // TODOS = the template list (default); Asignaciones = grouped by template.
   const [view, setView] = useState<"all" | "assignments">("all");
   const [sortByAssignments, setSortByAssignments] = useState(false);
   const [tagFilter, setTagFilter] = useState("");
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [mineOnly, setMineOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [confirmDelete, setConfirmDelete] =
@@ -247,6 +255,7 @@ export function TemplatesLibraryClient({
         : newDraft.tag
           ? [newDraft.tag]
           : [],
+      kind: parseWorkoutKind(newDraft.kind),
       exerciseCount,
       estimatedDurationMinutes: estimateTemplateDurationMinutesFromRaw(
         newDraft.exercises,
@@ -267,6 +276,11 @@ export function TemplatesLibraryClient({
       list = list.filter(
         (row) => row.trainerId === trainerUid && !row.isStandard,
       );
+    }
+    // gc-fitness#1734 — «Tipo»: Todas / Entrenamiento / Movilidad. Rows without the field
+    // are strength (`parseWorkoutKind` already normalized them in the action).
+    if (kindFilter !== "all") {
+      list = list.filter((row) => row.kind === kindFilter);
     }
     const needle = tagFilter.trim();
     if (needle) {
@@ -315,6 +329,7 @@ export function TemplatesLibraryClient({
   }, [
     data,
     mineOnly,
+    kindFilter,
     trainerUid,
     tagFilter,
     draftRow,
@@ -384,7 +399,8 @@ export function TemplatesLibraryClient({
     }
   }, [confirmDelete, queryClient, t]);
 
-  const hasFilter = tagFilter.trim().length > 0 || mineOnly || favoritesOnly;
+  const hasFilter =
+    tagFilter.trim().length > 0 || mineOnly || favoritesOnly || kindFilter !== "all";
   const isUnfilteredEmpty = !isLoading && !hasFilter && rows.length === 0;
   const isFilteredEmpty = !isLoading && hasFilter && rows.length === 0;
 
@@ -497,6 +513,38 @@ export function TemplatesLibraryClient({
           >
             {tFilters("mineOnlyLabel")}
           </button>
+        </div>
+        {/* gc-fitness#1734 — «Tipo de rutina»: Todas / Entrenamiento / Movilidad. */}
+        <div
+          role="radiogroup"
+          aria-label={tKind("label")}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/70 p-1"
+        >
+          {(
+            [
+              ["all", t("kindFilterAll")],
+              ["strength", tKind("strength")],
+              ["mobility", tKind("mobility")],
+            ] as const satisfies ReadonlyArray<readonly [KindFilter, string]>
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={kindFilter === value}
+              data-testid={`template-kind-filter-${value}`}
+              onClick={() => setKindFilter(value)}
+              data-active={kindFilter === value}
+              className={cn(
+                "min-h-9 rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                kindFilter === value
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         {/* #297 — favorites-only toggle. */}
         <button
@@ -657,6 +705,9 @@ export function TemplatesLibraryClient({
                               Standard
                             </Badge>
                           ) : null}
+                          {/* gc-fitness#1734 — mobility routines are flagged; strength
+                              rows show nothing. */}
+                          <WorkoutKindBadge kind={row.kind} />
                           {allTags.map((raw) => (
                             <Badge
                               key={raw}

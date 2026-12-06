@@ -19,7 +19,7 @@ export type ClientSectionId = (typeof CLIENT_SECTION_IDS)[number];
 
 /** The sections that host charts, and their slots (rendered in the page's `chartSlots` order). */
 export const CLIENT_SECTION_CHARTS = {
-  entrenamiento: ["volume", "muscleGroups", "exerciseProgress", "personalRecords"],
+  entrenamiento: ["volume", "mobilitySessions", "muscleGroups", "exerciseProgress", "personalRecords"],
   habitos: ["habits", "dailySteps"],
   progreso: ["bodyWeight"],
 } as const satisfies Partial<Record<ClientSectionId, readonly ClientChartId[]>>;

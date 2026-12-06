@@ -113,6 +113,7 @@ function chip(overrides: Partial<MonthWorkoutChip> = {}): MonthWorkoutChip {
     clientId: ANA.uid,
     scheduledFor: "2026-09-15",
     originallyScheduledFor: null,
+    kind: "strength",
     templateName: "Push Day",
     templateTag: "push",
     status: "scheduled",

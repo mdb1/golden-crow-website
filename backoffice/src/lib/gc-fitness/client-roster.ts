@@ -46,6 +46,7 @@ import { gcFitnessAuth, gcFitnessFirestore } from "@/lib/firebase/gc-fitness-adm
 import { getCurrentTrainer } from "./auth-helpers";
 import { assignedBy } from "./assigned-by";
 import { FirestoreCollections } from "./collections";
+import { isMobilityAssignment, isMobilityLog } from "./workout-kind";
 import { coachVisibleClientName } from "./client-name";
 import { coerceLegacyHabitLogValue } from "./habit-compliance";
 import { isHabitNotDeleted } from "./habit-visibility";
@@ -679,8 +680,16 @@ async function computeClientStats(
   const thisWeekComplianceRatio =
     complianceCount > 0 ? complianceSum / complianceCount : 0;
 
+  // gc-fitness#1734 (D2) — mobility never counts as a workout: not assigned, not missed, not
+  // completed, not "something to do soon". `lastWorkoutAtMs` (= last ACTIVITY, the
+  // inactivity signal) deliberately keeps mobility: a client who stretched yesterday is active.
+  const notMobilityAssignment = (d: { data: () => unknown }) =>
+    !isMobilityAssignment(d.data() as Record<string, unknown>);
+  const notMobilityLog = (d: { data: () => unknown }) =>
+    !isMobilityLog(d.data() as Record<string, unknown>);
+
   // 11-06: derive missed workouts + needs-attention.
-  const assignmentDocs = assignedLast7Snap.docs.filter(notInherited);
+  const assignmentDocs = assignedLast7Snap.docs.filter(notInherited).filter(notMobilityAssignment);
   const scheduledOf = (d: { get: (f: string) => unknown }) => {
     const v = d.get("scheduledFor");
     return typeof v === "string" ? v : "";
@@ -703,7 +712,10 @@ async function computeClientStats(
       const habit = h.data() as Record<string, unknown>;
       return soonDays.some((day) => isHabitScheduledOn(habit, day));
     });
-  const completedCount = completedLast7Snap.docs.filter(notInherited).filter((doc) => {
+  const completedCount = completedLast7Snap.docs
+    .filter(notInherited)
+    .filter(notMobilityLog)
+    .filter((doc) => {
     const raw = doc.get("startedAt");
     const startedAt =
       raw && typeof (raw as { toDate?: () => Date }).toDate === "function"
@@ -731,7 +743,9 @@ async function computeClientStats(
   // re-logged/ad-hoc logs double-counted. The assignment `status` is the
   // single source of truth iOS maintains (transitionToCompleted on finish)
   // and what the client's own calendar shows.
-  const assignedThisMonth = assignedThisMonthSnap.docs.filter(notInherited);
+  const assignedThisMonth = assignedThisMonthSnap.docs
+    .filter(notInherited)
+    .filter(notMobilityAssignment);
   const workoutsScheduledThisMonth = assignedThisMonth.length;
   const workoutsCompletedThisMonth = assignedThisMonth.filter(
     (doc) => doc.get("status") === "completed",

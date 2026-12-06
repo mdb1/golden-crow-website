@@ -32,6 +32,7 @@ import { adminCanViewClientUnderCoach } from "@/lib/gc-fitness/coachless-user-mo
 import { gcFitnessFirestore } from "@/lib/firebase/gc-fitness-admin";
 import { readClientUserDoc } from "@/lib/gc-fitness/client-doc-read";
 import { FirestoreCollections } from "@/lib/gc-fitness/collections";
+import { isMobilityAssignment, isMobilityLog } from "@/lib/gc-fitness/workout-kind";
 import { civilDateFormat, civilDateToday } from "@/lib/gc-fitness/civil-date";
 import { effectiveSetType, type SetType } from "@/lib/gc-fitness/set-type";
 import { wireSetLoadKg } from "@/lib/gc-fitness/live-workout-volume";
@@ -333,6 +334,10 @@ async function loadClientExerciseProgress(
   for (const doc of snap.docs) {
     const data = doc.data() as Record<string, unknown>;
 
+    // gc-fitness#1734 (D2) — a mobility session is not training progress: no points, no
+    // per-exercise history, no weekly sets / volume. Filtered at the entry, like every counter.
+    if (isMobilityLog(data)) continue;
+
     // Only completed sessions contribute (a stamped completion or ≥1 completed
     // set). Drops empty/abandoned drafts, matching the workout-trends widget.
     const startedAt = toDate(data.startedAt) ?? toDate(data.createdAt);
@@ -528,6 +533,8 @@ async function loadClientExerciseProgress(
     // Only not-yet-done work is projected — a `started`/`completed`/`missed`
     // assignment is already represented by (or excluded from) the actuals.
     if ((data.status ?? "scheduled") !== "scheduled") continue;
+    // gc-fitness#1734 (D2) — a scheduled mobility routine projects no sets either.
+    if (isMobilityAssignment(data)) continue;
     const scheduledFor =
       typeof data.scheduledFor === "string" ? data.scheduledFor : "";
     if (!scheduledFor) continue;

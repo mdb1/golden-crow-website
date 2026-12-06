@@ -5,14 +5,15 @@
 // habit chips, with drag-to-move and the "+" add popover.
 
 import { useTranslations } from "next-intl";
-import { ArrowRightLeft, Dumbbell } from "lucide-react";
+import { ArrowRightLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MonthHabitChip, MonthWorkoutChip } from "@/lib/gc-fitness/schedule-month-actions";
 import { ClientOwnedBadge, HabitChip, InheritedBadge } from "../habit-chip";
 
 import { type ClientLite, formatMovedFromLabel } from "@/lib/gc-fitness/month-calendar-model";
 import { paletteFor, workoutChipClass } from "./palette";
-import { AddPopover, inlineWorkoutSummary, StatusDogear, workoutSummaryLabel } from "./chip-parts";
+import { AddPopover, inlineWorkoutSummary, StatusDogear, WorkoutChipGlyph, workoutSummaryLabel } from "./chip-parts";
+import { WorkoutKindBadge } from "@/components/gc-fitness/workout-kind-badge";
 
 export interface DayCellProps {
   civil: string;
@@ -67,6 +68,7 @@ export function DayCell({
 }: DayCellProps) {
   // Issue #449 — chip tooltip suffix for client self-assigned workouts.
   const t = useTranslations("schedule.calendar");
+  const tKind = useTranslations("common.workoutKind");
   return (
     <div
       onDragOver={onDragOver}
@@ -183,7 +185,7 @@ export function DayCell({
                       onClick={() => onClickChip(w)}
                       className={cn(
                         "group/chip relative flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded border px-1.5 py-1 pr-3 text-left text-[11px] leading-tight hover:brightness-95",
-                        workoutChipClass(w.status),
+                        workoutChipClass(w.status, w.kind),
                       )}
                       title={[
                         w.templateName,
@@ -192,11 +194,12 @@ export function DayCell({
                         movedFromLabel,
                         w.selfAssigned ? t("clientCreatedBadge") : null,
                         w.inherited ? t("inheritedBadge") : null,
+                        w.kind === "mobility" ? tKind("mobility") : null,
                       ]
                         .filter(Boolean)
                         .join(" — ")}
                     >
-                      <Dumbbell className="size-3 shrink-0 opacity-80" />
+                      <WorkoutChipGlyph kind={w.kind} />
                       <span className="min-w-0 flex-1 truncate font-medium">
                         {w.templateName}
                         {inlineWorkoutSummary(w, t) ? (
@@ -207,6 +210,7 @@ export function DayCell({
                       </span>
                       {w.selfAssigned ? <ClientOwnedBadge /> : null}
                       {w.inherited ? <InheritedBadge /> : null}
+                      <WorkoutKindBadge kind={w.kind} compact />
                       {movedFromLabel ? (
                         <ArrowRightLeft
                           className="size-3 shrink-0 opacity-70"

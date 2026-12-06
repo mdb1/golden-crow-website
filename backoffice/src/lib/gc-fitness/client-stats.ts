@@ -45,7 +45,8 @@ import { Timestamp } from "firebase-admin/firestore";
 
 /** Bump when the computation or the stored shape changes: old docs recompute. */
 // v2 (golden-crow-website#535): + `prevWeekComplianceRatio` (the habit-compliance trend).
-export const CLIENT_STATS_VERSION = 2;
+// v3 — gc-fitness#1734: mobility assignments / logs no longer count toward missed / month totals.
+export const CLIENT_STATS_VERSION = 3;
 
 /** A cached doc older than this recomputes even when no trigger marked it dirty. */
 export const CLIENT_STATS_MAX_AGE_MS = 2 * 60 * 60 * 1000;

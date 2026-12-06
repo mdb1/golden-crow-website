@@ -184,6 +184,33 @@ describe("getClientExerciseProgress (trainer)", () => {
     expect(JSON.stringify(out)).not.toContain("500");
   });
 
+  it("gc-fitness#1734: a mobility session contributes no points, sets or projected work", async () => {
+    const before = await getClientExerciseProgress("c1", "UTC");
+    db.seed("workout_logs/MOB", {
+      clientId: "c1",
+      trainerId: "coach-a",
+      status: "completed",
+      kind: "mobility",
+      startedAt: new Date("2026-06-12T15:00:00Z"),
+      templateSnapshot: { kind: "mobility", exercises: [{ exerciseId: "ex-bench", name: { en: "Bench press", es: "Press de banca" } }] },
+      sets: [{ id: "m1", exerciseId: "ex-bench", set_index: 0, weight_kg: 500, reps: 1, completed_at: new Date() }],
+    });
+    db.seed("workout_assignments/future-mob", {
+      clientId: "c1",
+      trainerId: "coach-a",
+      scheduledFor: "2026-06-18",
+      status: "scheduled",
+      templateSnapshot: { kind: "mobility", exercises: [{ exerciseId: "ex-bench", sets: 40, reps: 8 }] },
+    });
+    const out = await getClientExerciseProgress("c1", "UTC");
+    // Same aggregation as before the mobility docs existed: the session and the scheduled
+    // mobility routine (40 "sets" of bench) changed nothing — not even the projected weeks.
+    expect(out).toEqual(before);
+    expect(out.exercises[0]?.sessionCount).toBe(2);
+    expect(out.exerciseSetSessions.map((s) => s.logId)).toEqual(["L1", "L2"]);
+    expect(JSON.stringify(out)).not.toContain("500");
+  });
+
   it("caps the per-exercise set breakdown at 30 sessions and flags it truncated", async () => {
     for (let i = 0; i < 31; i += 1) {
       const day = new Date(Date.UTC(2026, 4, 1 + i, 10));

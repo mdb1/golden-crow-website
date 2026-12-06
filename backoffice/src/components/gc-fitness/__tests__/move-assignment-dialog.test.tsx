@@ -33,6 +33,7 @@ const CHIP: MonthWorkoutChip = {
   clientId: "client-1",
   scheduledFor: "2026-08-05",
   originallyScheduledFor: null,
+  kind: "strength",
   templateName: "Push Day",
   templateTag: "push",
   status: "scheduled",

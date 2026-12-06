@@ -74,6 +74,7 @@ import {
   type ClientChartSlot,
 } from "./_components/ClientChartsSection";
 import { WorkoutTrendsWidget } from "./_components/WorkoutTrendsWidget";
+import { MobilitySessionsWidget } from "./_components/MobilitySessionsWidget";
 import { HabitTrendsWidget } from "./_components/HabitTrendsWidget";
 import { ChatHistoryWidget } from "./_components/ChatHistoryWidget";
 import { BodyWeightTrendChart } from "./_components/BodyWeightTrendChart";
@@ -346,6 +347,18 @@ export default async function ClientDetailPage({
       node: showsChart("volume") ? (
         <Suspense fallback={<WidgetSkeleton title={tSkeleton("workoutTrends")} />}>
           <WorkoutTrendsWidget clientId={id} timezone={timezone} />
+        </Suspense>
+      ) : null,
+    },
+    {
+      // gc-fitness#1734 (D7) — mobility sessions, counted apart from workouts. Shares the
+      // workout_logs read with the volume chart (React-cached loader).
+      id: "mobilitySessions",
+      label: tCharts("items.mobilitySessions"),
+      span: "half",
+      node: showsChart("mobilitySessions") ? (
+        <Suspense fallback={<WidgetSkeleton title={tSkeleton("mobilitySessions")} />}>
+          <MobilitySessionsWidget clientId={id} timezone={timezone} />
         </Suspense>
       ) : null,
     },

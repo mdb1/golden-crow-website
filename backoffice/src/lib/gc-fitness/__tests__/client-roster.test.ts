@@ -397,6 +397,25 @@ describe("listClientsForRoster", () => {
       expect((await rosterRow("c1")).missedWorkoutsLast7Days).toBe(2);
     });
 
+    it("gc-fitness#1734: mobility assignments and logs count toward NOTHING (missed, month, soon)", async () => {
+      seedClient("c1");
+      // Two strength assignments inside the window, one done (strength log) → missed = 1.
+      db.seed("workout_assignments/s1", { clientId: "c1", scheduledFor: "2026-06-12", templateSnapshot: { name: "Legs" } });
+      db.seed("workout_assignments/s2", { clientId: "c1", scheduledFor: "2026-06-15", templateSnapshot: { name: "Push" } });
+      db.seed("workout_logs/w-str", { clientId: "c1", startedAt: ago(DAY) });
+      // Three mobility assignments (one "missed", two future/"soon") and a mobility log: if any
+      // of them counted, missed would read 0 or 2 instead of 1, and the month counts would shift.
+      db.seed("workout_assignments/m1", { clientId: "c1", scheduledFor: "2026-06-13", status: "scheduled", templateSnapshot: { name: "Hips", kind: "mobility" } });
+      db.seed("workout_assignments/m2", { clientId: "c1", scheduledFor: "2026-06-16", status: "completed", templateSnapshot: { name: "Hips", kind: "mobility" } });
+      db.seed("workout_assignments/m3", { clientId: "c1", scheduledFor: "2026-06-18", templateSnapshot: { name: "Hips", kind: "mobility" } });
+      db.seed("workout_logs/w-mob", { clientId: "c1", startedAt: ago(2 * HOUR), kind: "mobility", templateSnapshot: { kind: "mobility" } });
+      const row = await rosterRow("c1");
+      expect(row.missedWorkoutsLast7Days).toBe(1);
+      expect([row.workoutsCompletedThisMonth, row.workoutsScheduledThisMonth]).toEqual([0, 2]);
+      // The mobility session is still ACTIVITY: the client did something 2h ago.
+      expect(row.lastActivityAt).toBe(new Date(NOW.getTime() - 2 * HOUR).toISOString());
+    });
+
     it("missed never goes negative (more logs than assignments)", async () => {
       seedClient("c1");
       db.seed("workout_logs/w1", { clientId: "c1", startedAt: ago(HOUR) });

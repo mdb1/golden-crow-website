@@ -1,5 +1,10 @@
 {
   "common": {
+    "workoutKind": {
+      "label": "Tipo de rutina",
+      "strength": "Entrenamiento",
+      "mobility": "Movilidad"
+    },
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
@@ -438,7 +443,8 @@
         "dailySteps": "Pasos diarios",
         "nutrition": "Nutrición",
         "payments": "Pagos",
-        "summary": "Resumen"
+        "summary": "Resumen",
+        "mobilitySessions": "Rutinas de movilidad"
       },
       "personalRecords": {
         "title": "Récords personales",
@@ -563,6 +569,18 @@
         "deleteConfirm": "¿Eliminar esta nota?",
         "trigger": "Notas",
         "showMore": "Ver más ({count})"
+      },
+      "mobilitySessions": {
+        "title": "Rutinas de movilidad",
+        "empty": "Aún no hay rutinas de movilidad registradas.",
+        "statSessions": "rutinas",
+        "statMinutes": "minutos",
+        "minutesUnit": "min",
+        "barLabel": "rutinas",
+        "rangeAll": "Todo",
+        "range90": "90d",
+        "range30": "30d",
+        "range7": "7d"
       },
       "workoutTrends": {
         "title": "Entrenamientos",
@@ -729,6 +747,7 @@
           "bodyWeight": "Peso",
           "muscleGroups": "Series y volumen por semana",
           "volume": "Volumen y entrenamientos",
+          "mobilitySessions": "Rutinas de movilidad",
           "habits": "Hábitos",
           "exerciseProgress": "Evolución por ejercicio",
           "dailySteps": "Pasos diarios",
@@ -1151,6 +1170,7 @@
       "duplicateFailedToast": "No se pudo duplicar. Intentá de nuevo.",
       "tabAll": "TODOS",
       "tabAssignments": "Asignaciones",
+      "kindFilterAll": "Todas",
       "assignmentsEmpty": "No hay asignaciones próximas.",
       "assignmentsClientCount": "{count, plural, one {# cliente} other {# clientes}}",
       "assignmentsSessions": "{count, plural, one {# entrenamiento} other {# entrenamientos}}",
@@ -1188,6 +1208,7 @@
       "tagsHint": "Podés agregar varias etiquetas a una rutina. Después se usan para filtrar la lista rápidamente.",
       "tagsSuggestionsLabel": "Sugerencias",
       "tagsRemoveAria": "Quitar etiqueta {tag}",
+      "kindHint": "Las rutinas de movilidad se ven en el calendario y el historial con la etiqueta «Movilidad», pero no cuentan como entrenamientos (anillo semanal, racha, gráficos).",
       "endsOnLabel": "Fecha de fin (opcional)",
       "endsOnHint": "Dejalo vacío si la rutina no expira nunca.",
       "endDatePreset": "{months, plural, one {# mes} other {# meses}}",

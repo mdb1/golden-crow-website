@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Circle, Dumbbell, PlusIcon, XCircle } from "lucide-react";
+import { CheckCircle2, Circle, Dumbbell, PlusIcon, StretchHorizontal, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MonthWorkoutChip } from "@/lib/gc-fitness/schedule-month-actions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -53,6 +53,17 @@ export function inlineWorkoutSummary(
   if (w.plannedExercises > 0) return null;
   if (!w.logged || w.logged.sets === 0) return null;
   return ` · ${t("loggedExercises", { count: w.logged.exercises })}`;
+}
+
+/**
+ * gc-fitness#1734 — the leading glyph of a workout chip: a dumbbell for a training routine,
+ * the stretch glyph for a mobility one. Same size/opacity so the chip's layout does not move.
+ */
+export function WorkoutChipGlyph({ kind }: { kind: MonthWorkoutChip["kind"] }) {
+  if (kind === "mobility") {
+    return <StretchHorizontal className="size-3 shrink-0 opacity-80" />;
+  }
+  return <Dumbbell className="size-3 shrink-0 opacity-80" />;
 }
 
 export function StatusGlyph({ status }: { status: MonthWorkoutChip["status"] }) {
