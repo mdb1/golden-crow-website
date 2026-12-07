@@ -46,6 +46,8 @@ export interface ReasonValues {
   count?: number;
   total?: number;
   previous?: number;
+  /** Signed change vs. the previous window as a ratio (−0.6 = "−60 %"), formatted by the page. */
+  delta?: number;
 }
 
 export interface SeriesPoint {
@@ -81,7 +83,7 @@ export type FlowValue =
   | { kind: "count"; n: number }
   | { kind: "none" };
 
-export type FlowSource = "inviteMarkers" | "identityToolkit" | "cloudRun" | "firestoreApi" | "cloudLogging";
+export type FlowSource = "inviteMarkers" | "identityToolkit" | "cloudRun" | "firestoreApi" | "cloudLogging" | "firestore";
 
 export interface FlowHealth {
   /** Stable id; also the message key under `admin.health.flows.<key>`. */
@@ -93,6 +95,12 @@ export interface FlowHealth {
   reasons: Reason[];
   spark?: SeriesPoint[];
   source: FlowSource;
+  /**
+   * Product flows (flows.ts): signed change vs. the previous window as a ratio
+   * (−0.6 = "−60 %"); `null` when the previous window had nothing to compare to.
+   * The page formats it into the `{delta}` placeholder of the detail message.
+   */
+  delta?: number | null;
 }
 
 export interface HealthDashboardData {
@@ -102,6 +110,12 @@ export interface HealthDashboardData {
   rangeEnd: number;
   endpoints: EndpointHealth[];
   flows: FlowHealth[];
+  /**
+   * Product flows (workouts, habits, nutrition, photos, body weight, chat): what the
+   * users actually did in the window vs. the previous one, read from Firestore with
+   * aggregate counts (flows.ts). Empty when the reader failed (see `degraded`).
+   */
+  productFlows: FlowHealth[];
   /** Readers that failed (permission, quota). The page shows them; nothing throws. */
   degraded: Array<{ source: string; message: string }>;
 }

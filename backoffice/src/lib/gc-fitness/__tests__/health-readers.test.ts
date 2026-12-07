@@ -4,7 +4,26 @@
 // Google API responses into our rows. Fixtures are trimmed real responses from
 // gcfitness-3476b (2026-12-07).
 
+// The product-flow reader (flows.ts) talks to Firestore through the Admin SDK; it is
+// mocked here with a hand-rolled db that records every query so the tests can assert
+// the RANGES (previous window, 24 h shift) and the projections, not just the math.
+const mockDb: { db: unknown } = { db: null };
+jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
+  gcFitnessFirestore: () => mockDb.db,
+}));
+
 import { buildEndpointHealth } from "@/lib/gc-fitness/health/endpoints";
+import {
+  ABANDON_GRACE_MS,
+  abandonRange,
+  buildProductFlows,
+  fetchProductFlowCounts,
+  previousRange,
+  SCAN_CAP,
+  tallyAbandon,
+  tallyOverload,
+  type ProductFlowCounts,
+} from "@/lib/gc-fitness/health/flows";
 import { buildFirestoreCounts, buildIdentityCounts, platformOf } from "@/lib/gc-fitness/health/identity";
 import { tallyInviteStatuses } from "@/lib/gc-fitness/health/invites";
 import { buildFlows } from "@/lib/gc-fitness/health/load-health";
@@ -187,5 +206,229 @@ describe("buildFlows — the 2026-12-07 morning, as the dashboard would have sho
     expect(byKey["firestore-denied"].status).toBe("ok");
     expect(byKey["error-logs"]).toMatchObject({ status: "ok", value: { kind: "count", n: 0 } });
     expect(endpoints.find((e) => e.service === "coachresendinvite")?.status).toBe("ok");
+  });
+});
+
+// ── Product flows (flows.ts) ─────────────────────────────────────────────────
+
+interface Filter {
+  field: string;
+  op: string;
+  value: Date;
+}
+interface Seen {
+  counts: Array<{ collection: string; filters: Filter[] }>;
+  reads: Array<{ collection: string; filters: Filter[]; fields: string[]; limit: number | null }>;
+}
+
+/** Minimal Admin-SDK look-alike: where().where().count().get() and where().select().limit().get(). */
+function makeDb(seen: Seen, data: Record<string, Array<Record<string, unknown>>>) {
+  const rows = (collection: string, filters: Filter[]) =>
+    (data[collection] ?? []).filter((d) =>
+      filters.every((f) => {
+        const v = d[f.field];
+        if (!(v instanceof Date)) return false;
+        return f.op === ">=" ? v.getTime() >= f.value.getTime() : v.getTime() < f.value.getTime();
+      }),
+    );
+  const query = (collection: string, filters: Filter[] = [], fields: string[] = [], max: number | null = null) => ({
+    where: (field: string, op: string, value: Date) => query(collection, [...filters, { field, op, value }], fields, max),
+    select: (...f: string[]) => query(collection, filters, f, max),
+    limit: (n: number) => query(collection, filters, fields, n),
+    count: () => ({
+      get: async () => {
+        seen.counts.push({ collection, filters });
+        return { data: () => ({ count: rows(collection, filters).length }) };
+      },
+    }),
+    get: async () => {
+      seen.reads.push({ collection, filters, fields, limit: max });
+      const docs = rows(collection, filters)
+        .slice(0, max ?? undefined)
+        .map((d) => ({ get: (f: string) => d[f] }));
+      return { docs };
+    },
+  });
+  return { collection: (name: string) => query(name) };
+}
+
+const at = (ms: number) => new Date(ms);
+
+describe("product flows — ranges", () => {
+  it("previousRange ends where the window starts and has the same length; abandonRange shifts back 24 h", () => {
+    expect(previousRange({ startMs: T0, endMs: T0 + 2 * HOUR })).toEqual({ startMs: T0 - 2 * HOUR, endMs: T0 });
+    expect(abandonRange({ startMs: T0, endMs: T0 + HOUR })).toEqual({ startMs: T0 - ABANDON_GRACE_MS, endMs: T0 + HOUR - ABANDON_GRACE_MS });
+    expect(ABANDON_GRACE_MS).toBe(24 * HOUR);
+  });
+});
+
+describe("fetchProductFlowCounts", () => {
+  const range = { startMs: T0, endMs: T0 + HOUR };
+  const DAY = 24 * HOUR;
+
+  it("counts each flow in the window and in the previous window with a single-field range", async () => {
+    const seen: Seen = { counts: [], reads: [] };
+    mockDb.db = makeDb(seen, {
+      workout_logs: [
+        // Completed inside the window (completed logs carry completedAt; started an hour before).
+        { startedAt: at(T0 - HOUR + 1), completedAt: at(T0 + 10), status: "completed", prs: [{ exerciseId: "e1" }], progressive_overload: true },
+        { startedAt: at(T0 + 5), completedAt: at(T0 + 20), status: "completed", prs: [] },
+        // Started in the window, still active (not yet abandoned: less than 24 h old).
+        { startedAt: at(T0 + 30), status: "active" },
+        // Previous window: one completed.
+        { startedAt: at(T0 - HOUR + 2), completedAt: at(T0 - HOUR + 30), status: "completed", prs: [] },
+        // Outside both windows.
+        { startedAt: at(T0 - 3 * HOUR), completedAt: at(T0 - 3 * HOUR + 10), status: "completed" },
+        // The shifted abandon window [T0 − 24 h, T0 + 1 h − 24 h): 3 starts, 2 still active.
+        { startedAt: at(T0 - DAY + 1), status: "active" },
+        { startedAt: at(T0 - DAY + 2), status: "active" },
+        { startedAt: at(T0 - DAY + 3), completedAt: at(T0 - DAY + 40), status: "completed" },
+      ],
+      habit_logs: [{ loggedAt: at(T0 + 1) }, { loggedAt: at(T0 + 2), deleted: true }, { loggedAt: at(T0 - 1) }],
+      nutrition_logs: [{ updatedAt: at(T0 + HOUR - 1) }, { updatedAt: at(T0 + HOUR) }],
+      progress_photos: [{ createdAt: at(T0) }],
+      users: [{ bodyWeightRecordedAt: at(T0 + 1) }, { bodyWeightRecordedAt: at(T0 - HOUR) }, { email: "no-weight@x.com" }],
+      chats: [{ lastMessageAt: at(T0 + 1) }, { lastMessageAt: at(T0 + 2) }, { lastMessageAt: at(T0 - 2 * HOUR) }],
+    });
+
+    const c = await fetchProductFlowCounts(range);
+
+    expect(c.workoutsCompleted).toEqual({ current: 2, previous: 1 });
+    expect(c.workoutsStarted).toEqual({ current: 2, previous: 2 });
+    expect(c.abandon).toEqual({ starts: 3, stillActive: 2, capped: false });
+    expect(c.overload).toEqual({ completed: 2, withPr: 1, poMode: 1, capped: false });
+    // An untapped habit log keeps its doc (`deleted: true`): it still counts as a tap.
+    expect(c.habitLogs).toEqual({ current: 2, previous: 1 });
+    // `<` end: a doc exactly at endMs belongs to the next window.
+    expect(c.nutritionDays).toEqual({ current: 1, previous: 0 });
+    expect(c.progressPhotos).toEqual({ current: 1, previous: 0 });
+    // A user without the mirror field is not in the range at all.
+    expect(c.bodyWeightUsers).toEqual({ current: 1, previous: 1 });
+    expect(c.activeChats).toEqual({ current: 2, previous: 0 });
+
+    // 7 flows × 2 windows = 14 aggregate counts, each with exactly one range field (>= start, < end).
+    expect(seen.counts).toHaveLength(14);
+    for (const q of seen.counts) {
+      expect(q.filters.map((f) => f.op)).toEqual([">=", "<"]);
+      expect(new Set(q.filters.map((f) => f.field)).size).toBe(1);
+    }
+    const fieldsByCollection = Object.fromEntries(seen.counts.map((q) => [`${q.collection}.${q.filters[0].field}`, true]));
+    expect(Object.keys(fieldsByCollection).sort()).toEqual([
+      "chats.lastMessageAt",
+      "habit_logs.loggedAt",
+      "nutrition_logs.updatedAt",
+      "progress_photos.createdAt",
+      "users.bodyWeightRecordedAt",
+      "workout_logs.completedAt",
+      "workout_logs.startedAt",
+    ]);
+    // The previous window is [start − len, start).
+    const previousHabits = seen.counts.find((q) => q.collection === "habit_logs" && q.filters[1].value.getTime() === T0);
+    expect(previousHabits?.filters.map((f) => f.value.getTime())).toEqual([T0 - HOUR, T0]);
+
+    // The two projections: status over the 24 h-shifted window; prs + PO flag over completed-in-window.
+    expect(seen.reads).toHaveLength(2);
+    const abandon = seen.reads.find((r) => r.fields.includes("status"));
+    expect(abandon).toMatchObject({ collection: "workout_logs", fields: ["status"], limit: SCAN_CAP });
+    expect(abandon?.filters.map((f) => [f.field, f.value.getTime()])).toEqual([
+      ["startedAt", T0 - DAY],
+      ["startedAt", T0 + HOUR - DAY],
+    ]);
+    const overload = seen.reads.find((r) => r.fields.includes("prs"));
+    expect(overload).toMatchObject({ collection: "workout_logs", fields: ["prs", "progressive_overload"], limit: SCAN_CAP });
+    expect(overload?.filters.map((f) => [f.field, f.value.getTime()])).toEqual([
+      ["completedAt", T0],
+      ["completedAt", T0 + HOUR],
+    ]);
+  });
+
+  it("surfaces a failing query as a rejection (load-health turns it into a degraded row)", async () => {
+    mockDb.db = {
+      collection: () => ({
+        where: () => ({
+          where: () => ({
+            count: () => ({ get: async () => Promise.reject(new Error("PERMISSION_DENIED")) }),
+            select: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }),
+          }),
+        }),
+      }),
+    };
+    await expect(fetchProductFlowCounts(range)).rejects.toThrow("PERMISSION_DENIED");
+  });
+});
+
+describe("tallies", () => {
+  it("tallyOverload counts non-empty prs and progressive_overload === true, and flags the cap", () => {
+    expect(tallyOverload([{ prs: [{}] }, { prs: [] }, { prs: undefined }, { prs: "x" }, { progressive_overload: true }, { progressive_overload: "true" }])).toEqual({
+      completed: 6,
+      withPr: 1,
+      poMode: 1,
+      capped: false,
+    });
+    expect(tallyOverload(Array.from({ length: SCAN_CAP }, () => ({ prs: [] }))).capped).toBe(true);
+  });
+
+  it("tallyAbandon counts only the literal `active` status", () => {
+    expect(tallyAbandon(["active", "completed", "abandoned", undefined, "active"])).toEqual({ starts: 5, stillActive: 2, capped: false });
+    expect(tallyAbandon([])).toEqual({ starts: 0, stillActive: 0, capped: false });
+  });
+});
+
+describe("buildProductFlows — a morning where habits died and PR detection stopped", () => {
+  const counts: ProductFlowCounts = {
+    workoutsCompleted: { current: 48, previous: 50 },
+    workoutsStarted: { current: 55, previous: 52 },
+    abandon: { starts: 40, stillActive: 4, capped: false },
+    overload: { completed: 48, withPr: 0, poMode: 7, capped: false },
+    habitLogs: { current: 3, previous: 120 },
+    nutritionDays: { current: 30, previous: 44 },
+    progressPhotos: { current: 2, previous: 3 },
+    bodyWeightUsers: { current: 0, previous: 0 },
+    activeChats: { current: 12, previous: 11 },
+  };
+
+  it("colors each tile from its evaluator and carries the delta for the detail message", () => {
+    const flows = buildProductFlows(counts);
+    expect(flows.map((f) => f.key)).toEqual([
+      "workouts",
+      "workouts-abandoned",
+      "progressive-overload",
+      "habits",
+      "nutrition",
+      "progress-photos",
+      "body-weight",
+      "chat",
+    ]);
+    expect(flows.every((f) => f.source === "firestore")).toBe(true);
+    const byKey = Object.fromEntries(flows.map((f) => [f.key, f]));
+
+    expect(byKey.workouts).toMatchObject({ status: "ok", value: { kind: "count", n: 48 }, values: { current: 48, previous: 50, started: 55 } });
+    expect(byKey.workouts.delta).toBeCloseTo(-0.04);
+    expect(byKey["workouts-abandoned"]).toMatchObject({ status: "ok", value: { kind: "pct", rate: 0.1 }, values: { stillActive: 4, starts: 40 } });
+    // 48 completed, none with a PR: the detector is dead, not the athletes.
+    expect(byKey["progressive-overload"]).toMatchObject({ status: "crit", value: { kind: "pct", rate: 0 }, values: { withPr: 0, completed: 48, poMode: 7 } });
+    expect(byKey["progressive-overload"].reasons.map((r) => r.key)).toEqual(["noPrsDetected"]);
+    // 120 → 3 is the write path breaking, red.
+    expect(byKey.habits).toMatchObject({ status: "crit", value: { kind: "count", n: 3 } });
+    expect(byKey.habits.delta).toBeCloseTo(-0.975);
+    expect(byKey.habits.reasons[0]).toMatchObject({ key: "flowDrop", values: { count: 3, previous: 120 } });
+    // 44 → 30 is 68 %: amber.
+    expect(byKey.nutrition.status).toBe("warn");
+    // 3 → 2 has no baseline: ok, not a trend.
+    expect(byKey["progress-photos"]).toMatchObject({ status: "ok", delta: expect.any(Number) });
+    // Nothing in either window: grey, headline "—", no delta.
+    expect(byKey["body-weight"]).toMatchObject({ status: "unknown", value: { kind: "none" }, delta: null });
+    expect(byKey.chat.status).toBe("ok");
+  });
+
+  it("notes a capped projection on the two sampled tiles", () => {
+    const flows = buildProductFlows({
+      ...counts,
+      abandon: { starts: SCAN_CAP, stillActive: 10, capped: true },
+      overload: { completed: SCAN_CAP, withPr: 400, poMode: 0, capped: true },
+    });
+    const byKey = Object.fromEntries(flows.map((f) => [f.key, f]));
+    expect(byKey["workouts-abandoned"].reasons).toEqual([{ key: "scanCapped", values: { count: SCAN_CAP } }]);
+    expect(byKey["progressive-overload"].reasons).toEqual([{ key: "scanCapped", values: { count: SCAN_CAP } }]);
   });
 });

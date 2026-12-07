@@ -9,11 +9,12 @@ import { PageHeader } from "@/components/gc-fitness/page-header";
 import { PillTabs } from "@/components/gc-fitness/pill-tabs";
 import { getCurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
 import { loadHealthDashboard } from "@/lib/gc-fitness/health/load-health";
-import { formatReasonValues, ms, p95Band, pct, THRESHOLDS, worst } from "@/lib/gc-fitness/health/thresholds";
+import { formatReasonValues, ms, p95Band, pct, signedPct, THRESHOLDS, worst } from "@/lib/gc-fitness/health/thresholds";
 import {
   HEALTH_WINDOWS,
   isHealthWindow,
   WINDOW_SPEC,
+  type FlowHealth,
   type FlowValue,
   type HealthStatus,
   type HealthWindow,
@@ -77,7 +78,28 @@ export default async function HealthPage({
   const slowest = [...callables].sort((a, b) => (b.p95Ms ?? 0) - (a.p95Ms ?? 0))[0] ?? null;
   const red = data.endpoints.filter((e) => e.status === "crit");
   const amber = data.endpoints.filter((e) => e.status === "warn");
-  const overall = worst(...data.endpoints.map((e) => e.status), ...data.flows.map((f) => f.status));
+  const overall = worst(
+    ...data.endpoints.map((e) => e.status),
+    ...data.flows.map((f) => f.status),
+    ...data.productFlows.map((f) => f.status),
+  );
+
+  // One render site for both flow sections: the `flows.items.<key>` / `sources.<key>` lookups
+  // are dynamic keys (pinned by health-i18n.test.ts), so they must not multiply.
+  const flowTile = (f: FlowHealth) => (
+    <HealthTile
+      key={f.key}
+      title={t(`flows.items.${f.key}.title`)}
+      value={flowValue(f.value)}
+      detail={t(`flows.items.${f.key}.detail`, { ...f.values, delta: signedPct(f.delta, locale) })}
+      status={f.status}
+      statusLabel={statusLabel(f.status)}
+      reasons={f.reasons.map(reason)}
+      source={t(`sources.${f.source}`)}
+    >
+      {f.spark ? <HealthSparkline requests={f.spark} windowSeconds={spec.seconds} /> : null}
+    </HealthTile>
+  );
 
   const errorRate = totals.total ? totals.s5 / totals.total : null;
   const availabilityStatus: HealthStatus =
@@ -183,21 +205,17 @@ export default async function HealthPage({
         <h2 className="text-lg font-semibold">{t("flows.title")}</h2>
         <p className="-mt-2 text-sm text-muted-foreground">{t("flows.subtitle")}</p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {data.flows.map((f) => (
-            <HealthTile
-              key={f.key}
-              title={t(`flows.items.${f.key}.title`)}
-              value={flowValue(f.value)}
-              detail={t(`flows.items.${f.key}.detail`, f.values)}
-              status={f.status}
-              statusLabel={statusLabel(f.status)}
-              reasons={f.reasons.map(reason)}
-              source={t(`sources.${f.source}`)}
-            >
-              {f.spark ? <HealthSparkline requests={f.spark} windowSeconds={spec.seconds} /> : null}
-            </HealthTile>
-          ))}
+          {data.flows.map(flowTile)}
           {data.flows.length === 0 ? <p className="text-sm text-muted-foreground">{t("flows.empty")}</p> : null}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3" aria-label={t("productFlows.aria")} data-testid="health-product-flows">
+        <h2 className="text-lg font-semibold">{t("productFlows.title")}</h2>
+        <p className="-mt-2 text-sm text-muted-foreground">{t("productFlows.subtitle")}</p>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {data.productFlows.map(flowTile)}
+          {data.productFlows.length === 0 ? <p className="text-sm text-muted-foreground">{t("productFlows.empty")}</p> : null}
         </div>
       </section>
 
@@ -222,6 +240,15 @@ export default async function HealthPage({
           signInCrit: pct(THRESHOLDS.signIn.failureCritRate, locale),
           webAbandon: pct(THRESHOLDS.appleWeb.abandonCritRate, locale),
           denied: pct(THRESHOLDS.firestoreDenied.critRate, locale),
+        })}{" "}
+        {t("productThresholdsFooter", {
+          baseline: THRESHOLDS.productFlow.minBaseline,
+          dropWarn: pct(THRESHOLDS.productFlow.dropWarnRatio, locale, 0),
+          dropCrit: pct(THRESHOLDS.productFlow.dropCritRatio, locale, 0),
+          abandonWarn: pct(THRESHOLDS.workoutAbandon.warnRate, locale, 0),
+          abandonCrit: pct(THRESHOLDS.workoutAbandon.critRate, locale, 0),
+          prMin: THRESHOLDS.progressiveOverload.minCompleted,
+          prWarn: pct(THRESHOLDS.progressiveOverload.prShareWarnRate, locale, 0),
         })}{" "}
         <code>src/lib/gc-fitness/health/thresholds.ts</code>
       </section>

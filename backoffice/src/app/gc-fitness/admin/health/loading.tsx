@@ -13,7 +13,10 @@ export default function AdminHealthLoading() {
   return (
     <PageSkeleton>
       <HeaderSkeleton actions={1} />
+      {/* summary tiles · flows · product flows (#566) · endpoints table */}
       <TableSkeleton rows={4} cols={4} />
+      <TableSkeleton rows={3} cols={3} />
+      <TableSkeleton rows={2} cols={4} />
       <TableSkeleton rows={12} cols={6} />
     </PageSkeleton>
   );

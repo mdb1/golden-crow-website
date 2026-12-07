@@ -7,14 +7,18 @@ import {
   evaluateAppleWeb,
   evaluateEndpoint,
   evaluateFirestoreDenied,
+  evaluateFlowDrop,
   evaluateGuestConversion,
   evaluateInvites,
+  evaluateProgressiveOverload,
   evaluateSignIn,
+  evaluateWorkoutAbandon,
   formatReasonValues,
   isBackgroundService,
   ms,
   p95Band,
   pct,
+  signedPct,
   THRESHOLDS,
   worst,
 } from "@/lib/gc-fitness/health/thresholds";
@@ -147,7 +151,86 @@ describe("evaluateFirestoreDenied", () => {
   });
 });
 
+describe("evaluateFlowDrop — product flows vs. the previous window", () => {
+  it("is ok when the count holds, amber at ≤ 70 %, red at ≤ 40 % of the previous window", () => {
+    expect(evaluateFlowDrop({ current: 95, previous: 100 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 71, previous: 100 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 70, previous: 100 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "flowDrop", values: { count: 70, previous: 100, delta: -0.3 } }],
+    });
+    expect(evaluateFlowDrop({ current: 40, previous: 100 }).status).toBe("crit");
+    // The 2026-12-07 shape of a broken write path: a hundred yesterday, none today.
+    const dead = evaluateFlowDrop({ current: 0, previous: 100 });
+    expect(dead.status).toBe("crit");
+    expect(dead.reasons[0]).toMatchObject({ key: "flowDrop", values: { count: 0, previous: 100, delta: -1 } });
+  });
+
+  it("never colors a small baseline: 19 → 2 is ok, nothing at all is grey", () => {
+    expect(evaluateFlowDrop({ current: 2, previous: 19 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateFlowDrop({ current: 0, previous: 5 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 3, previous: 0 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 0, previous: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noFlowEvents" }] });
+    // Exactly at the baseline the rule applies.
+    expect(evaluateFlowDrop({ current: 8, previous: THRESHOLDS.productFlow.minBaseline }).status).toBe("crit");
+  });
+});
+
+describe("evaluateWorkoutAbandon", () => {
+  it("is amber from 25 % and red from 50 % of starts never finished, with ≥ 10 starts", () => {
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 4 }).status).toBe("ok");
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 10 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "workoutsAbandoned", values: { pct: 0.25, limitPct: 0.25 } }],
+    });
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 20 }).status).toBe("crit");
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 20 }).reasons[0].values).toEqual({ pct: 0.5, limitPct: 0.5 });
+  });
+
+  it("stays ok on a small sample (with the count as a note) and grey with no starts", () => {
+    expect(evaluateWorkoutAbandon({ starts: 9, stillActive: 9 })).toEqual({
+      status: "ok",
+      reasons: [{ key: "abandonedSmallSample", values: { count: 9, total: 9 } }],
+    });
+    expect(evaluateWorkoutAbandon({ starts: 5, stillActive: 0 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateWorkoutAbandon({ starts: 0, stillActive: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noWorkoutStarts" }] });
+  });
+});
+
+describe("evaluateProgressiveOverload — the PR share of completed workouts", () => {
+  it("is red at 0 % (detector dead), amber under 5 %, ok above, once there are ≥ 30 completed logs", () => {
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 20 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 5 }).status).toBe("ok");
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 4 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "lowPrShare", values: { pct: 0.04, limitPct: 0.05 } }],
+    });
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 0 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "noPrsDetected", values: { total: 100 } }],
+    });
+    expect(evaluateProgressiveOverload({ completed: 30, withPr: 0 }).status).toBe("crit");
+  });
+
+  it("is informational below 30 completed logs and grey with none", () => {
+    expect(evaluateProgressiveOverload({ completed: 29, withPr: 0 })).toEqual({
+      status: "ok",
+      reasons: [{ key: "prShareSmallSample", values: { count: 0, total: 29 } }],
+    });
+    expect(evaluateProgressiveOverload({ completed: 0, withPr: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noCompletedWorkouts" }] });
+  });
+});
+
 describe("formatting", () => {
+  it("signedPct shows the sign, no decimals, and a dash without a baseline", () => {
+    expect(signedPct(-0.6, "en")).toBe("-60%");
+    expect(signedPct(0.125, "en")).toBe("+13%");
+    expect(signedPct(0, "en")).toBe("0%");
+    expect(signedPct(null, "en")).toBe("—");
+    expect(signedPct(-0.6, "es")).toMatch(/^-60\s?%$/);
+    expect(formatReasonValues({ delta: -0.3 }, "en")).toEqual({ delta: "-30%" });
+  });
+
   it("worst() orders crit > warn > ok > unknown", () => {
     expect(worst("ok", "warn", "crit")).toBe("crit");
     expect(worst("unknown", "ok")).toBe("ok");
