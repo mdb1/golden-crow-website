@@ -17,10 +17,18 @@ export const THRESHOLDS = {
     serverErrorCrit: 0.05,
     /** Below this many requests a rate is noise; status stays `ok`/`unknown`, never red. */
     minRequestsForRate: 20,
-    callableP95WarnMs: 1_000,
-    callableP95CritMs: 3_000,
-    backgroundP95WarnMs: 60_000,
-    backgroundP95CritMs: 180_000,
+    /**
+     * Callables run on Cloud Run with scale-to-zero: at our traffic (1–20 calls/day per
+     * function) the p95 IS the cold start, ~1.1–1.6 s for a Node 22 instance. The first cut
+     * (1 s / 3 s) painted every user-facing function amber on day one with nothing to fix.
+     * 2 s says "a cold start plus a real query"; 5 s is what a coach notices as hung. Lower
+     * these only after buying `minInstances` for the callables that matter.
+     */
+    callableP95WarnMs: 2_000,
+    callableP95CritMs: 5_000,
+    /** Triggers, schedules and sweeps: a weekly clean-up at 62 s is normal; 5 min is a hang. */
+    backgroundP95WarnMs: 120_000,
+    backgroundP95CritMs: 300_000,
   },
   invites: {
     /** Any `skipped` in production is a config loss (#1762). */

@@ -38,19 +38,22 @@ describe("evaluateEndpoint", () => {
     expect(ev.reasons).toEqual([{ key: "serverErrorsSmallSample", values: { count: 1, total: 3 } }]);
   });
 
-  it("holds callables to 1 s / 3 s p95 but background work to 60 s / 180 s", () => {
-    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 1_500 }).status).toBe("warn");
-    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 3_500 }).status).toBe("crit");
+  it("holds callables to 2 s / 5 s p95 but background work to 120 s / 300 s", () => {
+    // 1.4 s is a cold start: the normal p95 of a function called 4 times a day.
+    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 1_400 }).status).toBe("ok");
+    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 2_500 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 5_500 }).status).toBe("crit");
     // aicoachonmessage is a Firestore trigger that waits on an LLM: 39 s is its normal p95.
     expect(evaluateEndpoint({ service: "aicoachonmessage", total: 100, server5xx: 0, p95Ms: 39_000 }).status).toBe("ok");
-    // cleanupinactiveguests is a weekly sweep: 62 s is fine, 4 minutes is not.
-    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 62_000 }).status).toBe("warn");
-    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 240_000 }).status).toBe("crit");
+    // cleanupinactiveguests is a weekly sweep: 62 s is fine, 3 minutes is worth a look, 6 is a hang.
+    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 62_000 }).status).toBe("ok");
+    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 180_000 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 360_000 }).status).toBe("crit");
     expect(evaluateEndpoint({ service: "auditusers", total: 100, server5xx: 0, p95Ms: 2_000 }).status).toBe("ok");
   });
 
   it("combines error rate and latency, keeping the worst", () => {
-    const ev = evaluateEndpoint({ service: "coachaddclient", total: 1000, server5xx: 10, p95Ms: 3_500 });
+    const ev = evaluateEndpoint({ service: "coachaddclient", total: 1000, server5xx: 10, p95Ms: 5_500 });
     expect(ev.status).toBe("crit");
     expect(ev.reasons.map((r) => r.key)).toEqual(["serverErrorRate", "p95"]);
   });
