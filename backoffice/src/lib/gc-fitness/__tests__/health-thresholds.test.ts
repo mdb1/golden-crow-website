@@ -52,8 +52,17 @@ describe("evaluateEndpoint", () => {
     expect(evaluateEndpoint({ service: "auditusers", total: 100, server5xx: 0, p95Ms: 2_000 }).status).toBe("ok");
   });
 
+  it("gives mail-sending callables room for the SMTP round-trip", () => {
+    // A successful coachResendInvite is ~2.5 s: cold start + SMTP handshake + submit.
+    expect(evaluateEndpoint({ service: "coachresendinvite", total: 5, server5xx: 0, p95Ms: 2_500 }).status).toBe("ok");
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 5, server5xx: 0, p95Ms: 6_000 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 5, server5xx: 0, p95Ms: 16_000 }).status).toBe("crit");
+    // The same 2.5 s on a plain callable is still amber.
+    expect(evaluateEndpoint({ service: "coachattention", total: 5, server5xx: 0, p95Ms: 2_500 }).status).toBe("warn");
+  });
+
   it("combines error rate and latency, keeping the worst", () => {
-    const ev = evaluateEndpoint({ service: "coachaddclient", total: 1000, server5xx: 10, p95Ms: 5_500 });
+    const ev = evaluateEndpoint({ service: "coachattention", total: 1000, server5xx: 10, p95Ms: 5_500 });
     expect(ev.status).toBe("crit");
     expect(ev.reasons.map((r) => r.key)).toEqual(["serverErrorRate", "p95"]);
   });
@@ -104,8 +113,8 @@ describe("evaluateAppleWeb — the #1761 incident", () => {
     expect(ev.reasons[0]).toMatchObject({ key: "webAbandoned", values: { pct: 1 } });
   });
 
-  it("is amber on a small sample with zero completions, ok when some complete", () => {
-    expect(evaluateAppleWeb({ starts: 3, completions: 0 }).status).toBe("warn");
+  it("is grey (not enough data) on a small sample with zero completions, ok when some complete", () => {
+    expect(evaluateAppleWeb({ starts: 3, completions: 0 }).status).toBe("unknown");
     expect(evaluateAppleWeb({ starts: 3, completions: 1 }).status).toBe("ok");
     expect(evaluateAppleWeb({ starts: 20, completions: 10 }).status).toBe("ok");
     expect(evaluateAppleWeb({ starts: 0, completions: 0 }).status).toBe("unknown");
