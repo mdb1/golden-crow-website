@@ -19,8 +19,8 @@ export const THRESHOLDS = {
     minRequestsForRate: 20,
     callableP95WarnMs: 1_000,
     callableP95CritMs: 3_000,
-    backgroundP95WarnMs: 30_000,
-    backgroundP95CritMs: 60_000,
+    backgroundP95WarnMs: 60_000,
+    backgroundP95CritMs: 180_000,
   },
   invites: {
     /** Any `skipped` in production is a config loss (#1762). */
