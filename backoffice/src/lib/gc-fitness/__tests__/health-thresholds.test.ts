@@ -13,6 +13,7 @@ import {
   formatReasonValues,
   isBackgroundService,
   ms,
+  p95Band,
   pct,
   THRESHOLDS,
   worst,
@@ -50,6 +51,12 @@ describe("evaluateEndpoint", () => {
     expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 180_000 }).status).toBe("warn");
     expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 360_000 }).status).toBe("crit");
     expect(evaluateEndpoint({ service: "auditusers", total: 100, server5xx: 0, p95Ms: 2_000 }).status).toBe("ok");
+  });
+
+  it("p95Band picks the band the table and the summary tile both use", () => {
+    expect(p95Band("coachattention")).toEqual({ warnMs: 2_000, critMs: 5_000 });
+    expect(p95Band("coachresendinvite")).toEqual({ warnMs: 5_000, critMs: 15_000 });
+    expect(p95Band("cleanupinactiveguests")).toEqual({ warnMs: 120_000, critMs: 300_000 });
   });
 
   it("gives mail-sending callables room for the SMTP round-trip", () => {
