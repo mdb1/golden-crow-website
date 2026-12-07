@@ -59,6 +59,9 @@ describe("isBackgroundService", () => {
     expect(isBackgroundService("onworkoutloglastworkout")).toBe(true);
     expect(isBackgroundService("clientstatsdirtyhabits")).toBe(true);
     expect(isBackgroundService("sendrecapnotifications")).toBe(true);
+    expect(isBackgroundService("cleanupinactiveguests")).toBe(true);
+    expect(isBackgroundService("uptimewatch")).toBe(true);
+    expect(isBackgroundService("mcpserver")).toBe(true);
     expect(isBackgroundService("coachresendinvite")).toBe(false);
     expect(isBackgroundService("upgradeguestaccount")).toBe(false);
   });

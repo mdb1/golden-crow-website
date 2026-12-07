@@ -69,6 +69,12 @@ const BACKGROUND_PREFIXES = [
   "expire",
   "mirror",
   "sync",
+  // Scheduled housekeeping and the uptime probe (ops/uptimeWatch): a 60 s sweep is normal.
+  "cleanup",
+  "uptime",
+  // The Corvo MCP server answers an LLM client's tool calls; its latency is the tool's
+  // (Firestore scans, exports), not a tap-to-response budget.
+  "mcpserver",
 ];
 
 export function isBackgroundService(service: string): boolean {
