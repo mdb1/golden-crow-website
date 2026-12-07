@@ -29,6 +29,13 @@ export const THRESHOLDS = {
     /** Triggers, schedules and sweeps: a weekly clean-up at 62 s is normal; 5 min is a hang. */
     backgroundP95WarnMs: 120_000,
     backgroundP95CritMs: 300_000,
+    /**
+     * Callables that send an email INSIDE the request (SMTP handshake + submit ≈ 1–2 s on top
+     * of the cold start): coachAddClient, coachResendInvite. 2.5 s is what a successful send
+     * looks like; 5 s / 15 s separate "slow SMTP" from "SMTP hung".
+     */
+    mailSendingP95WarnMs: 5_000,
+    mailSendingP95CritMs: 15_000,
   },
   invites: {
     /** Any `skipped` in production is a config loss (#1762). */
@@ -89,6 +96,13 @@ export function isBackgroundService(service: string): boolean {
   return BACKGROUND_PREFIXES.some((p) => service.startsWith(p));
 }
 
+/** Callables whose request includes an SMTP send (see `mailSendingP95*`). */
+const MAIL_SENDING_SERVICES = new Set(["coachaddclient", "coachresendinvite"]);
+
+export function isMailSendingService(service: string): boolean {
+  return MAIL_SENDING_SERVICES.has(service);
+}
+
 export function worst(...statuses: HealthStatus[]): HealthStatus {
   if (statuses.includes("crit")) return "crit";
   if (statuses.includes("warn")) return "warn";
@@ -127,8 +141,9 @@ export function evaluateEndpoint(input: {
   }
   if (input.p95Ms != null) {
     const bg = isBackgroundService(input.service);
-    const warnMs = bg ? t.backgroundP95WarnMs : t.callableP95WarnMs;
-    const critMs = bg ? t.backgroundP95CritMs : t.callableP95CritMs;
+    const mail = isMailSendingService(input.service);
+    const warnMs = bg ? t.backgroundP95WarnMs : mail ? t.mailSendingP95WarnMs : t.callableP95WarnMs;
+    const critMs = bg ? t.backgroundP95CritMs : mail ? t.mailSendingP95CritMs : t.callableP95CritMs;
     if (input.p95Ms >= critMs) {
       status = worst(status, "crit");
       reasons.push({ key: "p95", values: { ms: input.p95Ms, limitMs: critMs } });
@@ -182,8 +197,10 @@ export function evaluateAppleWeb(input: { starts: number; completions: number })
   if (input.starts === 0) return { status: "unknown", reasons: [{ key: "noWebStarts" }] };
   const abandoned = Math.max(0, input.starts - input.completions) / input.starts;
   if (input.starts < t.minStarts) {
+    // A handful of starts with no completion is not evidence either way: people do abandon
+    // the Apple page. Say "not enough data" (grey), not amber; from `minStarts` on it IS a rate.
     return input.completions === 0
-      ? { status: "warn", reasons: [{ key: "webNoneCompletedSmallSample", values: { count: input.starts } }] }
+      ? { status: "unknown", reasons: [{ key: "webNoneCompletedSmallSample", values: { count: input.starts } }] }
       : { status: "ok", reasons: [] };
   }
   if (abandoned >= t.abandonCritRate) {
