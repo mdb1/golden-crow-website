@@ -904,6 +904,42 @@ Current capabilities:
 If a non-admin user opens `/gc-fitness/admin`, the app redirects to
 `/gc-fitness/forbidden`.
 
+### Platform health dashboard (`/gc-fitness/admin/health`, #566)
+
+A homemade Datadog: one traffic-light tile per endpoint and per **flow**, over
+1 h / 24 h / 7 d, read from the data Google already keeps — no new
+infrastructure. It exists because on 2026-12-07 two failures ran for weeks
+with every endpoint "green": `coachResendInvite` answering `200 {status:
+"skipped"}` (gc-fitness#1762) and Android sign-ins dying before Firebase
+(gc-fitness#1760/#1761).
+
+| Source | What | Reader |
+|---|---|---|
+| Cloud Monitoring `run.googleapis.com/request_count` + `request_latencies` | per Cloud Run service (= one v2 function): 2xx/4xx/5xx, p50/p95, sparkline | `src/lib/gc-fitness/health/endpoints.ts` |
+| Cloud Monitoring `serviceruntime.googleapis.com/api/request_count` (`identitytoolkit`) | sign-in per platform (the `credential_id` label is the API-key id: iOS / Android / web), web-flow starts vs completions | `health/identity.ts` |
+| same metric for `firestore.googleapis.com` | `PERMISSION_DENIED` share | `health/identity.ts` |
+| Firestore `users` + `user_mirror` (`inviteEmailStatus`, `inviteEmailLastAttemptAt`) | invite mail sent / skipped / failed | `health/invites.ts` |
+| Cloud Logging `severity>=ERROR` on `cloud_run_revision` | errors that never became a 5xx | `health/logging.ts` |
+
+- **Thresholds live in ONE file**, `health/thresholds.ts`, with pure evaluators
+  and a unit test per incident (`__tests__/health-thresholds.test.ts`). Colors
+  come from there; the page only renders. Background services (triggers,
+  schedules, `audit*`) get relaxed latency bands — a 40 s Firestore trigger is
+  normal.
+- **Credentials**: the same service account the Admin SDK uses
+  (`GC_FITNESS_FIREBASE_ADMIN_*`), minted into a `cloud-platform` bearer by
+  `health/google-access-token.ts`. It needs `roles/monitoring.viewer` and
+  `roles/logging.viewer` on `gcfitness-3476b` (granted 2026-12-07). A missing
+  role shows up as a yellow "degraded" box on the page, never as a 500.
+- Data is cached 60 s per window (`unstable_cache`); the Monitoring API is
+  metered (and the Logging API has a 60 reads/min quota).
+- Reasons are message keys (`admin.health.reasons.*` in `messages/{en,es}.json`),
+  so the page is bilingual like the rest of the admin.
+
+Follow-ups tracked in #566: a structured 1-line log per flow event in
+`functions/`, a `client_events` sink from the apps for failures that never
+reach the server, and an optional daily red-tile digest mail.
+
 ### Create a new admin user (runbook)
 
 1. Ensure the person can sign in with Google on `/gc-fitness/login` (since #510
