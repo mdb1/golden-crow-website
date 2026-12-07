@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/gc-fitness/page-header";
 import { PillTabs } from "@/components/gc-fitness/pill-tabs";
 import { getCurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
 import { loadHealthDashboard } from "@/lib/gc-fitness/health/load-health";
-import { formatReasonValues, ms, pct, THRESHOLDS, worst } from "@/lib/gc-fitness/health/thresholds";
+import { formatReasonValues, ms, p95Band, pct, THRESHOLDS, worst } from "@/lib/gc-fitness/health/thresholds";
 import {
   HEALTH_WINDOWS,
   isHealthWindow,
@@ -88,12 +88,14 @@ export default async function HealthPage({
         : errorRate >= THRESHOLDS.endpoint.serverErrorWarn
           ? "warn"
           : "ok";
+  // Judged against the slowest service's OWN band (a mail-sending callable gets 5 s, not 2 s).
+  const slowestBand = slowest ? p95Band(slowest.service) : null;
   const p95Status: HealthStatus =
-    slowest?.p95Ms == null
+    slowest?.p95Ms == null || !slowestBand
       ? "unknown"
-      : slowest.p95Ms >= THRESHOLDS.endpoint.callableP95CritMs
+      : slowest.p95Ms >= slowestBand.critMs
         ? "crit"
-        : slowest.p95Ms >= THRESHOLDS.endpoint.callableP95WarnMs
+        : slowest.p95Ms >= slowestBand.warnMs
           ? "warn"
           : "ok";
   const outOfBandStatus: HealthStatus = red.length ? "crit" : amber.length ? "warn" : data.endpoints.length ? "ok" : "unknown";
@@ -163,7 +165,7 @@ export default async function HealthPage({
           detail={slowest ? slowest.service : t("summary.p95.none")}
           status={p95Status}
           statusLabel={statusLabel(p95Status)}
-          reasons={p95Status !== "ok" && p95Status !== "unknown" ? [t("summary.p95.target", { target: ms(THRESHOLDS.endpoint.callableP95WarnMs, locale) })] : []}
+          reasons={p95Status !== "ok" && p95Status !== "unknown" && slowestBand ? [t("summary.p95.target", { target: ms(slowestBand.warnMs, locale) })] : []}
           source={t("sources.cloudRunLatency")}
         />
         <HealthTile

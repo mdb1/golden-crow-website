@@ -103,6 +103,14 @@ export function isMailSendingService(service: string): boolean {
   return MAIL_SENDING_SERVICES.has(service);
 }
 
+/** The p95 band a service is judged against — background, mail-sending or plain callable. */
+export function p95Band(service: string): { warnMs: number; critMs: number } {
+  const t = THRESHOLDS.endpoint;
+  if (isBackgroundService(service)) return { warnMs: t.backgroundP95WarnMs, critMs: t.backgroundP95CritMs };
+  if (isMailSendingService(service)) return { warnMs: t.mailSendingP95WarnMs, critMs: t.mailSendingP95CritMs };
+  return { warnMs: t.callableP95WarnMs, critMs: t.callableP95CritMs };
+}
+
 export function worst(...statuses: HealthStatus[]): HealthStatus {
   if (statuses.includes("crit")) return "crit";
   if (statuses.includes("warn")) return "warn";
@@ -140,10 +148,7 @@ export function evaluateEndpoint(input: {
     reasons.push({ key: "serverErrorsSmallSample", values: { count: input.server5xx, total: input.total } });
   }
   if (input.p95Ms != null) {
-    const bg = isBackgroundService(input.service);
-    const mail = isMailSendingService(input.service);
-    const warnMs = bg ? t.backgroundP95WarnMs : mail ? t.mailSendingP95WarnMs : t.callableP95WarnMs;
-    const critMs = bg ? t.backgroundP95CritMs : mail ? t.mailSendingP95CritMs : t.callableP95CritMs;
+    const { warnMs, critMs } = p95Band(input.service);
     if (input.p95Ms >= critMs) {
       status = worst(status, "crit");
       reasons.push({ key: "p95", values: { ms: input.p95Ms, limitMs: critMs } });
