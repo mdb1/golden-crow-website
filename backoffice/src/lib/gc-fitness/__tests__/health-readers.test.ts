@@ -22,6 +22,7 @@ import {
   SCAN_CAP,
   tallyAbandon,
   tallyOverload,
+  tallyQuickMode,
   type ProductFlowCounts,
 } from "@/lib/gc-fitness/health/flows";
 import { buildFirestoreCounts, buildIdentityCounts, platformOf } from "@/lib/gc-fitness/health/identity";
@@ -272,11 +273,14 @@ describe("fetchProductFlowCounts", () => {
       workout_logs: [
         // Completed inside the window (completed logs carry completedAt; started an hour before).
         { startedAt: at(T0 - HOUR + 1), completedAt: at(T0 + 10), status: "completed", prs: [{ exerciseId: "e1" }], progressive_overload: true },
-        { startedAt: at(T0 + 5), completedAt: at(T0 + 20), status: "completed", prs: [] },
+        // Shortened with quick mode (#818): `quick_mode: true` on the wire from 2.4.0 (gc-fitness#1777).
+        { startedAt: at(T0 + 5), completedAt: at(T0 + 20), status: "completed", prs: [], quick_mode: true },
         // Started in the window, still active (not yet abandoned: less than 24 h old).
         { startedAt: at(T0 + 30), status: "active" },
-        // Previous window: one completed.
-        { startedAt: at(T0 - HOUR + 2), completedAt: at(T0 - HOUR + 30), status: "completed", prs: [] },
+        // Previous window: two completed, one quick. The apps never write `false`; if one
+        // ever did, it is not a quick workout.
+        { startedAt: at(T0 - HOUR + 2), completedAt: at(T0 - HOUR + 30), status: "completed", prs: [], quick_mode: true },
+        { startedAt: at(T0 - HOUR + 3), completedAt: at(T0 - HOUR + 31), status: "completed", prs: [], quick_mode: false },
         // Outside both windows.
         { startedAt: at(T0 - 3 * HOUR), completedAt: at(T0 - 3 * HOUR + 10), status: "completed" },
         // The shifted abandon window [T0 − 24 h, T0 + 1 h − 24 h): 3 starts, 2 still active.
@@ -293,10 +297,12 @@ describe("fetchProductFlowCounts", () => {
 
     const c = await fetchProductFlowCounts(range);
 
-    expect(c.workoutsCompleted).toEqual({ current: 2, previous: 1 });
-    expect(c.workoutsStarted).toEqual({ current: 2, previous: 2 });
+    expect(c.workoutsCompleted).toEqual({ current: 2, previous: 2 });
+    expect(c.workoutsStarted).toEqual({ current: 2, previous: 3 });
     expect(c.abandon).toEqual({ starts: 3, stillActive: 2, capped: false });
     expect(c.overload).toEqual({ completed: 2, withPr: 1, poMode: 1, capped: false });
+    // 1 of 2 completed in the window was quick; 1 of 2 before (`quick_mode: false` is not quick).
+    expect(c.quickWorkouts).toEqual({ current: 1, previous: 1, capped: false });
     // An untapped habit log keeps its doc (`deleted: true`): it still counts as a tap.
     expect(c.habitLogs).toEqual({ current: 2, previous: 1 });
     // `<` end: a doc exactly at endMs belongs to the next window.
@@ -326,8 +332,9 @@ describe("fetchProductFlowCounts", () => {
     const previousHabits = seen.counts.find((q) => q.collection === "habit_logs" && q.filters[1].value.getTime() === T0);
     expect(previousHabits?.filters.map((f) => f.value.getTime())).toEqual([T0 - HOUR, T0]);
 
-    // The two projections: status over the 24 h-shifted window; prs + PO flag over completed-in-window.
-    expect(seen.reads).toHaveLength(2);
+    // The three projections: status over the 24 h-shifted window; prs + PO flag + quick flag
+    // over completed-in-window (one read for two tiles); quick flag over the previous window.
+    expect(seen.reads).toHaveLength(3);
     const abandon = seen.reads.find((r) => r.fields.includes("status"));
     expect(abandon).toMatchObject({ collection: "workout_logs", fields: ["status"], limit: SCAN_CAP });
     expect(abandon?.filters.map((f) => [f.field, f.value.getTime()])).toEqual([
@@ -335,11 +342,39 @@ describe("fetchProductFlowCounts", () => {
       ["startedAt", T0 + HOUR - DAY],
     ]);
     const overload = seen.reads.find((r) => r.fields.includes("prs"));
-    expect(overload).toMatchObject({ collection: "workout_logs", fields: ["prs", "progressive_overload"], limit: SCAN_CAP });
+    expect(overload).toMatchObject({ collection: "workout_logs", fields: ["prs", "progressive_overload", "quick_mode"], limit: SCAN_CAP });
     expect(overload?.filters.map((f) => [f.field, f.value.getTime()])).toEqual([
       ["completedAt", T0],
       ["completedAt", T0 + HOUR],
     ]);
+    // The quick baseline is a projection over the PREVIOUS window on `completedAt` alone —
+    // no `where("quick_mode", "==", true)`, which would need a composite index (gc-fitness#1777).
+    const quickBefore = seen.reads.find((r) => r.fields.length === 1 && r.fields[0] === "quick_mode");
+    expect(quickBefore).toMatchObject({ collection: "workout_logs", fields: ["quick_mode"], limit: SCAN_CAP });
+    expect(quickBefore?.filters.map((f) => [f.field, f.value.getTime()])).toEqual([
+      ["completedAt", T0 - HOUR],
+      ["completedAt", T0],
+    ]);
+    expect(seen.reads.every((r) => r.filters.every((f) => f.field === "startedAt" || f.field === "completedAt"))).toBe(true);
+  });
+
+  it("flags the quick tile as capped when EITHER window hit SCAN_CAP", async () => {
+    const seen: Seen = { counts: [], reads: [] };
+    mockDb.db = makeDb(seen, {
+      workout_logs: [
+        { startedAt: at(T0 + 1), completedAt: at(T0 + 2), status: "completed", quick_mode: true },
+        // Previous window: SCAN_CAP completed logs, 3 of them quick (the projection returns exactly the cap).
+        ...Array.from({ length: SCAN_CAP }, (_, i) => ({
+          startedAt: at(T0 - HOUR + 1),
+          completedAt: at(T0 - HOUR + 2),
+          status: "completed",
+          ...(i < 3 ? { quick_mode: true } : {}),
+        })),
+      ],
+    });
+    const c = await fetchProductFlowCounts(range);
+    expect(c.quickWorkouts).toEqual({ current: 1, previous: 3, capped: true });
+    expect(c.overload.capped).toBe(false);
   });
 
   it("surfaces a failing query as a rejection (load-health turns it into a degraded row)", async () => {
@@ -368,6 +403,15 @@ describe("tallies", () => {
     expect(tallyOverload(Array.from({ length: SCAN_CAP }, () => ({ prs: [] }))).capped).toBe(true);
   });
 
+  it("tallyQuickMode counts only the literal `true` (the apps never write `false`; a string is a bug, not a quick workout)", () => {
+    expect(tallyQuickMode([{ quick_mode: true }, { quick_mode: false }, { quick_mode: "true" }, { quick_mode: 1 }, {}, { quick_mode: true }])).toEqual({
+      count: 2,
+      capped: false,
+    });
+    expect(tallyQuickMode([])).toEqual({ count: 0, capped: false });
+    expect(tallyQuickMode(Array.from({ length: SCAN_CAP }, () => ({})))).toEqual({ count: 0, capped: true });
+  });
+
   it("tallyAbandon counts only the literal `active` status", () => {
     expect(tallyAbandon(["active", "completed", "abandoned", undefined, "active"])).toEqual({ starts: 5, stillActive: 2, capped: false });
     expect(tallyAbandon([])).toEqual({ starts: 0, stillActive: 0, capped: false });
@@ -380,6 +424,8 @@ describe("buildProductFlows — a morning where habits died and PR detection sto
     workoutsStarted: { current: 55, previous: 52 },
     abandon: { starts: 40, stillActive: 4, capped: false },
     overload: { completed: 48, withPr: 0, poMode: 7, capped: false },
+    // Pre-2.4.0: no app writes `quick_mode` yet, so both windows are empty.
+    quickWorkouts: { current: 0, previous: 0, capped: false },
     habitLogs: { current: 3, previous: 120 },
     nutritionDays: { current: 30, previous: 44 },
     progressPhotos: { current: 2, previous: 3 },
@@ -393,6 +439,7 @@ describe("buildProductFlows — a morning where habits died and PR detection sto
       "workouts",
       "workouts-abandoned",
       "progressive-overload",
+      "quick-workouts",
       "habits",
       "nutrition",
       "progress-photos",
@@ -408,6 +455,15 @@ describe("buildProductFlows — a morning where habits died and PR detection sto
     // 48 completed, none with a PR: the detector is dead, not the athletes.
     expect(byKey["progressive-overload"]).toMatchObject({ status: "crit", value: { kind: "pct", rate: 0 }, values: { withPr: 0, completed: 48, poMode: 7 } });
     expect(byKey["progressive-overload"].reasons.map((r) => r.key)).toEqual(["noPrsDetected"]);
+    // No `quick_mode` anywhere yet (the field ships in 2.4.0): grey "—", never red; the detail
+    // still names the denominator so the operator sees 0 of 48, not a dead tile.
+    expect(byKey["quick-workouts"]).toMatchObject({
+      status: "unknown",
+      value: { kind: "none" },
+      values: { current: 0, previous: 0, completed: 48 },
+      delta: null,
+      reasons: [{ key: "noFlowEvents" }],
+    });
     // 120 → 3 is the write path breaking, red.
     expect(byKey.habits).toMatchObject({ status: "crit", value: { kind: "count", n: 3 } });
     expect(byKey.habits.delta).toBeCloseTo(-0.975);
@@ -421,14 +477,31 @@ describe("buildProductFlows — a morning where habits died and PR detection sto
     expect(byKey.chat.status).toBe("ok");
   });
 
-  it("notes a capped projection on the two sampled tiles", () => {
+  it("notes a capped projection on the three sampled tiles", () => {
     const flows = buildProductFlows({
       ...counts,
       abandon: { starts: SCAN_CAP, stillActive: 10, capped: true },
       overload: { completed: SCAN_CAP, withPr: 400, poMode: 0, capped: true },
+      quickWorkouts: { current: 120, previous: 130, capped: true },
     });
     const byKey = Object.fromEntries(flows.map((f) => [f.key, f]));
     expect(byKey["workouts-abandoned"].reasons).toEqual([{ key: "scanCapped", values: { count: SCAN_CAP } }]);
     expect(byKey["progressive-overload"].reasons).toEqual([{ key: "scanCapped", values: { count: SCAN_CAP } }]);
+    // Healthy count AND a cap note: the status comes from the drop evaluator, the reason from the sample.
+    expect(byKey["quick-workouts"]).toMatchObject({ status: "ok", value: { kind: "count", n: 120 }, reasons: [{ key: "scanCapped", values: { count: SCAN_CAP } }] });
+  });
+
+  it("quick workouts after 2.4.0: counts, carries the delta, and goes red when the marker stops landing", () => {
+    const live = buildProductFlows({ ...counts, quickWorkouts: { current: 9, previous: 10, capped: false } });
+    expect(live.find((f) => f.key === "quick-workouts")).toMatchObject({ status: "ok", value: { kind: "count", n: 9 }, values: { current: 9, previous: 10, completed: 48 } });
+    expect(live.find((f) => f.key === "quick-workouts")?.delta).toBeCloseTo(-0.1);
+    // 48 completed, 30 quick last window, 0 now: a build dropped the flag (or the rules reject it).
+    const dead = buildProductFlows({ ...counts, quickWorkouts: { current: 0, previous: 30, capped: false } });
+    expect(dead.find((f) => f.key === "quick-workouts")).toMatchObject({
+      status: "crit",
+      value: { kind: "count", n: 0 },
+      delta: -1,
+      reasons: [{ key: "flowDrop", values: { count: 0, previous: 30, delta: -1 } }],
+    });
   });
 });
