@@ -1,0 +1,263 @@
+// __tests__/health-thresholds.test.ts
+//
+// The colors of the admin health dashboard (#566) come from these pure
+// evaluators. Each case is one of the incidents the dashboard exists for.
+
+import {
+  evaluateAppleWeb,
+  evaluateEndpoint,
+  evaluateFirestoreDenied,
+  evaluateFlowDrop,
+  evaluateGuestConversion,
+  evaluateInvites,
+  evaluateProgressiveOverload,
+  evaluateSignIn,
+  evaluateWorkoutAbandon,
+  formatReasonValues,
+  isBackgroundService,
+  ms,
+  p95Band,
+  pct,
+  signedPct,
+  THRESHOLDS,
+  worst,
+} from "@/lib/gc-fitness/health/thresholds";
+
+describe("evaluateEndpoint", () => {
+  it("is unknown with no traffic (never red for silence)", () => {
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 0, server5xx: 0, p95Ms: null })).toEqual({
+      status: "unknown",
+      reasons: [{ key: "noTraffic" }],
+    });
+  });
+
+  it("goes amber at 1 % 5xx and red at 5 %", () => {
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 1000, server5xx: 10, p95Ms: 200 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 1000, server5xx: 50, p95Ms: 200 }).status).toBe("crit");
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 1000, server5xx: 9, p95Ms: 200 }).status).toBe("ok");
+  });
+
+  it("flags a 5xx on a tiny sample as amber with the count, not as a rate", () => {
+    const ev = evaluateEndpoint({ service: "upgradeguestaccount", total: 3, server5xx: 1, p95Ms: 100 });
+    expect(ev.status).toBe("warn");
+    expect(ev.reasons).toEqual([{ key: "serverErrorsSmallSample", values: { count: 1, total: 3 } }]);
+  });
+
+  it("holds callables to 2 s / 5 s p95 but background work to 120 s / 300 s", () => {
+    // 1.4 s is a cold start: the normal p95 of a function called 4 times a day.
+    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 1_400 }).status).toBe("ok");
+    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 2_500 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "provisionguest", total: 100, server5xx: 0, p95Ms: 5_500 }).status).toBe("crit");
+    // aicoachonmessage is a Firestore trigger that waits on an LLM: 39 s is its normal p95.
+    expect(evaluateEndpoint({ service: "aicoachonmessage", total: 100, server5xx: 0, p95Ms: 39_000 }).status).toBe("ok");
+    // cleanupinactiveguests is a weekly sweep: 62 s is fine, 3 minutes is worth a look, 6 is a hang.
+    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 62_000 }).status).toBe("ok");
+    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 180_000 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "cleanupinactiveguests", total: 7, server5xx: 0, p95Ms: 360_000 }).status).toBe("crit");
+    expect(evaluateEndpoint({ service: "auditusers", total: 100, server5xx: 0, p95Ms: 2_000 }).status).toBe("ok");
+  });
+
+  it("p95Band picks the band the table and the summary tile both use", () => {
+    expect(p95Band("coachattention")).toEqual({ warnMs: 2_000, critMs: 5_000 });
+    expect(p95Band("coachresendinvite")).toEqual({ warnMs: 5_000, critMs: 15_000 });
+    expect(p95Band("cleanupinactiveguests")).toEqual({ warnMs: 120_000, critMs: 300_000 });
+  });
+
+  it("gives mail-sending callables room for the SMTP round-trip", () => {
+    // A successful coachResendInvite is ~2.5 s: cold start + SMTP handshake + submit.
+    expect(evaluateEndpoint({ service: "coachresendinvite", total: 5, server5xx: 0, p95Ms: 2_500 }).status).toBe("ok");
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 5, server5xx: 0, p95Ms: 6_000 }).status).toBe("warn");
+    expect(evaluateEndpoint({ service: "coachaddclient", total: 5, server5xx: 0, p95Ms: 16_000 }).status).toBe("crit");
+    // The same 2.5 s on a plain callable is still amber.
+    expect(evaluateEndpoint({ service: "coachattention", total: 5, server5xx: 0, p95Ms: 2_500 }).status).toBe("warn");
+  });
+
+  it("combines error rate and latency, keeping the worst", () => {
+    const ev = evaluateEndpoint({ service: "coachattention", total: 1000, server5xx: 10, p95Ms: 5_500 });
+    expect(ev.status).toBe("crit");
+    expect(ev.reasons.map((r) => r.key)).toEqual(["serverErrorRate", "p95"]);
+  });
+});
+
+describe("isBackgroundService", () => {
+  it("recognises the functions naming conventions", () => {
+    expect(isBackgroundService("auditworkouttemplates")).toBe(true);
+    expect(isBackgroundService("onworkoutloglastworkout")).toBe(true);
+    expect(isBackgroundService("clientstatsdirtyhabits")).toBe(true);
+    expect(isBackgroundService("sendrecapnotifications")).toBe(true);
+    expect(isBackgroundService("cleanupinactiveguests")).toBe(true);
+    expect(isBackgroundService("uptimewatch")).toBe(true);
+    expect(isBackgroundService("mcpserver")).toBe(true);
+    expect(isBackgroundService("coachresendinvite")).toBe(false);
+    expect(isBackgroundService("upgradeguestaccount")).toBe(false);
+  });
+});
+
+describe("evaluateInvites — the #1762 incident", () => {
+  it("is red the moment one invite is skipped (no SMTP in production)", () => {
+    const ev = evaluateInvites({ sent: 0, skipped: 7, failed: 0 });
+    expect(ev.status).toBe("crit");
+    expect(ev.reasons).toEqual([{ key: "invitesSkipped", values: { count: 7 } }]);
+  });
+
+  it("is amber above 2 % failed, ok otherwise, unknown with nothing to count", () => {
+    expect(evaluateInvites({ sent: 97, skipped: 0, failed: 3 }).status).toBe("warn");
+    expect(evaluateInvites({ sent: 99, skipped: 0, failed: 1 }).status).toBe("ok");
+    expect(evaluateInvites({ sent: 0, skipped: 0, failed: 0 }).status).toBe("unknown");
+  });
+});
+
+describe("evaluateSignIn", () => {
+  it("needs a minimum sample before a rate goes red", () => {
+    expect(evaluateSignIn({ ok: 2, failed: 1 }).status).toBe("warn");
+    expect(evaluateSignIn({ ok: 3, failed: 0 }).status).toBe("ok");
+    expect(evaluateSignIn({ ok: 80, failed: 20 }).status).toBe("crit");
+    expect(evaluateSignIn({ ok: 94, failed: 6 }).status).toBe("warn");
+    expect(evaluateSignIn({ ok: 0, failed: 0 }).status).toBe("unknown");
+  });
+});
+
+describe("evaluateAppleWeb — the #1761 incident", () => {
+  it("is red when 80 %+ of web-flow starts never complete", () => {
+    const ev = evaluateAppleWeb({ starts: 24, completions: 0 });
+    expect(ev.status).toBe("crit");
+    expect(ev.reasons[0]).toMatchObject({ key: "webAbandoned", values: { pct: 1 } });
+  });
+
+  it("is grey (not enough data) on a small sample with zero completions, ok when some complete", () => {
+    expect(evaluateAppleWeb({ starts: 3, completions: 0 }).status).toBe("unknown");
+    expect(evaluateAppleWeb({ starts: 3, completions: 1 }).status).toBe("ok");
+    expect(evaluateAppleWeb({ starts: 20, completions: 10 }).status).toBe("ok");
+    expect(evaluateAppleWeb({ starts: 0, completions: 0 }).status).toBe("unknown");
+  });
+});
+
+describe("evaluateGuestConversion", () => {
+  it("is amber on a > 50 % week-over-week drop with a real baseline", () => {
+    expect(evaluateGuestConversion({ provisioned: 10, upgraded: 1, previousUpgraded: 6 }).status).toBe("warn");
+    expect(evaluateGuestConversion({ provisioned: 10, upgraded: 4, previousUpgraded: 6 }).status).toBe("ok");
+    // A baseline of 2 is noise, not a trend.
+    expect(evaluateGuestConversion({ provisioned: 10, upgraded: 0, previousUpgraded: 2 }).status).toBe("ok");
+    expect(evaluateGuestConversion({ provisioned: 0, upgraded: 0, previousUpgraded: 0 }).status).toBe("unknown");
+  });
+});
+
+describe("evaluateFirestoreDenied", () => {
+  it("is red above 0.1 % PERMISSION_DENIED once there is enough traffic", () => {
+    expect(evaluateFirestoreDenied({ total: 10_000, denied: 11 }).status).toBe("crit");
+    expect(evaluateFirestoreDenied({ total: 10_000, denied: 10 }).status).toBe("ok");
+    expect(evaluateFirestoreDenied({ total: 50, denied: 1 }).status).toBe("warn");
+    expect(evaluateFirestoreDenied({ total: 0, denied: 0 }).status).toBe("unknown");
+  });
+});
+
+describe("evaluateFlowDrop — product flows vs. the previous window", () => {
+  it("is ok when the count holds, amber at ≤ 70 %, red at ≤ 40 % of the previous window", () => {
+    expect(evaluateFlowDrop({ current: 95, previous: 100 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 71, previous: 100 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 70, previous: 100 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "flowDrop", values: { count: 70, previous: 100, delta: -0.3 } }],
+    });
+    expect(evaluateFlowDrop({ current: 40, previous: 100 }).status).toBe("crit");
+    // The 2026-12-07 shape of a broken write path: a hundred yesterday, none today.
+    const dead = evaluateFlowDrop({ current: 0, previous: 100 });
+    expect(dead.status).toBe("crit");
+    expect(dead.reasons[0]).toMatchObject({ key: "flowDrop", values: { count: 0, previous: 100, delta: -1 } });
+  });
+
+  it("never colors a small baseline: 19 → 2 is ok, nothing at all is grey", () => {
+    expect(evaluateFlowDrop({ current: 2, previous: 19 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateFlowDrop({ current: 0, previous: 5 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 3, previous: 0 }).status).toBe("ok");
+    expect(evaluateFlowDrop({ current: 0, previous: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noFlowEvents" }] });
+    // Exactly at the baseline the rule applies.
+    expect(evaluateFlowDrop({ current: 8, previous: THRESHOLDS.productFlow.minBaseline }).status).toBe("crit");
+  });
+});
+
+describe("evaluateWorkoutAbandon", () => {
+  it("is amber from 25 % and red from 50 % of starts never finished, with ≥ 10 starts", () => {
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 4 }).status).toBe("ok");
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 10 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "workoutsAbandoned", values: { pct: 0.25, limitPct: 0.25 } }],
+    });
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 20 }).status).toBe("crit");
+    expect(evaluateWorkoutAbandon({ starts: 40, stillActive: 20 }).reasons[0].values).toEqual({ pct: 0.5, limitPct: 0.5 });
+  });
+
+  it("stays ok on a small sample (with the count as a note) and grey with no starts", () => {
+    expect(evaluateWorkoutAbandon({ starts: 9, stillActive: 9 })).toEqual({
+      status: "ok",
+      reasons: [{ key: "abandonedSmallSample", values: { count: 9, total: 9 } }],
+    });
+    expect(evaluateWorkoutAbandon({ starts: 5, stillActive: 0 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateWorkoutAbandon({ starts: 0, stillActive: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noWorkoutStarts" }] });
+  });
+});
+
+describe("evaluateProgressiveOverload — the PR share of completed workouts", () => {
+  it("is red at 0 % (detector dead), amber under 5 %, ok above, once there are ≥ 30 completed logs", () => {
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 20 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 5 }).status).toBe("ok");
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 4 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "lowPrShare", values: { pct: 0.04, limitPct: 0.05 } }],
+    });
+    expect(evaluateProgressiveOverload({ completed: 100, withPr: 0 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "noPrsDetected", values: { total: 100 } }],
+    });
+    expect(evaluateProgressiveOverload({ completed: 30, withPr: 0 }).status).toBe("crit");
+  });
+
+  it("is informational below 30 completed logs and grey with none", () => {
+    expect(evaluateProgressiveOverload({ completed: 29, withPr: 0 })).toEqual({
+      status: "ok",
+      reasons: [{ key: "prShareSmallSample", values: { count: 0, total: 29 } }],
+    });
+    expect(evaluateProgressiveOverload({ completed: 0, withPr: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noCompletedWorkouts" }] });
+  });
+});
+
+describe("formatting", () => {
+  it("signedPct shows the sign, no decimals, and a dash without a baseline", () => {
+    expect(signedPct(-0.6, "en")).toBe("-60%");
+    expect(signedPct(0.125, "en")).toBe("+13%");
+    expect(signedPct(0, "en")).toBe("0%");
+    expect(signedPct(null, "en")).toBe("—");
+    expect(signedPct(-0.6, "es")).toMatch(/^-60\s?%$/);
+    expect(formatReasonValues({ delta: -0.3 }, "en")).toEqual({ delta: "-30%" });
+  });
+
+  it("worst() orders crit > warn > ok > unknown", () => {
+    expect(worst("ok", "warn", "crit")).toBe("crit");
+    expect(worst("unknown", "ok")).toBe("ok");
+    expect(worst()).toBe("unknown");
+    expect(worst("unknown", "warn")).toBe("warn");
+  });
+
+  it("pct keeps a second decimal for tiny rates and follows the locale", () => {
+    expect(pct(0.0005, "en")).toBe("0.05%");
+    expect(pct(0.982, "en")).toBe("98.2%");
+    expect(pct(0.982, "es")).toMatch(/98,2\s?%/);
+    expect(pct(Number.NaN)).toBe("—");
+  });
+
+  it("ms switches to seconds at 1 s", () => {
+    expect(ms(850, "en")).toBe("850 ms");
+    expect(ms(1_234, "en")).toBe("1.2 s");
+    expect(ms(39_554, "en")).toBe("40 s");
+  });
+
+  it("formatReasonValues formats rates and durations and passes counts through", () => {
+    expect(formatReasonValues({ pct: 0.05, limitPct: THRESHOLDS.endpoint.serverErrorCrit, ms: 1_500, count: 3 }, "en")).toEqual({
+      pct: "5.0%",
+      limitPct: "5.0%",
+      ms: "1.5 s",
+      count: 3,
+    });
+    expect(formatReasonValues(undefined, "en")).toEqual({});
+  });
+});

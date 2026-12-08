@@ -322,6 +322,18 @@ export default async function AdminPage({
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-xl">{t("health.title")}</CardTitle>
+          <CardDescription>{t("health.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href="/gc-fitness/admin/health">{t("health.open")}</Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-xl">{t("hygiene.title")}</CardTitle>
           <CardDescription>{t("hygiene.description")}</CardDescription>
         </CardHeader>

@@ -3258,6 +3258,11 @@
         "uidSamePlaceholder": "uid del coach (el mismo de la previsualización)",
         "totalDocs": "Docs aprox. en total: {count}",
         "submit": "Confirmar y borrar coach"
+      },
+      "health": {
+        "title": "Salud de la plataforma",
+        "description": "% de éxito y latencia de cada endpoint (Cloud Run) y de los flujos que un 200 no cuenta — mail de invitación, sign-in por plataforma, invitado → cuenta, reglas de Firestore — contra umbrales de la industria. Ventanas 1 h / 24 h / 7 d.",
+        "open": "Abrir tablero de salud"
       }
     },
     "coachDetail": {
@@ -4325,6 +4330,178 @@
         "selfCreated": "creado por el usuario",
         "habits": "puntos chicos = hábitos"
       }
+    },
+    "health": {
+      "title": "Salud de la plataforma",
+      "subtitle": "{window} · {from} → {to} (hora de Buenos Aires). Se actualiza cada 60 s.",
+      "backToAdmin": "Admin",
+      "windows": {
+        "1h": "Última hora",
+        "24h": "Últimas 24 h",
+        "7d": "Últimos 7 días"
+      },
+      "status": {
+        "ok": "OK",
+        "warn": "Atención",
+        "crit": "Rojo",
+        "unknown": "Sin datos"
+      },
+      "degraded": {
+        "title": "Algunas fuentes no respondieron; sus tiles faltan o están en gris."
+      },
+      "summary": {
+        "aria": "Resumen de endpoints",
+        "availability": {
+          "title": "Disponibilidad (todos los endpoints)",
+          "detail": "{total} pedidos · {s5} × 5xx · {c4} × 4xx",
+          "target": "objetivo ≥ {target}"
+        },
+        "errorRate": {
+          "title": "Tasa de 5xx",
+          "detail": "ámbar en {warn} · rojo en {crit}"
+        },
+        "p95": {
+          "title": "p95 más lento (callables)",
+          "none": "sin callables con tráfico",
+          "target": "objetivo ≤ {target}"
+        },
+        "outOfBand": {
+          "title": "Endpoints fuera de umbral",
+          "value": "{red} rojos · {amber} ámbar",
+          "detail": "{count} servicios con tráfico en la ventana"
+        }
+      },
+      "flows": {
+        "aria": "Flujos",
+        "title": "Flujos",
+        "empty": "Sin datos de flujos: las fuentes de arriba no respondieron.",
+        "subtitle": "Lo que un endpoint verde no cuenta: un 200 con «skipped» adentro, un flujo web que arranca y nunca vuelve, una regla que rechaza payloads reales.",
+        "items": {
+          "invites": {
+            "title": "Mail de invitación",
+            "detail": "{sent} enviados · {skipped} skipped · {failed} failed"
+          },
+          "signin-ios": {
+            "title": "Sign-in con proveedor · iOS",
+            "detail": "{ok} ok · {failed} con error (SignInWithIdp)"
+          },
+          "signin-android": {
+            "title": "Sign-in con proveedor · Android",
+            "detail": "{ok} ok · {failed} con error (SignInWithIdp)"
+          },
+          "signin-web": {
+            "title": "Sign-in con proveedor · Web",
+            "detail": "{ok} ok · {failed} con error (SignInWithIdp)"
+          },
+          "web-flow-android": {
+            "title": "Flujo web en Android (Apple, Google de respaldo)",
+            "detail": "{completions} completados de {starts} arranques (CreateAuthUri → SignInWithIdp)"
+          },
+          "guest-conversion": {
+            "title": "Invitado → cuenta",
+            "detail": "{upgraded} cuentas creadas de {provisioned} invitados · ventana anterior: {previousUpgraded}"
+          },
+          "firestore-denied": {
+            "title": "Reglas de Firestore",
+            "detail": "{denied} PERMISSION_DENIED sobre {total} pedidos"
+          },
+          "error-logs": {
+            "title": "Errores en logs (ERROR+)",
+            "detail": "{top}"
+          },
+          "workouts": {
+            "title": "Entrenos completados",
+            "detail": "{started} arrancados · ventana anterior: {previous} ({delta})"
+          },
+          "workouts-abandoned": {
+            "title": "Entrenos abandonados",
+            "detail": "{stillActive} de {starts} arranques siguen «active» 24 h después (ventana corrida 24 h)"
+          },
+          "progressive-overload": {
+            "title": "Progressive overload (PR detectados)",
+            "detail": "{withPr} de {completed} completados con PR · {poMode} en modo PO (#576)"
+          },
+          "habits": {
+            "title": "Hábitos marcados",
+            "detail": "ventana anterior: {previous} ({delta})"
+          },
+          "nutrition": {
+            "title": "Nutrición: días con comidas marcadas",
+            "detail": "ventana anterior: {previous} ({delta})"
+          },
+          "progress-photos": {
+            "title": "Fotos de progreso",
+            "detail": "ventana anterior: {previous} ({delta})"
+          },
+          "body-weight": {
+            "title": "Peso corporal (usuarios que registraron)",
+            "detail": "ventana anterior: {previous} ({delta})"
+          },
+          "chat": {
+            "title": "Chats con mensajes",
+            "detail": "ventana anterior: {previous} ({delta}) · vía lastMessageAt (onMessageCreated)"
+          }
+        }
+      },
+      "productFlows": {
+        "aria": "Flujos de producto",
+        "title": "Flujos de producto",
+        "subtitle": "Lo que los usuarios hicieron en la ventana contra la ventana anterior del mismo largo. Una caída es un flujo roto que ningún endpoint reporta: una regla que rechaza, un decoder que pierde un campo, una function que dejó de escribir.",
+        "empty": "Sin datos de producto: Firestore no respondió (ver la caja de arriba)."
+      },
+      "endpoints": {
+        "aria": "Detalle de endpoints",
+        "title": "Endpoints",
+        "subtitle": "Un servicio de Cloud Run por Cloud Function. Los de fondo (triggers, programadas, auditoría) usan umbrales de latencia relajados. Ordenados por estado y tasa de error.",
+        "empty": "Sin tráfico en la ventana, o la fuente no respondió.",
+        "service": "Servicio",
+        "requests": "Pedidos",
+        "traffic": "Tráfico",
+        "status": "Estado",
+        "background": "fondo"
+      },
+      "sources": {
+        "cloudRun": "Fuente: Cloud Run request_count",
+        "cloudRunLatency": "Fuente: Cloud Run request_latencies",
+        "inviteMarkers": "Fuente: inviteEmailStatus en users / user_mirror (functions + backoffice)",
+        "identityToolkit": "Fuente: Identity Toolkit request_count por API key",
+        "firestoreApi": "Fuente: firestore.googleapis.com request_count",
+        "cloudLogging": "Fuente: Cloud Logging, cloud_run_revision",
+        "firestore": "Fuente: Firestore, count agregado por rango de timestamp"
+      },
+      "reasons": {
+        "noTraffic": "sin tráfico en la ventana",
+        "serverErrorRate": "5xx {pct} ≥ {limitPct}",
+        "serverErrorsSmallSample": "{count} × 5xx sobre {total} pedidos",
+        "p95": "p95 {ms} ≥ {limitMs}",
+        "noInvites": "sin invitaciones en la ventana",
+        "invitesSkipped": "{count} «skipped»: el servidor no tiene SMTP (#1762)",
+        "invitesFailed": "failed {pct} > {limitPct}",
+        "noSignIns": "sin intentos en la ventana",
+        "signInSmallSample": "{count} de {total} intentos fallaron (muestra chica)",
+        "signInFailRate": "fallan {pct} ≥ {limitPct}",
+        "noWebStarts": "sin arranques del flujo web",
+        "webNoneCompletedSmallSample": "{count} arranques y ninguno completó (muestra chica)",
+        "webAbandoned": "{pct} de los arranques no completan (#1761)",
+        "noGuests": "sin invitados en la ventana",
+        "guestDrop": "cuentas desde invitado: {count} vs {previous} en la ventana anterior",
+        "noFirestore": "sin pedidos a Firestore",
+        "deniedSmallSample": "{count} PERMISSION_DENIED (muestra chica)",
+        "deniedRate": "PERMISSION_DENIED {pct} > {limitPct}",
+        "logSample": "{text}",
+        "noFlowEvents": "sin eventos en esta ventana ni en la anterior",
+        "flowDrop": "{count} vs {previous} en la ventana anterior ({delta})",
+        "noWorkoutStarts": "sin arranques en la ventana corrida",
+        "abandonedSmallSample": "{count} de {total} sin terminar (muestra chica)",
+        "workoutsAbandoned": "{pct} de los arranques nunca terminan ≥ {limitPct}",
+        "noCompletedWorkouts": "sin entrenos completados en la ventana",
+        "prShareSmallSample": "{count} de {total} con PR (muestra chica)",
+        "noPrsDetected": "0 PR en {total} entrenos completados: el detector no escribe `prs`",
+        "lowPrShare": "PR en {pct} de los completados < {limitPct}",
+        "scanCapped": "lectura capada a {count} docs: el porcentaje es sobre la muestra"
+      },
+      "thresholdsFooter": "Umbrales: disponibilidad ≥ {availability} · 5xx ámbar {errWarn} / rojo {errCrit} · p95 callable ámbar {p95Warn} / rojo {p95Crit} · invitaciones «skipped» > 0 rojo · sign-in fallido {signInWarn} ámbar / {signInCrit} rojo · flujo web sin completar ≥ {webAbandon} rojo · PERMISSION_DENIED > {denied} rojo. Se editan en",
+      "productThresholdsFooter": "Flujos de producto: con ≥ {baseline} eventos en la ventana anterior, caída a ≤ {dropWarn} ámbar / ≤ {dropCrit} rojo · abandonados ≥ {abandonWarn} ámbar / ≥ {abandonCrit} rojo · PR con ≥ {prMin} completados: < {prWarn} ámbar, 0 rojo."
     }
   },
   "commandPalette": {

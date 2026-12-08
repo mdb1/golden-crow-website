@@ -137,7 +137,7 @@ describe("literal t(\"…\") keys in src/ resolve in the catalog", () => {
     expect(missingIn(esMessages as Catalog)).toEqual([]);
   });
 
-  it("dynamic (unchecked) keys stay within budget — 48 at the time of writing", () => {
+  it("dynamic (unchecked) keys stay within budget — 56 at the time of writing", () => {
     // Not a correctness check: a budget. If this grows, prefer literal keys (or a
     // `switch` over literals) so the new strings are covered by the tests above.
     // Lower the number when you convert some.
@@ -147,6 +147,9 @@ describe("literal t(\"…\") keys in src/ resolve in the catalog", () => {
     // 48: #530 added 6 in /gc-fitness/admin/usage (feature / family / topic / audience /
     // segment labels from fixed key lists) — every key of those lists is pinned in en + es by
     // usage-admin.test.tsx («every label key exists»).
-    expect(where.length).toBeLessThanOrEqual(48);
+    // 56: #566 added 8 in /gc-fitness/admin/health (status / window / source / flow /
+    // reason labels from fixed key lists) — every key of those lists is pinned in en + es by
+    // health-i18n.test.ts.
+    expect(where.length).toBeLessThanOrEqual(56);
   });
 });

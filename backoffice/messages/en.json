@@ -3258,6 +3258,11 @@
         "uidSamePlaceholder": "coach uid (same as preview)",
         "totalDocs": "Total docs approx: {count}",
         "submit": "Confirm and delete coach"
+      },
+      "health": {
+        "title": "Platform health",
+        "description": "Success rate and latency of every endpoint (Cloud Run) and of the flows a 200 does not tell you about — invite mail, sign-in per platform, guest → account, Firestore rules — against industry thresholds. Windows 1 h / 24 h / 7 d.",
+        "open": "Open health dashboard"
       }
     },
     "coachDetail": {
@@ -4325,6 +4330,178 @@
         "selfCreated": "self-created",
         "habits": "small dots = habits"
       }
+    },
+    "health": {
+      "title": "Platform health",
+      "subtitle": "{window} · {from} → {to} (Buenos Aires time). Refreshes every 60 s.",
+      "backToAdmin": "Admin",
+      "windows": {
+        "1h": "Last hour",
+        "24h": "Last 24 h",
+        "7d": "Last 7 days"
+      },
+      "status": {
+        "ok": "OK",
+        "warn": "Watch",
+        "crit": "Red",
+        "unknown": "No data"
+      },
+      "degraded": {
+        "title": "Some sources did not answer; their tiles are missing or grey."
+      },
+      "summary": {
+        "aria": "Endpoints summary",
+        "availability": {
+          "title": "Availability (all endpoints)",
+          "detail": "{total} requests · {s5} × 5xx · {c4} × 4xx",
+          "target": "target ≥ {target}"
+        },
+        "errorRate": {
+          "title": "5xx rate",
+          "detail": "amber at {warn} · red at {crit}"
+        },
+        "p95": {
+          "title": "Slowest p95 (callables)",
+          "none": "no callables with traffic",
+          "target": "target ≤ {target}"
+        },
+        "outOfBand": {
+          "title": "Endpoints out of band",
+          "value": "{red} red · {amber} amber",
+          "detail": "{count} services with traffic in the window"
+        }
+      },
+      "flows": {
+        "aria": "Flows",
+        "title": "Flows",
+        "empty": "No flow data: the sources above did not answer.",
+        "subtitle": "What a green endpoint does not tell you: a 200 with “skipped” inside, a web flow that starts and never comes back, a rule rejecting real payloads.",
+        "items": {
+          "invites": {
+            "title": "Invite mail",
+            "detail": "{sent} sent · {skipped} skipped · {failed} failed"
+          },
+          "signin-ios": {
+            "title": "Provider sign-in · iOS",
+            "detail": "{ok} ok · {failed} failed (SignInWithIdp)"
+          },
+          "signin-android": {
+            "title": "Provider sign-in · Android",
+            "detail": "{ok} ok · {failed} failed (SignInWithIdp)"
+          },
+          "signin-web": {
+            "title": "Provider sign-in · Web",
+            "detail": "{ok} ok · {failed} failed (SignInWithIdp)"
+          },
+          "web-flow-android": {
+            "title": "Web flow on Android (Apple, Google fallback)",
+            "detail": "{completions} completed of {starts} started (CreateAuthUri → SignInWithIdp)"
+          },
+          "guest-conversion": {
+            "title": "Guest → account",
+            "detail": "{upgraded} accounts created from {provisioned} guests · previous window: {previousUpgraded}"
+          },
+          "firestore-denied": {
+            "title": "Firestore rules",
+            "detail": "{denied} PERMISSION_DENIED over {total} requests"
+          },
+          "error-logs": {
+            "title": "Errors in logs (ERROR+)",
+            "detail": "{top}"
+          },
+          "workouts": {
+            "title": "Workouts completed",
+            "detail": "{started} started · previous window: {previous} ({delta})"
+          },
+          "workouts-abandoned": {
+            "title": "Workouts abandoned",
+            "detail": "{stillActive} of {starts} starts still “active” 24 h later (window shifted 24 h)"
+          },
+          "progressive-overload": {
+            "title": "Progressive overload (PRs detected)",
+            "detail": "{withPr} of {completed} completed with a PR · {poMode} in PO mode (#576)"
+          },
+          "habits": {
+            "title": "Habits checked",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "nutrition": {
+            "title": "Nutrition: days with meals marked",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "progress-photos": {
+            "title": "Progress photos",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "body-weight": {
+            "title": "Body weight (users who logged)",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "chat": {
+            "title": "Chats with messages",
+            "detail": "previous window: {previous} ({delta}) · via lastMessageAt (onMessageCreated)"
+          }
+        }
+      },
+      "productFlows": {
+        "aria": "Product flows",
+        "title": "Product flows",
+        "subtitle": "What users did in the window against the previous window of the same length. A drop is a broken flow no endpoint reports: a rule that rejects, a decoder losing a field, a function that stopped writing.",
+        "empty": "No product data: Firestore did not answer (see the box above)."
+      },
+      "endpoints": {
+        "aria": "Endpoints detail",
+        "title": "Endpoints",
+        "subtitle": "One Cloud Run service per Cloud Function. Background work (triggers, schedules, audit) uses relaxed latency bands. Sorted by status, then error rate.",
+        "empty": "No traffic in the window, or the source did not answer.",
+        "service": "Service",
+        "requests": "Requests",
+        "traffic": "Traffic",
+        "status": "Status",
+        "background": "background"
+      },
+      "sources": {
+        "cloudRun": "Source: Cloud Run request_count",
+        "cloudRunLatency": "Source: Cloud Run request_latencies",
+        "inviteMarkers": "Source: inviteEmailStatus on users / user_mirror (functions + backoffice)",
+        "identityToolkit": "Source: Identity Toolkit request_count per API key",
+        "firestoreApi": "Source: firestore.googleapis.com request_count",
+        "cloudLogging": "Source: Cloud Logging, cloud_run_revision",
+        "firestore": "Source: Firestore, aggregate count over a timestamp range"
+      },
+      "reasons": {
+        "noTraffic": "no traffic in the window",
+        "serverErrorRate": "5xx {pct} ≥ {limitPct}",
+        "serverErrorsSmallSample": "{count} × 5xx over {total} requests",
+        "p95": "p95 {ms} ≥ {limitMs}",
+        "noInvites": "no invites in the window",
+        "invitesSkipped": "{count} “skipped”: the server has no SMTP (#1762)",
+        "invitesFailed": "failed {pct} > {limitPct}",
+        "noSignIns": "no attempts in the window",
+        "signInSmallSample": "{count} of {total} attempts failed (small sample)",
+        "signInFailRate": "{pct} fail ≥ {limitPct}",
+        "noWebStarts": "no web-flow starts",
+        "webNoneCompletedSmallSample": "{count} starts and none completed (small sample)",
+        "webAbandoned": "{pct} of starts never complete (#1761)",
+        "noGuests": "no guests in the window",
+        "guestDrop": "accounts from guests: {count} vs {previous} in the previous window",
+        "noFirestore": "no Firestore requests",
+        "deniedSmallSample": "{count} PERMISSION_DENIED (small sample)",
+        "deniedRate": "PERMISSION_DENIED {pct} > {limitPct}",
+        "logSample": "{text}",
+        "noFlowEvents": "no events in this window or the previous one",
+        "flowDrop": "{count} vs {previous} in the previous window ({delta})",
+        "noWorkoutStarts": "no starts in the shifted window",
+        "abandonedSmallSample": "{count} of {total} never finished (small sample)",
+        "workoutsAbandoned": "{pct} of starts never finish ≥ {limitPct}",
+        "noCompletedWorkouts": "no completed workouts in the window",
+        "prShareSmallSample": "{count} of {total} with a PR (small sample)",
+        "noPrsDetected": "0 PRs in {total} completed workouts: the detector is not writing `prs`",
+        "lowPrShare": "PRs in {pct} of completed < {limitPct}",
+        "scanCapped": "read capped at {count} docs: the share is over the sample"
+      },
+      "thresholdsFooter": "Thresholds: availability ≥ {availability} · 5xx amber {errWarn} / red {errCrit} · callable p95 amber {p95Warn} / red {p95Crit} · invites “skipped” > 0 red · failed sign-in {signInWarn} amber / {signInCrit} red · web flow not completing ≥ {webAbandon} red · PERMISSION_DENIED > {denied} red. Edit them in",
+      "productThresholdsFooter": "Product flows: with ≥ {baseline} events in the previous window, a fall to ≤ {dropWarn} is amber / ≤ {dropCrit} red · abandoned ≥ {abandonWarn} amber / ≥ {abandonCrit} red · PRs with ≥ {prMin} completed: < {prWarn} amber, 0 red."
     }
   },
   "commandPalette": {
