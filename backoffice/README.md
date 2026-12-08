@@ -920,6 +920,31 @@ with every endpoint "green": `coachResendInvite` answering `200 {status:
 | same metric for `firestore.googleapis.com` | `PERMISSION_DENIED` share | `health/identity.ts` |
 | Firestore `users` + `user_mirror` (`inviteEmailStatus`, `inviteEmailLastAttemptAt`) | invite mail sent / skipped / failed | `health/invites.ts` |
 | Cloud Logging `severity>=ERROR` on `cloud_run_revision` | errors that never became a 5xx | `health/logging.ts` |
+| Firestore aggregate counts (`.count()`) over single-field timestamp ranges | **product flows**: what users did in the window vs. the previous window | `health/flows.ts` |
+
+**Product flows** (section "Flujos de producto"). Every tile is a count in the
+window against the previous window of the same length (`vs. ventana anterior:
+N (−12 %)`). With a baseline of ≥ 20 events in the previous window a fall to
+≤ 70 % is amber and ≤ 40 % red; with less history there is no trend to judge
+(grey when both windows are empty). Red means the flow broke silently — a rule
+rejecting the write, a decoder dropping a field, a Cloud Function denorm that
+stopped — not that users got lazy in one hour.
+
+| Tile | Collection · range field | Red means |
+|---|---|---|
+| Entrenos completados | `workout_logs.completedAt` (only completed logs carry one; `startedAt` for the "started" figure) | nobody can finish a workout (finalize transaction / rules) |
+| Entrenos abandonados | `workout_logs.startedAt` in the window **shifted back 24 h**, projection `select("status")` capped at 2 000 docs; share still `active` | ≥ 50 % of starts never finish (amber ≥ 25 %, needs ≥ 10 starts): the finish path is broken on some build |
+| Progressive overload (PR detectados) | completed logs in the window, projection `select("prs", "progressive_overload")` capped at 2 000 | 0 % with ≥ 30 completed logs: the on-device PR detector stopped writing `prs[]` (amber < 5 %). The detail also shows how many ran in PO mode (#576) |
+| Hábitos marcados | `habit_logs.loggedAt` (an untap keeps the doc with `deleted: true`, so it still counts as a tap) | habit check-ins stopped landing |
+| Nutrición | `nutrition_logs.updatedAt` — client-days with a meal marked (co-written on every mark) | meal marking broke |
+| Fotos de progreso | `progress_photos.createdAt` | uploads broke (Storage rules, metadata write) |
+| Peso corporal | `users.bodyWeightRecordedAt` — the mirror of the latest `body_weight_logs` entry (counts USERS, not entries; the subcollection has no collection-group index) | weight logging / Health sync broke |
+| Chats con mensajes | `chats.lastMessageAt` — the `onMessageCreated` denorm (counts CHATS, not messages; `collectionGroup("messages")` would also sweep `dm_threads` and `ai_coach` messages) | the chat write path **or the Cloud Function** stopped |
+
+Not covered: **quick workouts** (#818). `quickModeApplied` lives only in the
+apps' local session; nothing on the `workout_logs` wire says a workout was
+shortened, so there is nothing to count until both apps write a marker (the
+`progressive_overload` boolean from #576 is the precedent).
 
 - **Thresholds live in ONE file**, `health/thresholds.ts`, with pure evaluators
   and a unit test per incident (`__tests__/health-thresholds.test.ts`). Colors

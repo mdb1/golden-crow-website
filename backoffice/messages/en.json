@@ -4387,8 +4387,46 @@
           "error-logs": {
             "title": "Errors in logs (ERROR+)",
             "detail": "{top}"
+          },
+          "workouts": {
+            "title": "Workouts completed",
+            "detail": "{started} started · previous window: {previous} ({delta})"
+          },
+          "workouts-abandoned": {
+            "title": "Workouts abandoned",
+            "detail": "{stillActive} of {starts} starts still “active” 24 h later (window shifted 24 h)"
+          },
+          "progressive-overload": {
+            "title": "Progressive overload (PRs detected)",
+            "detail": "{withPr} of {completed} completed with a PR · {poMode} in PO mode (#576)"
+          },
+          "habits": {
+            "title": "Habits checked",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "nutrition": {
+            "title": "Nutrition: days with meals marked",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "progress-photos": {
+            "title": "Progress photos",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "body-weight": {
+            "title": "Body weight (users who logged)",
+            "detail": "previous window: {previous} ({delta})"
+          },
+          "chat": {
+            "title": "Chats with messages",
+            "detail": "previous window: {previous} ({delta}) · via lastMessageAt (onMessageCreated)"
           }
         }
+      },
+      "productFlows": {
+        "aria": "Product flows",
+        "title": "Product flows",
+        "subtitle": "What users did in the window against the previous window of the same length. A drop is a broken flow no endpoint reports: a rule that rejects, a decoder losing a field, a function that stopped writing.",
+        "empty": "No product data: Firestore did not answer (see the box above)."
       },
       "endpoints": {
         "aria": "Endpoints detail",
@@ -4407,7 +4445,8 @@
         "inviteMarkers": "Source: inviteEmailStatus on users / user_mirror (functions + backoffice)",
         "identityToolkit": "Source: Identity Toolkit request_count per API key",
         "firestoreApi": "Source: firestore.googleapis.com request_count",
-        "cloudLogging": "Source: Cloud Logging, cloud_run_revision"
+        "cloudLogging": "Source: Cloud Logging, cloud_run_revision",
+        "firestore": "Source: Firestore, aggregate count over a timestamp range"
       },
       "reasons": {
         "noTraffic": "no traffic in the window",
@@ -4428,9 +4467,20 @@
         "noFirestore": "no Firestore requests",
         "deniedSmallSample": "{count} PERMISSION_DENIED (small sample)",
         "deniedRate": "PERMISSION_DENIED {pct} > {limitPct}",
-        "logSample": "{text}"
+        "logSample": "{text}",
+        "noFlowEvents": "no events in this window or the previous one",
+        "flowDrop": "{count} vs {previous} in the previous window ({delta})",
+        "noWorkoutStarts": "no starts in the shifted window",
+        "abandonedSmallSample": "{count} of {total} never finished (small sample)",
+        "workoutsAbandoned": "{pct} of starts never finish ≥ {limitPct}",
+        "noCompletedWorkouts": "no completed workouts in the window",
+        "prShareSmallSample": "{count} of {total} with a PR (small sample)",
+        "noPrsDetected": "0 PRs in {total} completed workouts: the detector is not writing `prs`",
+        "lowPrShare": "PRs in {pct} of completed < {limitPct}",
+        "scanCapped": "read capped at {count} docs: the share is over the sample"
       },
-      "thresholdsFooter": "Thresholds: availability ≥ {availability} · 5xx amber {errWarn} / red {errCrit} · callable p95 amber {p95Warn} / red {p95Crit} · invites “skipped” > 0 red · failed sign-in {signInWarn} amber / {signInCrit} red · web flow not completing ≥ {webAbandon} red · PERMISSION_DENIED > {denied} red. Edit them in"
+      "thresholdsFooter": "Thresholds: availability ≥ {availability} · 5xx amber {errWarn} / red {errCrit} · callable p95 amber {p95Warn} / red {p95Crit} · invites “skipped” > 0 red · failed sign-in {signInWarn} amber / {signInCrit} red · web flow not completing ≥ {webAbandon} red · PERMISSION_DENIED > {denied} red. Edit them in",
+      "productThresholdsFooter": "Product flows: with ≥ {baseline} events in the previous window, a fall to ≤ {dropWarn} is amber / ≤ {dropCrit} red · abandoned ≥ {abandonWarn} amber / ≥ {abandonCrit} red · PRs with ≥ {prMin} completed: < {prWarn} amber, 0 red."
     }
   },
   "commandPalette": {

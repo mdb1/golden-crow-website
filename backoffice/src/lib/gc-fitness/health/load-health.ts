@@ -9,6 +9,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { buildEndpointHealth, fetchEndpointInputs } from "./endpoints";
+import { buildProductFlows, fetchProductFlowCounts, type ProductFlowCounts } from "./flows";
 import { gcFitnessProjectId, googleAccessToken } from "./google-access-token";
 import {
   buildFirestoreCounts,
@@ -147,6 +148,7 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
     fetchFirestoreSeries(token, projectId, { startMs, endMs }),
     fetchInviteCounts({ startMs, endMs }),
     fetchErrorLogs(token, projectId, { startMs, endMs }),
+    fetchProductFlowCounts({ startMs, endMs }),
   ]);
   const pick = <T,>(i: number, source: string): T | null => {
     const r = settled[i];
@@ -161,6 +163,7 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
   const firestoreSeries = pick<MonitoringSeries[]>(3, "Firestore (Monitoring)");
   const invites = pick<InviteCounts>(4, "Invitaciones (Firestore)");
   const errorLogs = pick<ErrorLogSummary>(5, "Cloud Logging");
+  const productCounts = pick<ProductFlowCounts>(6, "Flujos de producto (Firestore)");
 
   const endpoints = endpointInputs ? buildEndpointHealth(endpointInputs) : [];
   const previousTotals = previousInputs
@@ -176,11 +179,14 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
     errorLogs,
   });
 
-  return { window, generatedAt: Date.now(), rangeStart: startMs, rangeEnd: endMs, endpoints, flows, degraded };
+  const productFlows = productCounts ? buildProductFlows(productCounts) : [];
+
+  return { window, generatedAt: Date.now(), rangeStart: startMs, rangeEnd: endMs, endpoints, flows, productFlows, degraded };
 }
 
 export async function loadHealthDashboard(window: HealthWindow): Promise<HealthDashboardData> {
-  const cached = unstable_cache((w: HealthWindow) => loadUncached(w), ["gc-fitness-health-dashboard-v1"], {
+  // v2: `productFlows` joined the shape (#566); a v1 entry cached for 60 s would lack it.
+  const cached = unstable_cache((w: HealthWindow) => loadUncached(w), ["gc-fitness-health-dashboard-v2"], {
     revalidate: 60,
   });
   return cached(window);

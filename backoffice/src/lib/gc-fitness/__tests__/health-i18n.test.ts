@@ -25,17 +25,44 @@ function keysInSource(file: string, pattern: RegExp): string[] {
   return [...new Set([...src.matchAll(pattern)].map((m) => m[1]))];
 }
 
-// Reason keys are camelCase `key: "…"` literals in the evaluators; flow keys are the
-// kebab-case/short ids in buildFlows.
-const REASON_KEYS = keysInSource("thresholds.ts", /key: "([a-zA-Z]+)"/g).filter((k) => k !== "logSample");
+// Reason keys are camelCase `key: "…"` literals in the evaluators (thresholds.ts) and in
+// the product-flow builder (flows.ts: `scanCapped`); flow keys are the kebab-case/short
+// ids in buildFlows and buildProductFlows (`dropTile("…")`).
+const REASON_KEYS = [
+  ...keysInSource("thresholds.ts", /key: "([a-zA-Z]+)"/g),
+  ...keysInSource("flows.ts", /key: "([a-zA-Z]+)"/g),
+].filter((k) => k !== "logSample");
 // `signin-${platform}` is a template in buildFlows; its three expansions are listed here.
-const FLOW_KEYS = [...keysInSource("load-health.ts", /key: "([a-z-]+)"/g), "signin-ios", "signin-android", "signin-web"];
+const FLOW_KEYS = [
+  ...keysInSource("load-health.ts", /key: "([a-z-]+)"/g),
+  "signin-ios",
+  "signin-android",
+  "signin-web",
+  ...keysInSource("flows.ts", /key: "([a-z-]+)"/g),
+  ...keysInSource("flows.ts", /dropTile\("([a-z-]+)"/g),
+];
 const STATUSES: HealthStatus[] = ["ok", "warn", "crit", "unknown"];
-const SOURCES: FlowSource[] = ["inviteMarkers", "identityToolkit", "cloudRun", "firestoreApi", "cloudLogging"];
+const SOURCES: FlowSource[] = ["inviteMarkers", "identityToolkit", "cloudRun", "firestoreApi", "cloudLogging", "firestore"];
 
 it("found the key lists in the source", () => {
-  expect(REASON_KEYS.length).toBeGreaterThanOrEqual(15);
+  expect(REASON_KEYS.length).toBeGreaterThanOrEqual(24);
+  expect(REASON_KEYS).toEqual(expect.arrayContaining(["flowDrop", "noPrsDetected", "workoutsAbandoned", "scanCapped"]));
   expect(FLOW_KEYS).toEqual(expect.arrayContaining(["invites", "signin-android", "web-flow-android", "guest-conversion", "firestore-denied", "error-logs"]));
+  // The eight product-flow tiles (#566).
+  expect(FLOW_KEYS).toEqual(
+    expect.arrayContaining(["workouts", "workouts-abandoned", "progressive-overload", "habits", "nutrition", "progress-photos", "body-weight", "chat"]),
+  );
+});
+
+// The page builds these literally but with interpolation values that must exist in both catalogs.
+it.each(["en", "es"] as const)("%s: the product-flow detail messages all take {delta}, except the two sampled tiles", (locale) => {
+  const items = lookup(catalogs[locale], "admin.health.flows.items") as Record<string, { detail: string }>;
+  for (const key of ["workouts", "habits", "nutrition", "progress-photos", "body-weight", "chat"]) {
+    expect(items[key].detail).toContain("{delta}");
+    expect(items[key].detail).toContain("{previous}");
+  }
+  expect(items["workouts-abandoned"].detail).toContain("{starts}");
+  expect(items["progressive-overload"].detail).toContain("{completed}");
 });
 
 describe.each(["en", "es"] as const)("%s catalog", (locale) => {

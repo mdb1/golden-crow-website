@@ -61,6 +61,31 @@ export const THRESHOLDS = {
     critRate: 0.001,
     minRequests: 100,
   },
+  /**
+   * Product flows (flows.ts): what users DID in the window vs. the previous window of the
+   * same length. A flow that silently breaks (a write the rules now reject, a decoder that
+   * drops a collection, a dead CF denorm) shows up as a drop, not as a 5xx.
+   */
+  productFlow: {
+    /** Below this many events in the previous window a ratio is noise: never amber/red. */
+    minBaseline: 20,
+    /** Red when the current count is ≤ 40 % of the previous window's. */
+    dropCritRatio: 0.4,
+    /** Amber when ≤ 70 %. */
+    dropWarnRatio: 0.7,
+  },
+  workoutAbandon: {
+    /** Logs still `active` 24 h after `startedAt`: started and never finished. */
+    minStarts: 10,
+    warnRate: 0.25,
+    critRate: 0.5,
+  },
+  progressiveOverload: {
+    /** Completed logs needed before the PR share means anything. */
+    minCompleted: 30,
+    /** Below this share of completed logs with a PR the detector is suspect; 0 % is red. */
+    prShareWarnRate: 0.05,
+  },
 } as const;
 
 /**
@@ -245,6 +270,58 @@ export function evaluateFirestoreDenied(input: { total: number; denied: number }
   return { status: "ok", reasons: [] };
 }
 
+/**
+ * A product flow's count in the window against the previous window of the same length.
+ * With a real baseline (≥ `minBaseline` events before) a fall to ≤ 40 % is red and to
+ * ≤ 70 % amber; with less history there is no trend to judge — `ok` if anything
+ * happened, `unknown` if both windows are empty.
+ */
+export function evaluateFlowDrop(input: { current: number; previous: number }): Evaluation {
+  const t = THRESHOLDS.productFlow;
+  if (input.current === 0 && input.previous === 0) return { status: "unknown", reasons: [{ key: "noFlowEvents" }] };
+  if (input.previous < t.minBaseline) return { status: "ok", reasons: [] };
+  const ratio = input.current / input.previous;
+  const values = { count: input.current, previous: input.previous, delta: (input.current - input.previous) / input.previous };
+  if (ratio <= t.dropCritRatio) return { status: "crit", reasons: [{ key: "flowDrop", values }] };
+  if (ratio <= t.dropWarnRatio) return { status: "warn", reasons: [{ key: "flowDrop", values }] };
+  return { status: "ok", reasons: [] };
+}
+
+/**
+ * Workouts started and never finished: logs still `active` 24 h after `startedAt`. The
+ * reader looks at a window shifted back 24 h so every start had its day to finish.
+ */
+export function evaluateWorkoutAbandon(input: { starts: number; stillActive: number }): Evaluation {
+  const t = THRESHOLDS.workoutAbandon;
+  if (input.starts === 0) return { status: "unknown", reasons: [{ key: "noWorkoutStarts" }] };
+  if (input.starts < t.minStarts) {
+    return input.stillActive > 0
+      ? { status: "ok", reasons: [{ key: "abandonedSmallSample", values: { count: input.stillActive, total: input.starts } }] }
+      : { status: "ok", reasons: [] };
+  }
+  const rate = input.stillActive / input.starts;
+  if (rate >= t.critRate) return { status: "crit", reasons: [{ key: "workoutsAbandoned", values: { pct: rate, limitPct: t.critRate } }] };
+  if (rate >= t.warnRate) return { status: "warn", reasons: [{ key: "workoutsAbandoned", values: { pct: rate, limitPct: t.warnRate } }] };
+  return { status: "ok", reasons: [] };
+}
+
+/**
+ * Share of completed logs carrying at least one PR (`prs[]` non-empty). The detector runs
+ * on-device on every logged set; with enough workouts a 0 % share means it stopped
+ * writing (or the rules started rejecting `prs`), not that nobody got stronger.
+ */
+export function evaluateProgressiveOverload(input: { completed: number; withPr: number }): Evaluation {
+  const t = THRESHOLDS.progressiveOverload;
+  if (input.completed === 0) return { status: "unknown", reasons: [{ key: "noCompletedWorkouts" }] };
+  if (input.completed < t.minCompleted) {
+    return { status: "ok", reasons: [{ key: "prShareSmallSample", values: { count: input.withPr, total: input.completed } }] };
+  }
+  const rate = input.withPr / input.completed;
+  if (input.withPr === 0) return { status: "crit", reasons: [{ key: "noPrsDetected", values: { total: input.completed } }] };
+  if (rate < t.prShareWarnRate) return { status: "warn", reasons: [{ key: "lowPrShare", values: { pct: rate, limitPct: t.prShareWarnRate } }] };
+  return { status: "ok", reasons: [] };
+}
+
 /** "98,2 %" / "98.2%" — locale-aware; tiny rates keep a second decimal (0,05 %). */
 export function pct(rate: number, locale = "es", digits = 1): string {
   if (!Number.isFinite(rate)) return "—";
@@ -262,6 +339,12 @@ export function ms(value: number, locale = "es"): string {
   return `${Math.round(value)} ms`;
 }
 
+/** Signed change vs. the previous window: "+12 %" / "−60 %" / "0 %"; "—" when there is no baseline. */
+export function signedPct(delta: number | null | undefined, locale = "es"): string {
+  if (delta == null || !Number.isFinite(delta)) return "—";
+  return new Intl.NumberFormat(locale, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(delta);
+}
+
 /** Fill a Reason's numeric values with locale-formatted strings for the message. */
 export function formatReasonValues(values: ReasonValues | undefined, locale: string): Record<string, string | number> {
   if (!values) return {};
@@ -273,5 +356,6 @@ export function formatReasonValues(values: ReasonValues | undefined, locale: str
   if (values.count != null) out.count = values.count;
   if (values.total != null) out.total = values.total;
   if (values.previous != null) out.previous = values.previous;
+  if (values.delta != null) out.delta = signedPct(values.delta, locale);
   return out;
 }
