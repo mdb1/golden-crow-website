@@ -4421,6 +4421,10 @@
             "title": "Progressive overload (PR detectados)",
             "detail": "{withPr} de {completed} completados con PR · {poMode} en modo PO (#576)"
           },
+          "quick-workouts": {
+            "title": "Quick workouts (entrenos acortados)",
+            "detail": "{completed} completados en la ventana · ventana anterior: {previous} ({delta}) · vía quick_mode (#818)"
+          },
           "habits": {
             "title": "Hábitos marcados",
             "detail": "ventana anterior: {previous} ({delta})"
