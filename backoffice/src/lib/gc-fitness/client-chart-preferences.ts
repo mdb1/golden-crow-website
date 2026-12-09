@@ -34,6 +34,7 @@ export const CLIENT_CHART_IDS = [
   "bodyWeight",
   "muscleGroups",
   "volume",
+  "mobilitySessions",
   "habits",
   "exerciseProgress",
   "dailySteps",

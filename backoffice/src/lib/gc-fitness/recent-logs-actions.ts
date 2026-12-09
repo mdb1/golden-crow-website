@@ -12,6 +12,7 @@ import {
   isCoachlessClientRow,
 } from "./coachless-user-model";
 import { FirestoreCollections } from "./collections";
+import { isMobilityLog, type WorkoutKind } from "./workout-kind";
 import {
   getWorkoutHeartRateSeries,
   type WorkoutHeartRateSeries,
@@ -119,6 +120,12 @@ export interface RecentLogRow {
      * cliente hizo la suya. Wire snake_case `progressive_overload` (iOS/Android).
      */
     progressiveOverload: boolean;
+    /**
+     * gc-fitness#1734 — `"mobility"` when the log is a mobility session (top-level `kind`, then
+     * `templateSnapshot.kind`; absent ⇒ `"strength"`). The feed SHOWS these rows with a
+     * «Movilidad» badge; the counters elsewhere exclude them (D2).
+     */
+    kind: WorkoutKind;
   };
 }
 
@@ -182,6 +189,8 @@ export interface WorkoutLogDetail {
    * Ausente en todo log anterior al modo ⇒ `false`, que es lo correcto.
    */
   progressiveOverload: boolean;
+  /** gc-fitness#1734 — mobility session or strength workout (absent on the wire ⇒ strength). */
+  kind: WorkoutKind;
   sets: Array<{
     index: number;
     setLogId: string;
@@ -1194,6 +1203,11 @@ async function buildRecentLogs(params: {
       data.source === "coach" ? "coach" : "client";
     const setsLabel =
       plannedSets > 0 ? `${sets}/${plannedSets} series` : `${sets} series`;
+    // gc-fitness#1734 (D2 «mostrar CON badge») — a mobility session stays in the feed; the
+    // row says what it is and the UI adds the «Movilidad» badge.
+    const kind: WorkoutKind = isMobilityLog(data) ? "mobility" : "strength";
+    const completedLabel =
+      kind === "mobility" ? "Movilidad completada" : "Entrenamiento completado";
 
     rows.push({
       id: `workout:${doc.id}`,
@@ -1202,7 +1216,7 @@ async function buildRecentLogs(params: {
       clientId,
       clientName: nameByClientId.get(clientId) ?? clientId,
       clientPhotoURL: photoByClientId.get(clientId) ?? null,
-      title: `${nameByClientId.get(clientId) ?? clientId} - Entrenamiento completado: ${templateName}`,
+      title: `${nameByClientId.get(clientId) ?? clientId} - ${completedLabel}: ${templateName}`,
       detail: `${templateName} · ${setsLabel}`,
       workoutLogId: doc.id,
       workout: {
@@ -1212,6 +1226,7 @@ async function buildRecentLogs(params: {
         hasNotes,
         source,
         progressiveOverload: data.progressive_overload === true,
+        kind,
       },
     });
   });
@@ -2360,6 +2375,7 @@ async function buildWorkoutLogDetail(
     // Estricto `=== true` y no truthy: el campo es un booleano en el wire, y un string vacío o
     // un 0 que se colara desde un cliente viejo no debe encender una insignia.
     progressiveOverload: data.progressive_overload === true,
+    kind: isMobilityLog(data) ? "mobility" : "strength",
     sets,
   };
 }

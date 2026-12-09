@@ -30,6 +30,7 @@ import { PillTabs, type PillTabItem } from "@/components/gc-fitness/pill-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProgressiveOverloadBadge } from "@/components/gc-fitness/progressive-overload-badge";
+import { WorkoutKindBadge } from "@/components/gc-fitness/workout-kind-badge";
 import { cn } from "@/lib/utils";
 import { formatCivilDateLabel } from "@/lib/gc-fitness/civil-date";
 import {
@@ -486,6 +487,11 @@ function RecentLogItem({
               {t("forDay", { date: formatCivilDate(row.forCivilDate, locale) })}
             </Badge>
           ) : null}
+          {/* gc-fitness#1734 — a mobility session is listed like a workout, badged. */}
+          <WorkoutKindBadge
+            kind={row.workout?.kind}
+            className="px-1.5 py-0 text-[10px]"
+          />
           {row.workout?.progressiveOverload ? (
             <ProgressiveOverloadBadge label={t("progressiveOverloadBadge")} />
           ) : null}

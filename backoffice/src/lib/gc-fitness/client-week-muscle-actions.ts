@@ -5,6 +5,7 @@ import { gcFitnessFirestore } from "@/lib/firebase/gc-fitness-admin";
 import { getCurrentTrainer } from "./auth-helpers";
 import { civilDateToday } from "./civil-date";
 import { FirestoreCollections } from "./collections";
+import { isMobilityAssignment } from "./workout-kind";
 import {
   aggregateWorkoutHeatmap,
   type WorkoutHeatmap,
@@ -98,8 +99,10 @@ export async function getClientWeekMuscleMap(input: {
 
   for (const doc of assignmentsSnap.docs) {
     const data = doc.data() as {
-      templateSnapshot?: { exercises?: unknown };
+      templateSnapshot?: { exercises?: unknown; kind?: unknown };
     };
+    // gc-fitness#1734 (D2) — a mobility routine's drills are not "sets per muscle group".
+    if (isMobilityAssignment(data)) continue;
     const exercises = data.templateSnapshot?.exercises;
     if (!Array.isArray(exercises)) continue;
     for (const raw of exercises) {

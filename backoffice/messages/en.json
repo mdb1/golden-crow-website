@@ -1,5 +1,10 @@
 {
   "common": {
+    "workoutKind": {
+      "label": "Routine type",
+      "strength": "Workout",
+      "mobility": "Mobility"
+    },
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -438,7 +443,8 @@
         "dailySteps": "Daily steps",
         "nutrition": "Nutrition",
         "payments": "Payments",
-        "summary": "Summary"
+        "summary": "Summary",
+        "mobilitySessions": "Mobility routines"
       },
       "personalRecords": {
         "title": "Personal records",
@@ -563,6 +569,18 @@
         "deleteConfirm": "Delete this note?",
         "trigger": "Notes",
         "showMore": "See more ({count})"
+      },
+      "mobilitySessions": {
+        "title": "Mobility routines",
+        "empty": "No mobility routines logged yet.",
+        "statSessions": "routines",
+        "statMinutes": "minutes",
+        "minutesUnit": "min",
+        "barLabel": "routines",
+        "rangeAll": "All",
+        "range90": "90d",
+        "range30": "30d",
+        "range7": "7d"
       },
       "workoutTrends": {
         "title": "Workouts",
@@ -729,6 +747,7 @@
           "bodyWeight": "Body weight",
           "muscleGroups": "Weekly sets and volume",
           "volume": "Volume and workouts",
+          "mobilitySessions": "Mobility routines",
           "habits": "Habits",
           "exerciseProgress": "Per-exercise progression",
           "dailySteps": "Daily steps",
@@ -1151,6 +1170,7 @@
       "duplicateFailedToast": "Couldn't duplicate. Please try again.",
       "tabAll": "All",
       "tabAssignments": "Assignments",
+      "kindFilterAll": "All",
       "assignmentsEmpty": "No upcoming assignments.",
       "assignmentsClientCount": "{count, plural, one {# client} other {# clients}}",
       "assignmentsSessions": "{count, plural, one {# workout} other {# workouts}}",
@@ -1188,6 +1208,7 @@
       "tagsHint": "You can add multiple tags to a routine. Use them later to filter the list quickly.",
       "tagsSuggestionsLabel": "Suggestions",
       "tagsRemoveAria": "Remove tag {tag}",
+      "kindHint": "Mobility routines show up on the calendar and history with a «Mobility» badge, but they do not count as workouts (weekly ring, streak, charts).",
       "endsOnLabel": "End date (optional)",
       "endsOnHint": "Leave empty if this routine never expires.",
       "endDatePreset": "{months, plural, one {# month} other {# months}}",
@@ -4399,6 +4420,10 @@
           "progressive-overload": {
             "title": "Progressive overload (PRs detected)",
             "detail": "{withPr} of {completed} completed with a PR · {poMode} in PO mode (#576)"
+          },
+          "quick-workouts": {
+            "title": "Quick workouts (shortened workouts)",
+            "detail": "{completed} completed in the window · previous window: {previous} ({delta}) · via quick_mode (#818)"
           },
           "habits": {
             "title": "Habits checked",

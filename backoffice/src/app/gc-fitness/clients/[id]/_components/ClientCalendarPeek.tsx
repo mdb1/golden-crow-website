@@ -68,6 +68,8 @@ export function ClientCalendarPeek({
 }) {
   const locale = useLocale();
   const t = useTranslations("clients.detail.calendarPeek");
+  const tKind = useTranslations("common.workoutKind");
+  const mobilityLabel = tKind("mobility");
   const [peek, setPeek] = useState(initialPayload);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -275,7 +277,7 @@ export function ClientCalendarPeek({
           {days.map((day) => {
             const workouts = peek.calendar.workoutsByDay[day] ?? [];
             const habits = peek.calendar.habitsByDay[day] ?? [];
-            const workoutItems = buildWorkoutItems(workouts, t);
+            const workoutItems = buildWorkoutItems(workouts, t, mobilityLabel);
             const isToday = day === peek.todayCivil;
 
             return (
@@ -462,15 +464,21 @@ function PeekItemRow({
 function buildWorkoutItems(
   workouts: MonthWorkoutChip[],
   t: ReturnType<typeof useTranslations>,
+  mobilityLabel: string,
 ): PeekItem[] {
   return workouts.map((workout): PeekItem => ({
     id: `workout:${workout.id}`,
     assignmentId: workout.id,
     name: workout.templateName,
     status: workout.status,
-    detail: workout.templateTag
-      ? `${t(`workoutStatus.${workout.status}`)} · ${workout.templateTag}`
-      : t(`workoutStatus.${workout.status}`),
+    // gc-fitness#1734 — a mobility routine says so in its sub-line (D2: shown, with a badge).
+    detail: [
+      t(`workoutStatus.${workout.status}`),
+      workout.kind === "mobility" ? mobilityLabel : null,
+      workout.templateTag,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     selfAssigned: workout.selfAssigned,
     chip: workout,
   }));

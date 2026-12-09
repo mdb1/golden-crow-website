@@ -126,6 +126,23 @@ describe("listClientPersonalRecords (trainer)", () => {
     expect(res.records.every((r) => r.current.weightKg !== 200)).toBe(true);
   });
 
+  it("gc-fitness#1734: a mobility log never contributes PRs, names or session counts", async () => {
+    fake.seed({
+      "workout_logs/mob": {
+        clientId: "client-1",
+        kind: "mobility",
+        startedAt: ts("2026-10-02T10:00:00Z"),
+        templateSnapshot: { kind: "mobility", exercises: [{ exerciseId: "bench", name: "Stretchy bench" }] },
+        sets: [{ exerciseId: "bench", completed_at: "2026-10-02T10:10:00Z" }],
+        prs: [{ exerciseId: "bench", set_log_id: "mob-1", weight_kg: 500, reps: 1, estimated_one_rm: 500 }],
+      },
+    });
+    const res = await listClientPersonalRecords("client-1");
+    const bench = res.records.find((r) => r.exerciseId === "bench");
+    expect(bench).toMatchObject({ sessionCount: 2, current: { weightKg: 80 } });
+    expect(JSON.stringify(res)).not.toContain("500");
+  });
+
   it("no PRs → no exercise lookups", async () => {
     fake.seed({ "users/client-3": { coachId: COACH } });
     await expect(listClientPersonalRecords("client-3")).resolves.toEqual({

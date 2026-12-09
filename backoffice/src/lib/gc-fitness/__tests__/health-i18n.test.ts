@@ -48,21 +48,33 @@ it("found the key lists in the source", () => {
   expect(REASON_KEYS.length).toBeGreaterThanOrEqual(24);
   expect(REASON_KEYS).toEqual(expect.arrayContaining(["flowDrop", "noPrsDetected", "workoutsAbandoned", "scanCapped"]));
   expect(FLOW_KEYS).toEqual(expect.arrayContaining(["invites", "signin-android", "web-flow-android", "guest-conversion", "firestore-denied", "error-logs"]));
-  // The eight product-flow tiles (#566).
+  // The nine product-flow tiles (#566; quick workouts joined with gc-fitness#1777).
   expect(FLOW_KEYS).toEqual(
-    expect.arrayContaining(["workouts", "workouts-abandoned", "progressive-overload", "habits", "nutrition", "progress-photos", "body-weight", "chat"]),
+    expect.arrayContaining([
+      "workouts",
+      "workouts-abandoned",
+      "progressive-overload",
+      "quick-workouts",
+      "habits",
+      "nutrition",
+      "progress-photos",
+      "body-weight",
+      "chat",
+    ]),
   );
 });
 
 // The page builds these literally but with interpolation values that must exist in both catalogs.
 it.each(["en", "es"] as const)("%s: the product-flow detail messages all take {delta}, except the two sampled tiles", (locale) => {
   const items = lookup(catalogs[locale], "admin.health.flows.items") as Record<string, { detail: string }>;
-  for (const key of ["workouts", "habits", "nutrition", "progress-photos", "body-weight", "chat"]) {
+  for (const key of ["workouts", "quick-workouts", "habits", "nutrition", "progress-photos", "body-weight", "chat"]) {
     expect(items[key].detail).toContain("{delta}");
     expect(items[key].detail).toContain("{previous}");
   }
   expect(items["workouts-abandoned"].detail).toContain("{starts}");
   expect(items["progressive-overload"].detail).toContain("{completed}");
+  // The quick tile names the denominator too: N quick of M completed.
+  expect(items["quick-workouts"].detail).toContain("{completed}");
 });
 
 describe.each(["en", "es"] as const)("%s catalog", (locale) => {

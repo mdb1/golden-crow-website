@@ -36,14 +36,16 @@ describe("standard exercise library", () => {
     expect(duplicates(ids)).toEqual([]);
   });
 
-  it("ids are pinned: 289 entries, stable list (renames orphan production docs)", () => {
+  it("ids are pinned: 305 entries, stable list (renames orphan production docs)", () => {
     // If you ADD exercises, update both numbers. If this fails without an
     // intentional add, an id changed — that orphans the existing Firestore doc.
     // #451: 303 → 289 — the 14 exact twins in RETIRED_STANDARD_LIBRARY_IDS
     // were removed (only removals; no surviving id changed).
-    expect(ids.length).toBe(289);
+    // #562: 289 → 305 — 16 mobility drills appended to the `flexibility` group
+    // (only additions; `scripts/add-mobility-exercises.cjs` creates the docs).
+    expect(ids.length).toBe(305);
     expect(createHash("sha256").update(ids.join("\n")).digest("hex")).toBe(
-      "b47c8867a45fd3c21cb7849002b53f90a16475d168492e6ac177dde157a0d28d",
+      "4eb02420b850c7929350e47afd151ea79b6b3256cb6a899b500d99042f91bafb",
     );
   });
 
@@ -77,9 +79,10 @@ describe("standard exercise library", () => {
     expect(bad).toEqual([]);
   });
 
-  it("metric is reps or time (30 timed holds/warm-ups), and every entry is tagged", () => {
+  it("metric is reps or time (34 timed holds/warm-ups), and every entry is tagged", () => {
     expect(new Set(STANDARD_LIBRARY_EXERCISES.map((e) => e.metric))).toEqual(new Set(["reps", "time"]));
-    expect(STANDARD_LIBRARY_EXERCISES.filter((e) => e.metric === "time")).toHaveLength(30);
+    // #562: 30 → 34 — the four mobility HOLDS (deep squat, couch, frog, hip-flexor lunge).
+    expect(STANDARD_LIBRARY_EXERCISES.filter((e) => e.metric === "time")).toHaveLength(34);
     expect(STANDARD_LIBRARY_EXERCISES.every((e) => e.tags.length === 1 && e.tags[0] === STANDARD_LIBRARY_TAG)).toBe(true);
   });
 
@@ -141,6 +144,20 @@ describe("standard exercise library", () => {
 
   it("no two standard exercises share a Spanish display name either", () => {
     expect(duplicates(STANDARD_LIBRARY_EXERCISES.map((e) => e.name.es))).toEqual([]);
+  });
+
+  // #562 — the "Estiramiento / Movilidad" preset (workout-generator/muscle-presets.ts)
+  // selects by the `flexibility` group alone; these two warm-up drills are mobility work
+  // and were retagged so the preset offers them. Their ids and primary groups are unchanged.
+  it("the two mobility warm-ups carry `flexibility` in addition to their original groups", () => {
+    const byId = new Map(STANDARD_LIBRARY_EXERCISES.map((e) => [e.exerciseId, e]));
+    expect(byId.get("std-warmup-world-s-greatest-stretch-bodyweight")?.muscleGroups).toEqual([
+      "full_body",
+      "hamstrings",
+      "glutes",
+      "flexibility",
+    ]);
+    expect(byId.get("std-warmup-warm-up-hips-bodyweight")?.muscleGroups).toEqual(["glutes", "legs", "flexibility"]);
   });
 
   it("no two standard exercises share a display name", () => {

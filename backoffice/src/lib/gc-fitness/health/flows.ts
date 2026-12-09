@@ -10,10 +10,17 @@ import "server-only";
 //
 // Cost discipline: every number is a Firestore AGGREGATE COUNT over a single-field
 // range on an indexed timestamp (single-field indexes always exist; no composite
-// to deploy). Two exceptions read a projection (`select`) capped at `SCAN_CAP`
-// docs, because "array non-empty" and "status == active AND startedAt in range"
-// are not expressible as a count with the indexes we have:
-//   - the PR share: `prs` + `progressive_overload` of the completed logs in the window;
+// to deploy). Three exceptions read a projection (`select`) capped at `SCAN_CAP`
+// docs, because "array non-empty", "status == active AND startedAt in range" and
+// "quick_mode == true AND completedAt in range" are not expressible as a count with
+// the indexes we have:
+//   - the PR share + quick workouts: `prs` + `progressive_overload` + `quick_mode` of the
+//     completed logs in the window (ONE read serves both tiles);
+//   - quick workouts, previous window: `quick_mode` of the completed logs in the previous
+//     window (the only tile whose baseline needs a projection — a `count()` would need the
+//     composite `workout_logs(quick_mode, completedAt)`, which lives in gc-fitness and is
+//     not deployed on purpose: ≤ SCAN_CAP reads per load, cached 60 s, is cheaper than an
+//     index every write pays for);
 //   - the abandon ratio: `status` of the logs started in the window shifted back 24 h.
 // Never `getAll` / `batchGet` (fails silently on Vercel), never a full scan.
 //
@@ -21,9 +28,10 @@ import "server-only";
 // the iOS Codable models), 2026-12-07:
 //   workout_logs    `startedAt` / `completedAt` (camelCase on the wire — the schema doc's
 //                   snake_case was a misdocumentation), `status` ∈ active|completed|abandoned,
-//                   `prs: PRRecord[]?`, `progressive_overload: Bool?` (#576 PO mode).
-//                   There is NO quick-mode marker on the log (#818 keeps `quickModeApplied`
-//                   in the local session only), so quick workouts have no tile.
+//                   `prs: PRRecord[]?`, `progressive_overload: Bool?` (#576 PO mode),
+//                   `quick_mode: Bool?` (gc-fitness#1777, written by iOS + Android from
+//                   2.4.0 ONLY when the workout was shortened with quick mode (#818), never
+//                   `false`; older logs lack the field and count as not-quick).
 //   habit_logs      `loggedAt` (tap time; untap sets `deleted: true`, keeps the doc).
 //   nutrition_logs  one doc per client-day, `updatedAt` co-written on every meal mark.
 //   progress_photos `createdAt`.
@@ -44,7 +52,7 @@ import { FirestoreCollections } from "../collections";
 import { evaluateFlowDrop, evaluateProgressiveOverload, evaluateWorkoutAbandon } from "./thresholds";
 import type { FlowHealth } from "./types";
 
-/** Max docs read by the two projection queries (`select`). Past this the tile says so. */
+/** Max docs read by each projection query (`select`). Past this the tile says so. */
 export const SCAN_CAP = 2_000;
 
 /** A workout that is still `active` this long after `startedAt` was abandoned. */
@@ -69,6 +77,11 @@ export interface ProductFlowCounts {
   abandon: { starts: number; stillActive: number; capped: boolean };
   /** Completed logs in the window: how many carry a PR, how many ran in PO mode. */
   overload: { completed: number; withPr: number; poMode: number; capped: boolean };
+  /**
+   * Completed logs with `quick_mode == true`, this window vs. the previous one (both from
+   * capped projections; `capped` when either window hit `SCAN_CAP`).
+   */
+  quickWorkouts: WindowCounts & { capped: boolean };
   habitLogs: WindowCounts;
   nutritionDays: WindowCounts;
   progressPhotos: WindowCounts;
@@ -103,6 +116,11 @@ export function tallyOverload(rows: Array<{ prs?: unknown; progressive_overload?
   return { completed: rows.length, withPr, poMode, capped: rows.length >= SCAN_CAP };
 }
 
+/** PURE: how many projected rows carry the literal `quick_mode: true` (gc-fitness#1777). */
+export function tallyQuickMode(rows: Array<{ quick_mode?: unknown }>): { count: number; capped: boolean } {
+  return { count: rows.filter((r) => r.quick_mode === true).length, capped: rows.length >= SCAN_CAP };
+}
+
 /** PURE: the abandon tally from the projected `status` field. */
 export function tallyAbandon(statuses: unknown[]): { starts: number; stillActive: number; capped: boolean } {
   return {
@@ -134,6 +152,7 @@ export async function fetchProductFlowCounts(range: Range): Promise<ProductFlowC
     workoutsStarted,
     abandonSnap,
     overloadSnap,
+    previousQuickSnap,
     habitLogs,
     nutritionDays,
     progressPhotos,
@@ -143,18 +162,27 @@ export async function fetchProductFlowCounts(range: Range): Promise<ProductFlowC
     countBoth(logs, "completedAt", range),
     countBoth(logs, "startedAt", range),
     inRange(logs, "startedAt", abandonRange(range)).select("status").limit(SCAN_CAP).get(),
-    inRange(logs, "completedAt", range).select("prs", "progressive_overload").limit(SCAN_CAP).get(),
+    inRange(logs, "completedAt", range).select("prs", "progressive_overload", "quick_mode").limit(SCAN_CAP).get(),
+    inRange(logs, "completedAt", previousRange(range)).select("quick_mode").limit(SCAN_CAP).get(),
     countBoth(db.collection(FirestoreCollections.habitLogs), "loggedAt", range),
     countBoth(db.collection(FirestoreCollections.nutritionLogs), "updatedAt", range),
     countBoth(db.collection(FirestoreCollections.progressPhotos), "createdAt", range),
     countBoth(db.collection(FirestoreCollections.users), "bodyWeightRecordedAt", range),
     countBoth(db.collection(FirestoreCollections.chats), "lastMessageAt", range),
   ]);
+  const completedRows = overloadSnap.docs.map((d) => ({
+    prs: d.get("prs"),
+    progressive_overload: d.get("progressive_overload"),
+    quick_mode: d.get("quick_mode"),
+  }));
+  const quickNow = tallyQuickMode(completedRows);
+  const quickBefore = tallyQuickMode(previousQuickSnap.docs.map((d) => ({ quick_mode: d.get("quick_mode") })));
   return {
     workoutsCompleted,
     workoutsStarted,
     abandon: tallyAbandon(abandonSnap.docs.map((d) => d.get("status"))),
-    overload: tallyOverload(overloadSnap.docs.map((d) => ({ prs: d.get("prs"), progressive_overload: d.get("progressive_overload") }))),
+    overload: tallyOverload(completedRows),
+    quickWorkouts: { current: quickNow.count, previous: quickBefore.count, capped: quickNow.capped || quickBefore.capped },
     habitLogs,
     nutritionDays,
     progressPhotos,
@@ -211,6 +239,15 @@ export function buildProductFlows(c: ProductFlowCounts): FlowHealth[] {
       reasons: ev.reasons,
       source: "firestore",
     });
+  }
+
+  {
+    // Quick workouts (#818) ride the same drop semantics as the counted flows: before 2.4.0
+    // ships nothing carries `quick_mode`, so both windows are 0 and the tile stays grey —
+    // never red for a field that did not exist yet.
+    const tile = dropTile("quick-workouts", c.quickWorkouts, { completed: c.overload.completed });
+    if (c.quickWorkouts.capped) tile.reasons.push({ key: "scanCapped", values: { count: SCAN_CAP } });
+    flows.push(tile);
   }
 
   flows.push(dropTile("habits", c.habitLogs));

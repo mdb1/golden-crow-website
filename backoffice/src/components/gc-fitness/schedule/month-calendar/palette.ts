@@ -49,7 +49,24 @@ export const STATUS_PALETTE: Record<
 // encodes STATUS ONLY (no client tint) — this removes the old ambiguity where
 // a green client tint looked identical to the green "completed" status.
 // Scheduled → neutral card surface; terminal states keep their status color.
-export function workoutChipClass(status: MonthWorkoutChip["status"]): string {
-  if (status === "scheduled") return "border-border bg-card text-foreground";
+export function workoutChipClass(
+  status: MonthWorkoutChip["status"],
+  kind: MonthWorkoutChip["kind"] = "strength",
+): string {
+  if (status === "scheduled") {
+    return kind === "mobility" ? MOBILITY_CHIP_PALETTE.scheduled : "border-border bg-card text-foreground";
+  }
+  if (kind === "mobility" && status === "started") return MOBILITY_CHIP_PALETTE.scheduled;
   return STATUS_PALETTE[status];
 }
+
+/**
+ * gc-fitness#1734 — a MOBILITY routine's chip (D7 «estilo propio»). Pending chips get the
+ * info tint so the coach tells "a stretch day" from "a training day" at a glance; terminal
+ * states keep the status color (done is done, missed is missed) and the chip's glyph +
+ * tooltip carry the «Movilidad» label.
+ */
+export const MOBILITY_CHIP_PALETTE = {
+  scheduled: "border-info/40 bg-info-soft text-info",
+  dot: "bg-info",
+} as const;

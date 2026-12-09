@@ -26,6 +26,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ExercisePreviewThumb } from "@/components/gc-fitness/exercise-preview-thumb";
 import { WorkoutMuscleHeatmapSection } from "@/components/gc-fitness/workout-muscle-heatmap-section";
+import { WorkoutKindBadge } from "@/components/gc-fitness/workout-kind-badge";
+import { parseWorkoutKind } from "@/lib/gc-fitness/workout-kind";
 import { sectionMetadata } from "@/lib/gc-fitness/page-metadata";
 import { ViewTemplateActions } from "./actions";
 
@@ -131,6 +133,8 @@ export default async function ViewTemplatePage({ params }: PageParams) {
                 {t("standardBadge")}
               </Badge>
             ) : null}
+            {/* gc-fitness#1734 — a mobility routine is flagged; strength shows nothing. */}
+            <WorkoutKindBadge kind={parseWorkoutKind(data.kind)} />
           </div>
           {secondaryName ? (
             <p className="text-sm text-muted-foreground">{secondaryName}</p>

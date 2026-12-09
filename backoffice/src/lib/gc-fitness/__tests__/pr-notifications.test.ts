@@ -83,6 +83,22 @@ describe("buildPrNotifications (#489)", () => {
     expect(second.detailItems).toEqual(["Sentadilla: 100 kg x 5 (116.7 kg 1RM)"]);
   });
 
+  it("gc-fitness#1734: a mobility log is neither a PR notification nor the beaten-record baseline", () => {
+    const logs = [
+      { id: "l2", data: prLog("l2", "c1", "2026-06-11T10:00:00Z") },
+      // A mobility session that (wrongly) carries prs[] — the apps never write them, but a
+      // stale doc must not surface nor become the record l2 "beat".
+      { id: "mob", data: prLog("mob", "c1", "2026-06-05T10:00:00Z", {
+        kind: "mobility",
+        templateSnapshot: { name: { es: "Caderas" }, kind: "mobility", exercises: [{ exerciseId: "squat", name: { es: "Sentadilla" } }] },
+        prs: [{ exerciseId: "squat", weight_kg: 90, reps: 5, estimated_one_rm: 105, set_log_id: "mob-s1", achieved_at: at("2026-06-05T10:00:00Z") }],
+      }) },
+    ];
+    const out = buildPrNotifications(logs, opts);
+    expect(out.map((n) => n.id)).toEqual(["pr:l2"]);
+    expect(out[0].detailItems).toEqual(["Sentadilla: 100 kg x 5 (116.7 kg 1RM)"]);
+  });
+
   it("keeps the scope: current roster only, this coach's logs only, completed, not deleted, top 10", () => {
     const logs = [
       { id: "gone", data: prLog("gone", "transferred", "2026-06-12T00:00:00Z") },

@@ -39,6 +39,12 @@ import {
 } from "./coach-activity-log";
 import { FirestoreCollections } from "./collections";
 import { estimateTemplateDurationMinutesFromRaw } from "./workout-duration-estimate";
+import {
+  isMobilityTemplate,
+  kindWireFields,
+  parseWorkoutKind,
+  type WorkoutKind,
+} from "./workout-kind";
 import { resolveExerciseDocsById } from "./exercise-resolution";
 import {
   tallyExerciseUsage,
@@ -90,6 +96,8 @@ export interface WorkoutTemplateRow {
    *  legacy data from before multi-tag landed — list code should fall
    *  back to `[tag]` in that case. */
   tags: WorkoutTag[];
+  /** gc-fitness#1734 — routine kind. Absent on the wire ⇒ `"strength"`. */
+  kind: WorkoutKind;
   exerciseCount: number;
   /** Estimated whole-minutes duration of the prescription (work + rest +
    *  per-set setup overhead + transitions). 0 when there are no exercises.
@@ -219,9 +227,12 @@ export async function createWorkoutTemplate(
   // reading the old field stay working until they migrate to tags[].
   const tagsList = data.tags.length > 0 ? data.tags : [data.tag];
   const legacyTag = tagsList[0] ?? "custom";
+  // gc-fitness#1734 — `kind` is written ONLY when mobility (never `"strength"`).
+  const { kind, ...fields } = data;
 
   await docRef.set({
-    ...data,
+    ...fields,
+    ...kindWireFields(kind),
     tag: legacyTag,
     tags: tagsList,
     id: docId,
@@ -280,6 +291,8 @@ export async function forkStandardWorkoutTemplate(
     ...(typeof source.endsOn === "string" ? { endsOn: source.endsOn } : {}),
     tag: sourceTags[0] ?? "custom",
     tags: sourceTags,
+    // gc-fitness#1734 — the fork keeps the source's kind (explicit field list, so by hand).
+    ...kindWireFields(isMobilityTemplate(source) ? "mobility" : "strength"),
     exercises: Array.isArray(source.exercises) ? source.exercises : [],
     id: docId,
     trainerId: trainer.uid,
@@ -336,6 +349,8 @@ export async function duplicateWorkoutTemplate(
     ...(typeof source.endsOn === "string" ? { endsOn: source.endsOn } : {}),
     tag: sourceTags[0] ?? "custom",
     tags: sourceTags,
+    // gc-fitness#1734 — the copy keeps the source's kind (explicit field list, so by hand).
+    ...kindWireFields(isMobilityTemplate(source) ? "mobility" : "strength"),
     exercises: Array.isArray(source.exercises) ? source.exercises : [],
     id: docId,
     trainerId: trainer.uid,
@@ -380,10 +395,15 @@ export async function updateWorkoutTemplate(
     throw new Error("Not your template.");
   }
 
-  const patch = workoutTemplateUpdateSchema.parse(input);
+  const { kind, ...patch } = workoutTemplateUpdateSchema.parse(input);
 
   await docRef.update({
     ...patch,
+    // gc-fitness#1734 — the wire never carries `"strength"`: switching a routine back to
+    // strength DELETES the key; absent in the patch leaves it untouched.
+    ...(kind === undefined
+      ? {}
+      : { kind: kind === "mobility" ? "mobility" : FieldValue.delete() }),
     updatedAt: FieldValue.serverTimestamp(),
     version: FieldValue.increment(1),
   });
@@ -462,6 +482,7 @@ export async function listWorkoutTemplates(opts?: {
       // Legacy mirror: prefer the explicit `tag` field; fall back to tags[0].
       tag: (data.tag as WorkoutTag) ?? tags[0] ?? "custom",
       tags,
+      kind: parseWorkoutKind(data.kind),
       exerciseCount: exercises.length,
       estimatedDurationMinutes: estimateTemplateDurationMinutesFromRaw(exercises),
       trainerId: (data.trainerId as string) ?? "",

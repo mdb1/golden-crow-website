@@ -174,6 +174,18 @@ describe("evaluateFlowDrop — product flows vs. the previous window", () => {
     // Exactly at the baseline the rule applies.
     expect(evaluateFlowDrop({ current: 8, previous: THRESHOLDS.productFlow.minBaseline }).status).toBe("crit");
   });
+
+  it("quick workouts (gc-fitness#1777) before 2.4.0 ships: no marker anywhere is grey, the first ones are ok, a real drop is red", () => {
+    // The apps start writing `quick_mode: true` in 2.4.0; until then both windows are 0.
+    expect(evaluateFlowDrop({ current: 0, previous: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noFlowEvents" }] });
+    // The first release day: a few quick workouts and no baseline — ok, not a trend.
+    expect(evaluateFlowDrop({ current: 4, previous: 0 })).toEqual({ status: "ok", reasons: [] });
+    // A build that lost the flag after a week of 30/day: red, with the drop spelled out.
+    expect(evaluateFlowDrop({ current: 0, previous: 30 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "flowDrop", values: { count: 0, previous: 30, delta: -1 } }],
+    });
+  });
 });
 
 describe("evaluateWorkoutAbandon", () => {

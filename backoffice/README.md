@@ -934,17 +934,18 @@ stopped — not that users got lazy in one hour.
 |---|---|---|
 | Entrenos completados | `workout_logs.completedAt` (only completed logs carry one; `startedAt` for the "started" figure) | nobody can finish a workout (finalize transaction / rules) |
 | Entrenos abandonados | `workout_logs.startedAt` in the window **shifted back 24 h**, projection `select("status")` capped at 2 000 docs; share still `active` | ≥ 50 % of starts never finish (amber ≥ 25 %, needs ≥ 10 starts): the finish path is broken on some build |
-| Progressive overload (PR detectados) | completed logs in the window, projection `select("prs", "progressive_overload")` capped at 2 000 | 0 % with ≥ 30 completed logs: the on-device PR detector stopped writing `prs[]` (amber < 5 %). The detail also shows how many ran in PO mode (#576) |
+| Progressive overload (PR detectados) | completed logs in the window, projection `select("prs", "progressive_overload", "quick_mode")` capped at 2 000 | 0 % with ≥ 30 completed logs: the on-device PR detector stopped writing `prs[]` (amber < 5 %). The detail also shows how many ran in PO mode (#576) |
+| Quick workouts (entrenos acortados) | completed logs with `quick_mode == true` (gc-fitness#1777; written by the apps from 2.4.0 only when it applies, never `false`): the SAME projection as the PR tile for the current window, plus `select("quick_mode")` over the previous window, both capped at 2 000. No composite `workout_logs(quick_mode, completedAt)` on purpose: ≤ 2 000 reads per load (cached 60 s) beats an index every log write pays for | the quick-mode finish stopped writing the marker (#818): a decoder dropping the field, the rules rejecting it, a build that lost the flag. Grey until 2.4.0 is out (0 vs 0 is "no events", never red) |
 | Hábitos marcados | `habit_logs.loggedAt` (an untap keeps the doc with `deleted: true`, so it still counts as a tap) | habit check-ins stopped landing |
 | Nutrición | `nutrition_logs.updatedAt` — client-days with a meal marked (co-written on every mark) | meal marking broke |
 | Fotos de progreso | `progress_photos.createdAt` | uploads broke (Storage rules, metadata write) |
 | Peso corporal | `users.bodyWeightRecordedAt` — the mirror of the latest `body_weight_logs` entry (counts USERS, not entries; the subcollection has no collection-group index) | weight logging / Health sync broke |
 | Chats con mensajes | `chats.lastMessageAt` — the `onMessageCreated` denorm (counts CHATS, not messages; `collectionGroup("messages")` would also sweep `dm_threads` and `ai_coach` messages) | the chat write path **or the Cloud Function** stopped |
 
-Not covered: **quick workouts** (#818). `quickModeApplied` lives only in the
-apps' local session; nothing on the `workout_logs` wire says a workout was
-shortened, so there is nothing to count until both apps write a marker (the
-`progressive_overload` boolean from #576 is the precedent).
+Quick workouts (#818) became countable with gc-fitness#1777: until 2.4.0,
+`quickModeApplied` lived only in the apps' local session; from 2.4.0 the finish
+writes a top-level `quick_mode: true` on the log (same pattern as the
+`progressive_overload` boolean from #576). Logs without the field are not quick.
 
 - **Thresholds live in ONE file**, `health/thresholds.ts`, with pure evaluators
   and a unit test per incident (`__tests__/health-thresholds.test.ts`). Colors

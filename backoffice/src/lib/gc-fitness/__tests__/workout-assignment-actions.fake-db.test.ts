@@ -468,3 +468,36 @@ describe("read-side aggregations (today = 2026-06-15 UTC)", () => {
     await expect(listWorkoutAssignmentGroups()).resolves.toEqual([]);
   });
 });
+
+
+// gc-fitness#1734 (D1) — `templateSnapshot.kind` is frozen from the template. The snapshot
+// builder spreads `...template`, so the kind rides along WITHOUT an explicit key; this pins
+// that (a mobility template → mobility snapshot) and the wire rule on the other side (a
+// strength template never produces `kind: "strength"` in the snapshot).
+describe("templateSnapshot.kind (gc-fitness#1734)", () => {
+  beforeEach(() => {
+    db.seed("workout_templates/t-mob", {
+      trainerId: "coach-a",
+      name: { en: "Hips", es: "Caderas" },
+      kind: "mobility",
+      exercises: [{ exerciseId: "ex-squat", sets: 2, reps: 8 }],
+    });
+  });
+
+  it("a mobility template freezes kind: \"mobility\" into every assignment it produces", async () => {
+    await assignTemplate({ templateId: "t-mob", clientId: "client-a1", scheduledFor: "2026-06-16" });
+    await assignTemplateRecurring({ templateId: "t-mob", clientId: "client-a1", startDate: "2026-06-17", endDate: "2026-06-24", weekday: 3 });
+    const docs = assignmentDocs();
+    expect(docs.length).toBeGreaterThanOrEqual(3);
+    for (const { data } of docs) {
+      expect((data.templateSnapshot as { kind?: unknown }).kind).toBe("mobility");
+      expectNoUndefinedDeep(data);
+    }
+  });
+
+  it("a strength template's snapshot carries NO kind key (absent ⇒ strength on every reader)", async () => {
+    await assignTemplate({ templateId: "t-own", clientId: "client-a1", scheduledFor: "2026-06-16" });
+    const [{ data }] = assignmentDocs();
+    expect(Object.prototype.hasOwnProperty.call(data.templateSnapshot, "kind")).toBe(false);
+  });
+});

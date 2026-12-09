@@ -18,6 +18,7 @@ import {
 } from "@/lib/gc-fitness/auth-helpers";
 import { gcFitnessFirestore } from "@/lib/firebase/gc-fitness-admin";
 import { FirestoreCollections } from "@/lib/gc-fitness/collections";
+import { parseWorkoutKind } from "@/lib/gc-fitness/workout-kind";
 import type { WorkoutTemplateInput } from "@/lib/gc-fitness/workout-template-schema";
 import { ExerciseQueryProvider } from "../../../exercises/providers";
 import { TemplatesQueryProvider } from "../../providers";
@@ -92,6 +93,8 @@ export default async function EditTemplatePage({ params }: PageParams) {
     name: (data.name as WorkoutTemplateInput["name"]) ?? { en: "", es: "" },
     description: data.description as WorkoutTemplateInput["description"],
     tag: (data.tag as WorkoutTemplateInput["tag"]) ?? "custom",
+    // gc-fitness#1734 — absent on old docs ⇒ strength.
+    kind: parseWorkoutKind(data.kind),
     exercises: Array.isArray(data.exercises)
       ? (data.exercises as WorkoutTemplateInput["exercises"])
       : [],
