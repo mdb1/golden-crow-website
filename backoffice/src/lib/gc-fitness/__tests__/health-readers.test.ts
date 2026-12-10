@@ -218,14 +218,16 @@ describe("buildFlows — the 2026-12-07 morning, as the dashboard would have sho
 
 // ── gc-fitness#1765: failures reported by the apps + the functions flow log ──
 
-const NO_FLOWS = {
+// Typed, not `as const`: a readonly `[]` is not an `EndpointHealth[]` and the
+// tests-typecheck gate (`typecheck-tests.test.ts`) would reject every call below.
+const NO_FLOWS: Omit<Parameters<typeof buildFlows>[0], "clientEvents" | "flowLogs"> = {
   endpoints: [],
   previousEndpointTotals: null,
   identity: null,
   firestore: null,
   invites: null,
   errorLogs: null,
-} as const;
+};
 
 describe("tallyClientEvents", () => {
   const row = (platform: unknown, flow: unknown, code: unknown) => ({ platform, flow, code });
