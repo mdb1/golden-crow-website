@@ -48,6 +48,8 @@ export interface ReasonValues {
   previous?: number;
   /** Signed change vs. the previous window as a ratio (−0.6 = "−60 %"), formatted by the page. */
   delta?: number;
+  /** An absolute threshold the count was judged against (e.g. `clientErrors.crit`). */
+  limit?: number;
 }
 
 export interface SeriesPoint {

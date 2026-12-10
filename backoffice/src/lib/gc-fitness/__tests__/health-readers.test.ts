@@ -12,7 +12,9 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
   gcFitnessFirestore: () => mockDb.db,
 }));
 
+import { fetchClientEventCounts, formatTopCodes, tallyClientEvents } from "@/lib/gc-fitness/health/client-events";
 import { buildEndpointHealth } from "@/lib/gc-fitness/health/endpoints";
+import { tallyFlowLogs } from "@/lib/gc-fitness/health/flow-logs";
 import {
   ABANDON_GRACE_MS,
   abandonRange,
@@ -195,8 +197,12 @@ describe("buildFlows — the 2026-12-07 morning, as the dashboard would have sho
       firestore: { total: 5000, denied: 0, byCode: { "200": 5000 } },
       invites: { sent: 0, skipped: 7, failed: 0 },
       errorLogs: { byService: {}, sample: [] },
+      clientEvents: null,
+      flowLogs: null,
     });
     const byKey = Object.fromEntries(flows.map((f) => [f.key, f]));
+    // The two #1765 sources did not answer: no tile, no crash (load-health lists them as degraded).
+    expect(flows.some((f) => f.key === "client-errors" || f.key === "fn-flow")).toBe(false);
     // coachResendInvite answered 200 seven times — the endpoint is green — and none went out.
     expect(byKey.invites.status).toBe("crit");
     // Seven attempts, zero sent: the headline is a real 0, not "no data".
@@ -207,6 +213,176 @@ describe("buildFlows — the 2026-12-07 morning, as the dashboard would have sho
     expect(byKey["firestore-denied"].status).toBe("ok");
     expect(byKey["error-logs"]).toMatchObject({ status: "ok", value: { kind: "count", n: 0 } });
     expect(endpoints.find((e) => e.service === "coachresendinvite")?.status).toBe("ok");
+  });
+});
+
+// ── gc-fitness#1765: failures reported by the apps + the functions flow log ──
+
+// Typed, not `as const`: a readonly `[]` is not an `EndpointHealth[]` and the
+// tests-typecheck gate (`typecheck-tests.test.ts`) would reject every call below.
+const NO_FLOWS: Omit<Parameters<typeof buildFlows>[0], "clientEvents" | "flowLogs"> = {
+  endpoints: [],
+  previousEndpointTotals: null,
+  identity: null,
+  firestore: null,
+  invites: null,
+  errorLogs: null,
+};
+
+describe("tallyClientEvents", () => {
+  const row = (platform: unknown, flow: unknown, code: unknown) => ({ platform, flow, code });
+
+  it("counts per platform and per flow, and names the three most frequent platform/flow/code triples", () => {
+    const t = tallyClientEvents([
+      ...Array.from({ length: 12 }, () => row("android", "signin.google", "no-credential")),
+      ...Array.from({ length: 3 }, () => row("ios", "provisioning", "timeout")),
+      row("ios", "workout.finalize", "permission-denied"),
+      row("ios", "workout.finalize", "permission-denied"),
+      row("android", "signin.apple", "cancelled"),
+      // A malformed doc counts in the total only.
+      row(undefined, 42, null),
+    ]);
+    expect(t.total).toBe(19);
+    expect(t.byPlatform).toEqual({ ios: 5, android: 13 });
+    expect(t.byFlow).toEqual({ "signin.google": 12, provisioning: 3, "workout.finalize": 2, "signin.apple": 1, "?": 1 });
+    expect(t.topCodes).toEqual([
+      { platform: "android", flow: "signin.google", code: "no-credential", n: 12 },
+      { platform: "ios", flow: "provisioning", code: "timeout", n: 3 },
+      { platform: "ios", flow: "workout.finalize", code: "permission-denied", n: 2 },
+    ]);
+    expect(t.capped).toBe(false);
+    expect(formatTopCodes(t)).toBe("android signin.google/no-credential ×12 · ios provisioning/timeout ×3 · ios workout.finalize/permission-denied ×2");
+  });
+
+  it("is empty and uncapped with no rows, capped at SCAN_CAP rows", () => {
+    expect(tallyClientEvents([])).toEqual({ total: 0, byPlatform: { ios: 0, android: 0 }, byFlow: {}, topCodes: [], capped: false });
+    expect(formatTopCodes(tallyClientEvents([]))).toBe("");
+    expect(tallyClientEvents(Array.from({ length: SCAN_CAP }, () => row("ios", "provisioning", "x"))).capped).toBe(true);
+  });
+});
+
+describe("fetchClientEventCounts", () => {
+  it("reads `at` (server time) in the window and in the previous one with a capped projection", async () => {
+    const seen: Seen = { counts: [], reads: [] };
+    const range = { startMs: T0, endMs: T0 + HOUR };
+    mockDb.db = makeDb(seen, {
+      client_events: [
+        { at: at(T0 + 1), platform: "ios", flow: "signin.apple", code: "no-identity-token" },
+        { at: at(T0 + 2), platform: "android", flow: "signin.google", code: "no-credential" },
+        { at: at(T0 + 3), platform: "android", flow: "signin.google", code: "no-credential" },
+        // Previous window.
+        { at: at(T0 - 10), platform: "android", flow: "signin.google", code: "no-credential" },
+        // Outside both.
+        { at: at(T0 - 2 * HOUR), platform: "ios", flow: "provisioning", code: "timeout" },
+        // Device-clock field only: never matched (the reader ranges on `at`).
+        { occurredAt: at(T0 + 4), platform: "ios", flow: "provisioning", code: "timeout" },
+      ],
+    });
+    const c = await fetchClientEventCounts(range);
+    expect(c.current).toMatchObject({ total: 3, byPlatform: { ios: 1, android: 2 } });
+    expect(c.current.topCodes[0]).toEqual({ platform: "android", flow: "signin.google", code: "no-credential", n: 2 });
+    expect(c.previous).toMatchObject({ total: 1, byPlatform: { ios: 0, android: 1 } });
+    expect(seen.reads).toHaveLength(2);
+    for (const r of seen.reads) {
+      expect(r.collection).toBe("client_events");
+      expect(r.fields).toEqual(["platform", "flow", "code"]);
+      expect(r.limit).toBe(SCAN_CAP);
+      expect(r.filters.map((f) => f.field)).toEqual(["at", "at"]);
+    }
+    expect(seen.reads[1].filters.map((f) => f.value.getTime())).toEqual([T0 - HOUR, T0]);
+  });
+});
+
+describe("tallyFlowLogs", () => {
+  const line = (flow: unknown, step: unknown, outcome: unknown) => ({
+    severity: outcome === "failed" ? "ERROR" : "INFO",
+    resource: { labels: { service_name: "coachaddclient" } },
+    jsonPayload: { flow, step, outcome, message: `[flow] ${flow}.${step} ${outcome}` },
+  });
+
+  it("folds the lines per flow × outcome and counts the failing steps", () => {
+    const t = tallyFlowLogs([
+      line("invite", "send", "ok"),
+      line("invite", "send", "ok"),
+      line("invite", "send", "skipped"),
+      line("invite", "lookup", "failed"),
+      line("invite", "send", "failed"),
+      line("invite", "send", "failed"),
+      line("provisioning", "claims", "ok"),
+      line("provisioning", "gate", "rejected"),
+      // Not flow lines: no flow / unknown outcome / numeric flow.
+      { jsonPayload: { message: "hello" } },
+      line("invite", "send", "maybe"),
+      line(7, "send", "ok"),
+    ]);
+    expect(t).toEqual({
+      invite: { ok: 2, skipped: 1, failed: 3, rejected: 0, failedSteps: { lookup: 1, send: 2 } },
+      provisioning: { ok: 1, skipped: 0, failed: 0, rejected: 1, failedSteps: {} },
+    });
+    expect(tallyFlowLogs([])).toEqual({});
+  });
+});
+
+describe("buildFlows — the #1765 tiles", () => {
+  it("client-errors: amber on a handful, red from ten, with the top triples and the delta", () => {
+    const tally = (n: number) => tallyClientEvents(Array.from({ length: n }, () => ({ platform: "android", flow: "signin.google", code: "no-credential" })));
+    const [amber] = buildFlows({ ...NO_FLOWS, clientEvents: { current: tally(3), previous: tally(0) }, flowLogs: null });
+    expect(amber).toMatchObject({
+      key: "client-errors",
+      status: "warn",
+      value: { kind: "count", n: 3 },
+      values: { total: 3, ios: 0, android: 3, previous: 0, top: "android signin.google/no-credential ×3" },
+      source: "firestore",
+      delta: null,
+    });
+    expect(amber.reasons).toEqual([
+      { key: "clientErrors", values: { count: 3 } },
+      { key: "logSample", values: undefined, text: "android signin.google/no-credential ×3" },
+    ]);
+
+    const [red] = buildFlows({ ...NO_FLOWS, clientEvents: { current: tally(12), previous: tally(4) }, flowLogs: null });
+    expect(red).toMatchObject({ status: "crit", value: { kind: "count", n: 12 }, delta: 2 });
+    expect(red.reasons[0]).toEqual({ key: "clientErrorsCrit", values: { count: 12, limit: 10 } });
+
+    const [green] = buildFlows({ ...NO_FLOWS, clientEvents: { current: tally(0), previous: tally(0) }, flowLogs: null });
+    expect(green).toMatchObject({ status: "ok", value: { kind: "count", n: 0 }, values: { top: "—" }, reasons: [] });
+  });
+
+  it("client-errors: a capped projection says so", () => {
+    const capped = { ...tallyClientEvents([]), total: SCAN_CAP, capped: true };
+    const [tile] = buildFlows({ ...NO_FLOWS, clientEvents: { current: capped, previous: tallyClientEvents([]) }, flowLogs: null });
+    expect(tile.reasons.at(-1)).toEqual({ key: "scanCapped", values: { count: SCAN_CAP } });
+  });
+
+  it("fn-flow: one tile per flow, alphabetical, success rate over the attempts, worst failing step named", () => {
+    const flows = buildFlows({
+      ...NO_FLOWS,
+      clientEvents: null,
+      flowLogs: {
+        provisioning: { ok: 10, skipped: 0, failed: 0, rejected: 30, failedSteps: {} },
+        invite: { ok: 20, skipped: 0, failed: 6, rejected: 0, failedSteps: { send: 5, lookup: 1 } },
+        "signin.gate": { ok: 0, skipped: 0, failed: 0, rejected: 9, failedSteps: {} },
+      },
+    });
+    expect(flows.map((f) => [f.key, f.values.flow])).toEqual([
+      ["fn-flow", "invite"],
+      ["fn-flow", "provisioning"],
+      ["fn-flow", "signin.gate"],
+    ]);
+    expect(flows.every((f) => f.source === "cloudLogging")).toBe(true);
+    expect(flows[0]).toMatchObject({
+      status: "crit",
+      value: { kind: "pct", rate: 20 / 26 },
+      values: { flow: "invite", ok: 20, skipped: 0, failed: 6, rejected: 0 },
+    });
+    expect(flows[0].reasons).toEqual([
+      { key: "fnFlowFailedMany", values: { count: 6, total: 26, limit: 5 } },
+      { key: "logSample", values: undefined, text: "invite.send failed ×5" },
+    ]);
+    // 30 rejections are the gate doing its job: green, 100 % of the 10 attempts ok.
+    expect(flows[1]).toMatchObject({ status: "ok", value: { kind: "pct", rate: 1 }, reasons: [] });
+    // Only rejections: nothing to rate, headline "—", still green.
+    expect(flows[2]).toMatchObject({ status: "ok", value: { kind: "none" } });
   });
 });
 

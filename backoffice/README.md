@@ -921,6 +921,8 @@ with every endpoint "green": `coachResendInvite` answering `200 {status:
 | Firestore `users` + `user_mirror` (`inviteEmailStatus`, `inviteEmailLastAttemptAt`) | invite mail sent / skipped / failed | `health/invites.ts` |
 | Cloud Logging `severity>=ERROR` on `cloud_run_revision` | errors that never became a 5xx | `health/logging.ts` |
 | Firestore aggregate counts (`.count()`) over single-field timestamp ranges | **product flows**: what users did in the window vs. the previous window | `health/flows.ts` |
+| Firestore `client_events` (range on `at`, projection `platform, flow, code` capped at 2 000) | **failures the apps report themselves** (gc-fitness#1765) | `health/client-events.ts` |
+| Cloud Logging `jsonPayload.flow:*` on `cloud_run_revision` | **Cloud Functions flow log**: one tile per flow, ok / skipped / failed / rejected (gc-fitness#1765) | `health/flow-logs.ts` |
 
 **Product flows** (section "Flujos de producto"). Every tile is a count in the
 window against the previous window of the same length (`vs. ventana anterior:
@@ -962,9 +964,56 @@ writes a top-level `quick_mode: true` on the log (same pattern as the
 - Reasons are message keys (`admin.health.reasons.*` in `messages/{en,es}.json`),
   so the page is bilingual like the rest of the admin.
 
-Follow-ups tracked in #566: a structured 1-line log per flow event in
-`functions/`, a `client_events` sink from the apps for failures that never
-reach the server, and an optional daily red-tile digest mail.
+#### Failures the apps report + the functions flow log (gc-fitness#1765)
+
+Two tiles in "Flujos" cover what no server metric sees:
+
+- **Fallos reportados por las apps** (`client-errors`). From 2.4.x iOS and Android
+  write one doc to `client_events` per client-side failure — a sign-in that died
+  before Firebase (the Android Credential Manager outage, gc-fitness#1760), a
+  provisioning call that never answered, a workout finalize that threw:
+  `{ uid, platform, flow, code, appVersion, build?, occurredAt, at }`, TTL 30 d.
+  The reader ranges on `at` (server time) with a `select` capped at 2 000 docs,
+  this window and the previous one. 0 green, 1–9 amber, ≥ 10 red
+  (`THRESHOLDS.clientErrors`); the reasons name the three most frequent
+  `platform flow/code ×n` triples.
+- **Functions · {flow}** (`fn-flow`, one tile per flow seen). Every function
+  step that matters logs one structured line `{ flow, step, outcome, message:
+  "[flow] <flow>.<step> <outcome>" }`. `ok` is the step doing its job; `skipped`
+  is a precondition that did not hold (no SMTP, no token, a quota) — the
+  200-with-skipped class (#1762); `failed` is a thrown step; `rejected` is the
+  function refusing on purpose ("account not provisioned") and is informational
+  on its own. Any `skipped` or `failed` is amber; `failed` ≥ 5, or ≥ 20 % of
+  ≥ 10 attempts, is red (`THRESHOLDS.functionFlow`). The headline is the success
+  rate over the attempts (`rejected` excluded).
+
+Both tiles only fill once the gc-fitness half ships (apps writing
+`client_events`, functions emitting the flow log); until then they are absent /
+grey, never red.
+
+#### Daily digest mail (`/api/gc-fitness/admin/health-digest`)
+
+A Vercel cron (`vercel.json` → `crons`, `0 12 * * *` UTC = 09:00 Buenos Aires)
+GETs the route, which loads the 24 h board and mails ONE digest per recipient —
+only when a tile or an endpoint is red or a source did not answer (amber is the
+page's business). The mail is built by the pure `health/digest.ts` from the
+Spanish catalog, so it reads like the page. Responses: `{sent, failed, red}`,
+`{skipped: "nothing-to-report"}`, 503 `{skipped: "smtp-disabled"}` when there is
+red and no SMTP, 401 on a bad bearer.
+
+Env (production, **a human step in Vercel**; without them the route answers 503
+`{skipped: "disabled"}` and nothing is sent — previews never mail anyone):
+
+| Var | What |
+|---|---|
+| `CRON_SECRET` | Vercel sends `Authorization: Bearer $CRON_SECRET` with every cron call once it exists; the route accepts nothing else. Any long random string. |
+| `GC_FITNESS_HEALTH_DIGEST_TO` | Comma-separated recipients. |
+
+The route is not behind the trainer-session middleware (`src/proxy.ts` only
+matches `/api/gc-fitness/{login,logout}` under `/api/gc-fitness/*`), so the cron
+reaches it unauthenticated and it guards itself with the secret. Manual run:
+`curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/gc-fitness/admin/health-digest`.
+SMTP is the existing `GC_FITNESS_SMTP_*` (see "Client invite email").
 
 ### Create a new admin user (runbook)
 

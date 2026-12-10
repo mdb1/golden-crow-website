@@ -266,6 +266,14 @@ export const FirestoreCollections = {
    * only; the client and its coach may read it. See `client-stats.ts`.
    */
   clientStats: "client_stats",
+
+  /**
+   * gc-fitness#1765 — one doc per CLIENT-SIDE failure the apps report (a sign-in that
+   * died before Firebase, a provisioning call that never answered, a finalize that
+   * threw): `{ uid, platform, flow, code, appVersion, build?, occurredAt, at }`, TTL 30 d.
+   * Written by iOS + Android; read by the health dashboard (`health/client-events.ts`).
+   */
+  clientEvents: "client_events",
 } as const;
 
 /**
