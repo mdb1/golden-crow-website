@@ -5,9 +5,11 @@
 
 import {
   evaluateAppleWeb,
+  evaluateClientErrors,
   evaluateEndpoint,
   evaluateFirestoreDenied,
   evaluateFlowDrop,
+  evaluateFunctionFlow,
   evaluateGuestConversion,
   evaluateInvites,
   evaluateProgressiveOverload,
@@ -233,6 +235,61 @@ describe("evaluateProgressiveOverload — the PR share of completed workouts", (
   });
 });
 
+describe("evaluateClientErrors — failures the apps report (gc-fitness#1765)", () => {
+  it("is green at zero, amber from the first one, red from ten", () => {
+    expect(evaluateClientErrors({ total: 0 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateClientErrors({ total: 1 })).toEqual({ status: "warn", reasons: [{ key: "clientErrors", values: { count: 1 } }] });
+    expect(evaluateClientErrors({ total: 9 }).status).toBe("warn");
+    expect(evaluateClientErrors({ total: 10 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "clientErrorsCrit", values: { count: 10, limit: THRESHOLDS.clientErrors.critCount } }],
+    });
+    expect(evaluateClientErrors({ total: 250 }).status).toBe("crit");
+  });
+});
+
+describe("evaluateFunctionFlow — the functions flow log (gc-fitness#1765)", () => {
+  it("is grey with no lines and green when every step is ok", () => {
+    expect(evaluateFunctionFlow({ ok: 0, skipped: 0, failed: 0, rejected: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noFlowEvents" }] });
+    expect(evaluateFunctionFlow({ ok: 40, skipped: 0, failed: 0, rejected: 0 })).toEqual({ status: "ok", reasons: [] });
+  });
+
+  it("rejected alone is the expected refusal: informational, green", () => {
+    expect(evaluateFunctionFlow({ ok: 0, skipped: 0, failed: 0, rejected: 12 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateFunctionFlow({ ok: 3, skipped: 0, failed: 0, rejected: 12 }).status).toBe("ok");
+  });
+
+  it("a skipped step is amber — the 200-with-skipped class (#1762)", () => {
+    expect(evaluateFunctionFlow({ ok: 20, skipped: 2, failed: 0, rejected: 0 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "fnFlowSkipped", values: { count: 2, total: 22 } }],
+    });
+  });
+
+  it("a few failures are amber; five, or a fifth of a real sample, are red", () => {
+    expect(evaluateFunctionFlow({ ok: 30, skipped: 0, failed: 1, rejected: 0 })).toEqual({
+      status: "warn",
+      reasons: [{ key: "fnFlowFailed", values: { count: 1, total: 31 } }],
+    });
+    // 1 of 2: 50 % but below minAttemptsForRate — amber, not red, on a sample of two.
+    expect(evaluateFunctionFlow({ ok: 1, skipped: 0, failed: 1, rejected: 0 }).status).toBe("warn");
+    expect(evaluateFunctionFlow({ ok: 100, skipped: 0, failed: 5, rejected: 0 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "fnFlowFailedMany", values: { count: 5, total: 105, limit: THRESHOLDS.functionFlow.failedCritCount } }],
+    });
+    expect(evaluateFunctionFlow({ ok: 8, skipped: 0, failed: 2, rejected: 0 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "fnFlowFailedRate", values: { count: 2, total: 10, pct: 0.2, limitPct: THRESHOLDS.functionFlow.failedCritRate } }],
+    });
+  });
+
+  it("failed and skipped together: red from the failures, both reasons listed", () => {
+    const ev = evaluateFunctionFlow({ ok: 10, skipped: 3, failed: 6, rejected: 4 });
+    expect(ev.status).toBe("crit");
+    expect(ev.reasons.map((r) => r.key)).toEqual(["fnFlowFailedMany", "fnFlowSkipped"]);
+  });
+});
+
 describe("formatting", () => {
   it("signedPct shows the sign, no decimals, and a dash without a baseline", () => {
     expect(signedPct(-0.6, "en")).toBe("-60%");
@@ -271,5 +328,6 @@ describe("formatting", () => {
       count: 3,
     });
     expect(formatReasonValues(undefined, "en")).toEqual({});
+    expect(formatReasonValues({ count: 12, limit: 10 }, "en")).toEqual({ count: 12, limit: 10 });
   });
 });

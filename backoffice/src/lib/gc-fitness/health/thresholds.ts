@@ -86,6 +86,30 @@ export const THRESHOLDS = {
     /** Below this share of completed logs with a PR the detector is suspect; 0 % is red. */
     prShareWarnRate: 0.05,
   },
+  /**
+   * Failures the apps report themselves (`client_events`, gc-fitness#1765): a sign-in that
+   * died before Firebase, a provisioning call that never answered, a finalize that threw.
+   * None of them reaches a server metric, so ONE is already worth a look (amber); ten in a
+   * window is a broken build or a dead backend path (red).
+   */
+  clientErrors: {
+    warnCount: 1,
+    critCount: 10,
+  },
+  /**
+   * Cloud Functions flow log (`[flow] <flow>.<step> <outcome>`, gc-fitness#1765). `failed`
+   * is a thrown step; `skipped` is a precondition that did not hold (no SMTP, no token, a
+   * quota) — the 200-with-skipped-inside class of failure (#1762); `rejected` is the
+   * EXPECTED refusal ("account not provisioned") and is informational on its own.
+   */
+  functionFlow: {
+    /** This many failed steps in the window is red regardless of the rate. */
+    failedCritCount: 5,
+    /** Red when failed / (ok + skipped + failed) reaches this, with enough attempts. */
+    failedCritRate: 0.2,
+    /** Below this many attempts a rate is noise: a single failure is amber, never red. */
+    minAttemptsForRate: 10,
+  },
 } as const;
 
 /**
@@ -322,6 +346,53 @@ export function evaluateProgressiveOverload(input: { completed: number; withPr: 
   return { status: "ok", reasons: [] };
 }
 
+/**
+ * Failures reported by the apps in the window (gc-fitness#1765). Zero is green; from one
+ * on it is amber — nothing else on the board sees these — and `critCount` is red.
+ */
+export function evaluateClientErrors(input: { total: number }): Evaluation {
+  const t = THRESHOLDS.clientErrors;
+  if (input.total >= t.critCount) {
+    return { status: "crit", reasons: [{ key: "clientErrorsCrit", values: { count: input.total, limit: t.critCount } }] };
+  }
+  if (input.total >= t.warnCount) {
+    return { status: "warn", reasons: [{ key: "clientErrors", values: { count: input.total } }] };
+  }
+  return { status: "ok", reasons: [] };
+}
+
+/**
+ * One Cloud Functions flow (`signin`, `provisioning`, `invite`…) from its step outcomes.
+ * `rejected` is the expected "not provisioned" answer and never colors the tile alone;
+ * `skipped` or `failed` is amber; `failed` ≥ `failedCritCount`, or ≥ `failedCritRate` of
+ * the attempts with a real sample, is red.
+ */
+export function evaluateFunctionFlow(input: { ok: number; skipped: number; failed: number; rejected: number }): Evaluation {
+  const t = THRESHOLDS.functionFlow;
+  const attempts = input.ok + input.skipped + input.failed;
+  if (attempts === 0 && input.rejected === 0) return { status: "unknown", reasons: [{ key: "noFlowEvents" }] };
+  const reasons: Reason[] = [];
+  let status: HealthStatus = "ok";
+  if (input.failed > 0) {
+    const rate = input.failed / attempts;
+    if (input.failed >= t.failedCritCount) {
+      status = "crit";
+      reasons.push({ key: "fnFlowFailedMany", values: { count: input.failed, total: attempts, limit: t.failedCritCount } });
+    } else if (attempts >= t.minAttemptsForRate && rate >= t.failedCritRate) {
+      status = "crit";
+      reasons.push({ key: "fnFlowFailedRate", values: { count: input.failed, total: attempts, pct: rate, limitPct: t.failedCritRate } });
+    } else {
+      status = "warn";
+      reasons.push({ key: "fnFlowFailed", values: { count: input.failed, total: attempts } });
+    }
+  }
+  if (input.skipped > 0) {
+    status = worst(status, "warn");
+    reasons.push({ key: "fnFlowSkipped", values: { count: input.skipped, total: attempts } });
+  }
+  return { status, reasons };
+}
+
 /** "98,2 %" / "98.2%" — locale-aware; tiny rates keep a second decimal (0,05 %). */
 export function pct(rate: number, locale = "es", digits = 1): string {
   if (!Number.isFinite(rate)) return "—";
@@ -357,5 +428,6 @@ export function formatReasonValues(values: ReasonValues | undefined, locale: str
   if (values.total != null) out.total = values.total;
   if (values.previous != null) out.previous = values.previous;
   if (values.delta != null) out.delta = signedPct(values.delta, locale);
+  if (values.limit != null) out.limit = values.limit;
   return out;
 }

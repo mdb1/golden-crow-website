@@ -4409,6 +4409,14 @@
             "title": "Errors in logs (ERROR+)",
             "detail": "{top}"
           },
+          "client-errors": {
+            "title": "Failures reported by the apps",
+            "detail": "{total} failures · iOS {ios} · Android {android} · previous window: {previous} ({delta}) · {top}"
+          },
+          "fn-flow": {
+            "title": "Functions · {flow}",
+            "detail": "{ok} ok · {skipped} skipped · {failed} failed · {rejected} rejected (expected refusals)"
+          },
           "workouts": {
             "title": "Workouts completed",
             "detail": "{started} started · previous window: {previous} ({delta})"
@@ -4502,10 +4510,17 @@
         "prShareSmallSample": "{count} of {total} with a PR (small sample)",
         "noPrsDetected": "0 PRs in {total} completed workouts: the detector is not writing `prs`",
         "lowPrShare": "PRs in {pct} of completed < {limitPct}",
-        "scanCapped": "read capped at {count} docs: the share is over the sample"
+        "scanCapped": "read capped at {count} docs: the share is over the sample",
+        "clientErrors": "{count} failures reported by the apps: none of them reaches a server metric",
+        "clientErrorsCrit": "{count} failures reported by the apps ≥ {limit}: a broken build or a dead backend path",
+        "fnFlowFailed": "{count} of {total} steps threw",
+        "fnFlowFailedMany": "{count} steps threw ≥ {limit} ({total} attempts)",
+        "fnFlowFailedRate": "{pct} of the steps threw ≥ {limitPct} ({count} of {total})",
+        "fnFlowSkipped": "{count} «skipped»: a precondition did not hold (config, SMTP, token, quota) — the 200-with-skipped class (#1762)"
       },
       "thresholdsFooter": "Thresholds: availability ≥ {availability} · 5xx amber {errWarn} / red {errCrit} · callable p95 amber {p95Warn} / red {p95Crit} · invites “skipped” > 0 red · failed sign-in {signInWarn} amber / {signInCrit} red · web flow not completing ≥ {webAbandon} red · PERMISSION_DENIED > {denied} red. Edit them in",
-      "productThresholdsFooter": "Product flows: with ≥ {baseline} events in the previous window, a fall to ≤ {dropWarn} is amber / ≤ {dropCrit} red · abandoned ≥ {abandonWarn} amber / ≥ {abandonCrit} red · PRs with ≥ {prMin} completed: < {prWarn} amber, 0 red."
+      "productThresholdsFooter": "Product flows: with ≥ {baseline} events in the previous window, a fall to ≤ {dropWarn} is amber / ≤ {dropCrit} red · abandoned ≥ {abandonWarn} amber / ≥ {abandonCrit} red · PRs with ≥ {prMin} completed: < {prWarn} amber, 0 red.",
+      "appsThresholdsFooter": "App-reported failures: ≥ {clientWarn} amber / ≥ {clientCrit} red · Functions flows: any failed or skipped step amber; failed ≥ {fnFailed}, or ≥ {fnRate} of ≥ {fnMin} attempts, red (rejected alone is informational)."
     }
   },
   "commandPalette": {

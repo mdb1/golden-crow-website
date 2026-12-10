@@ -4409,6 +4409,14 @@
             "title": "Errores en logs (ERROR+)",
             "detail": "{top}"
           },
+          "client-errors": {
+            "title": "Fallos reportados por las apps",
+            "detail": "{total} fallos · iOS {ios} · Android {android} · ventana anterior: {previous} ({delta}) · {top}"
+          },
+          "fn-flow": {
+            "title": "Functions · {flow}",
+            "detail": "{ok} ok · {skipped} skipped · {failed} failed · {rejected} rejected (rechazos esperados)"
+          },
           "workouts": {
             "title": "Entrenos completados",
             "detail": "{started} arrancados · ventana anterior: {previous} ({delta})"
@@ -4502,10 +4510,17 @@
         "prShareSmallSample": "{count} de {total} con PR (muestra chica)",
         "noPrsDetected": "0 PR en {total} entrenos completados: el detector no escribe `prs`",
         "lowPrShare": "PR en {pct} de los completados < {limitPct}",
-        "scanCapped": "lectura capada a {count} docs: el porcentaje es sobre la muestra"
+        "scanCapped": "lectura capada a {count} docs: el porcentaje es sobre la muestra",
+        "clientErrors": "{count} fallos reportados por las apps: ninguno llega a una métrica del servidor",
+        "clientErrorsCrit": "{count} fallos reportados por las apps ≥ {limit}: un build roto o un camino del backend muerto",
+        "fnFlowFailed": "{count} de {total} pasos tiraron",
+        "fnFlowFailedMany": "{count} pasos tiraron ≥ {limit} ({total} intentos)",
+        "fnFlowFailedRate": "tiran {pct} de los pasos ≥ {limitPct} ({count} de {total})",
+        "fnFlowSkipped": "{count} «skipped»: una condición previa no se cumplió (config, SMTP, token, cuota) — la clase 200-con-skipped (#1762)"
       },
       "thresholdsFooter": "Umbrales: disponibilidad ≥ {availability} · 5xx ámbar {errWarn} / rojo {errCrit} · p95 callable ámbar {p95Warn} / rojo {p95Crit} · invitaciones «skipped» > 0 rojo · sign-in fallido {signInWarn} ámbar / {signInCrit} rojo · flujo web sin completar ≥ {webAbandon} rojo · PERMISSION_DENIED > {denied} rojo. Se editan en",
-      "productThresholdsFooter": "Flujos de producto: con ≥ {baseline} eventos en la ventana anterior, caída a ≤ {dropWarn} ámbar / ≤ {dropCrit} rojo · abandonados ≥ {abandonWarn} ámbar / ≥ {abandonCrit} rojo · PR con ≥ {prMin} completados: < {prWarn} ámbar, 0 rojo."
+      "productThresholdsFooter": "Flujos de producto: con ≥ {baseline} eventos en la ventana anterior, caída a ≤ {dropWarn} ámbar / ≤ {dropCrit} rojo · abandonados ≥ {abandonWarn} ámbar / ≥ {abandonCrit} rojo · PR con ≥ {prMin} completados: < {prWarn} ámbar, 0 rojo.",
+      "appsThresholdsFooter": "Fallos reportados por las apps: ≥ {clientWarn} ámbar / ≥ {clientCrit} rojo · Flujos de functions: cualquier paso failed o skipped ámbar; failed ≥ {fnFailed}, o ≥ {fnRate} de ≥ {fnMin} intentos, rojo (rejected solo es informativo)."
     }
   },
   "commandPalette": {

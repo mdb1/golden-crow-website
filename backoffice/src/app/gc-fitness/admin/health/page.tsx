@@ -85,10 +85,12 @@ export default async function HealthPage({
   );
 
   // One render site for both flow sections: the `flows.items.<key>` / `sources.<key>` lookups
-  // are dynamic keys (pinned by health-i18n.test.ts), so they must not multiply.
+  // are dynamic keys (pinned by health-i18n.test.ts), so they must not multiply. The
+  // `fn-flow` tiles share one message key and differ by `values.flow` (gc-fitness#1765),
+  // hence the compound React key.
   const flowTile = (f: FlowHealth) => (
     <HealthTile
-      key={f.key}
+      key={`${f.key}:${f.values.flow ?? ""}`}
       title={t(`flows.items.${f.key}.title`)}
       value={flowValue(f.value)}
       detail={t(`flows.items.${f.key}.detail`, { ...f.values, delta: signedPct(f.delta, locale) })}
@@ -249,6 +251,13 @@ export default async function HealthPage({
           abandonCrit: pct(THRESHOLDS.workoutAbandon.critRate, locale, 0),
           prMin: THRESHOLDS.progressiveOverload.minCompleted,
           prWarn: pct(THRESHOLDS.progressiveOverload.prShareWarnRate, locale, 0),
+        })}{" "}
+        {t("appsThresholdsFooter", {
+          clientWarn: THRESHOLDS.clientErrors.warnCount,
+          clientCrit: THRESHOLDS.clientErrors.critCount,
+          fnFailed: THRESHOLDS.functionFlow.failedCritCount,
+          fnRate: pct(THRESHOLDS.functionFlow.failedCritRate, locale, 0),
+          fnMin: THRESHOLDS.functionFlow.minAttemptsForRate,
         })}{" "}
         <code>src/lib/gc-fitness/health/thresholds.ts</code>
       </section>

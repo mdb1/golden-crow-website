@@ -8,8 +8,10 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { fetchClientEventCounts, formatTopCodes, type ClientEventCounts } from "./client-events";
 import { buildEndpointHealth, fetchEndpointInputs } from "./endpoints";
-import { buildProductFlows, fetchProductFlowCounts, type ProductFlowCounts } from "./flows";
+import { fetchFlowLogs, type FlowLogTally } from "./flow-logs";
+import { buildProductFlows, deltaOf, fetchProductFlowCounts, SCAN_CAP, type ProductFlowCounts } from "./flows";
 import { gcFitnessProjectId, googleAccessToken } from "./google-access-token";
 import {
   buildFirestoreCounts,
@@ -24,7 +26,9 @@ import { fetchErrorLogs, type ErrorLogSummary } from "./logging";
 import type { MonitoringSeries } from "./monitoring";
 import {
   evaluateAppleWeb,
+  evaluateClientErrors,
   evaluateFirestoreDenied,
+  evaluateFunctionFlow,
   evaluateGuestConversion,
   evaluateInvites,
   evaluateSignIn,
@@ -39,6 +43,10 @@ export function buildFlows(input: {
   firestore: ReturnType<typeof buildFirestoreCounts> | null;
   invites: InviteCounts | null;
   errorLogs: ErrorLogSummary | null;
+  /** Failures the apps reported (`client_events`, gc-fitness#1765), this window and the previous one. */
+  clientEvents: ClientEventCounts | null;
+  /** Cloud Functions flow log per flow × outcome (gc-fitness#1765). */
+  flowLogs: FlowLogTally | null;
 }): FlowHealth[] {
   const flows: FlowHealth[] = [];
 
@@ -128,6 +136,52 @@ export function buildFlows(input: {
     });
   }
 
+  if (input.clientEvents) {
+    const { current, previous } = input.clientEvents;
+    const ev = evaluateClientErrors({ total: current.total });
+    // The triples are operator-facing identifiers (`ios signin.google/no-id-token ×12`): the
+    // `logSample` key renders them verbatim, like the error-log lines.
+    const reasons = [
+      ...ev.reasons,
+      ...current.topCodes.map((t) => ({ key: "logSample", values: undefined, text: `${t.platform} ${t.flow}/${t.code} ×${t.n}` })),
+    ];
+    if (current.capped) reasons.push({ key: "scanCapped", values: { count: SCAN_CAP } });
+    flows.push({
+      key: "client-errors",
+      values: {
+        total: current.total,
+        ios: current.byPlatform.ios,
+        android: current.byPlatform.android,
+        previous: previous.total,
+        top: formatTopCodes(current) || "—",
+      },
+      value: { kind: "count", n: current.total },
+      status: ev.status,
+      reasons,
+      source: "firestore",
+      delta: deltaOf({ current: current.total, previous: previous.total }),
+    });
+  }
+
+  if (input.flowLogs) {
+    // One tile per flow seen in the window, alphabetical so the grid is stable between loads.
+    for (const flow of Object.keys(input.flowLogs).sort()) {
+      const c = input.flowLogs[flow];
+      const ev = evaluateFunctionFlow(c);
+      const attempts = c.ok + c.skipped + c.failed;
+      const worstStep = Object.entries(c.failedSteps).sort((a, b) => b[1] - a[1])[0];
+      if (worstStep) ev.reasons.push({ key: "logSample", values: undefined, text: `${flow}.${worstStep[0]} failed ×${worstStep[1]}` });
+      flows.push({
+        key: "fn-flow",
+        values: { flow, ok: c.ok, skipped: c.skipped, failed: c.failed, rejected: c.rejected },
+        value: attempts === 0 ? { kind: "none" } : { kind: "pct", rate: c.ok / attempts },
+        status: ev.status,
+        reasons: ev.reasons,
+        source: "cloudLogging",
+      });
+    }
+  }
+
   return flows;
 }
 
@@ -149,6 +203,8 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
     fetchInviteCounts({ startMs, endMs }),
     fetchErrorLogs(token, projectId, { startMs, endMs }),
     fetchProductFlowCounts({ startMs, endMs }),
+    fetchClientEventCounts({ startMs, endMs }),
+    fetchFlowLogs(token, projectId, { startMs, endMs }),
   ]);
   const pick = <T,>(i: number, source: string): T | null => {
     const r = settled[i];
@@ -164,6 +220,8 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
   const invites = pick<InviteCounts>(4, "Invitaciones (Firestore)");
   const errorLogs = pick<ErrorLogSummary>(5, "Cloud Logging");
   const productCounts = pick<ProductFlowCounts>(6, "Flujos de producto (Firestore)");
+  const clientEvents = pick<ClientEventCounts>(7, "Fallos reportados por las apps (Firestore client_events)");
+  const flowLogs = pick<FlowLogTally>(8, "Flujos de functions (Cloud Logging)");
 
   const endpoints = endpointInputs ? buildEndpointHealth(endpointInputs) : [];
   const previousTotals = previousInputs
@@ -177,6 +235,8 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
     firestore: firestoreSeries ? buildFirestoreCounts(firestoreSeries) : null,
     invites,
     errorLogs,
+    clientEvents,
+    flowLogs,
   });
 
   const productFlows = productCounts ? buildProductFlows(productCounts) : [];
@@ -185,8 +245,9 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
 }
 
 export async function loadHealthDashboard(window: HealthWindow): Promise<HealthDashboardData> {
-  // v2: `productFlows` joined the shape (#566); a v1 entry cached for 60 s would lack it.
-  const cached = unstable_cache((w: HealthWindow) => loadUncached(w), ["gc-fitness-health-dashboard-v2"], {
+  // v2: `productFlows` joined the shape (#566); v3: the client-errors + fn-flow tiles
+  // (gc-fitness#1765). An entry cached for 60 s under the old key would lack them.
+  const cached = unstable_cache((w: HealthWindow) => loadUncached(w), ["gc-fitness-health-dashboard-v3"], {
     revalidate: 60,
   });
   return cached(window);
