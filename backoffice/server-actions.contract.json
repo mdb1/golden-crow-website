@@ -87,6 +87,41 @@
       "params": "arg"
     },
     {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "addNoteAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "convertToCoachAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "createLeadAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "logContactAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "setFollowUpAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "setStatusAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "updateLeadAction",
+      "params": "arg"
+    },
+    {
       "file": "src/app/gc-fitness/clients/[id]/_components/client-request-form-actions.ts",
       "export": "submitClientRequest",
       "params": "arg, arg"
@@ -464,6 +499,71 @@
     {
       "file": "src/lib/gc-fitness/coach-checklist-actions.ts",
       "export": "updateCoachChecklistItem",
+      "params": "arg, arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "addCoachCrmNote",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "commitCoachCrmImport",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "convertCoachCrmLeadToCoach",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "createCoachCrmLead",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "exportCoachCrmCsv",
+      "params": "arg, arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "getCoachCrmLead",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "listCoachCrmLeads",
+      "params": "arg, arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "loadCoachCrmDueToday",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "logCoachCrmContact",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "previewCoachCrmImport",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "setCoachCrmFollowUp",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "setCoachCrmLeadStatus",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-crm-actions.ts",
+      "export": "updateCoachCrmLead",
       "params": "arg, arg"
     },
     {
