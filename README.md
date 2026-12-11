@@ -86,6 +86,8 @@ Copy from the `.env.example` / `.env.local.example` files and fill in the values
 
 ### Website (pocket-genes)
 Deployed automatically to **GitHub Pages** on push to `main` via `.github/workflows/deploy.yml`.
+The public Corvo blog (`/gc-fitness/blog/`) lives here too — how to add a post, the frontmatter
+contract and the screenshot convention are in `pocket-genes/README.md` → «Blog de Corvo».
 
 ### Backoffice & SDK
 Deployed on **Vercel** as separate projects from the same repo:

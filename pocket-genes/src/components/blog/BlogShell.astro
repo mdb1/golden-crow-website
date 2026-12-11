@@ -1,0 +1,270 @@
+---
+// Cascarón común de las páginas del blog de Corvo (#581): BaseLayout con los assets de Corvo,
+// la paleta ámbar, la barra de secciones del producto (con «Blog» activo) y la fila de links
+// del producto en el footer. Las páginas ponen su contenido en el slot por defecto y las metas
+// propias (JSON-LD, RSS) en `head`.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getLocalizedPath } from '../../i18n/index';
+import { CORVO_HEAD_ASSETS } from '../../data/gcFitnessPublic';
+import { gcFitnessPalette, getGCFitnessStoryNav } from '../../data/gcFitnessStory';
+import { BLOG_COPY } from '../../blog/copy';
+import { blogRssPath } from '../../blog/lib';
+import type { BlogLocale } from '../../blog/schema';
+
+interface Props {
+  lang: BlogLocale;
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  socialImage?: string;
+  /** `null` = tamaño desconocido (una captura de un post). */
+  socialImageWidth?: number | null;
+  socialImageHeight?: number | null;
+  socialImageType?: string | null;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  alternates?: { es: string | null; en: string | null };
+}
+
+const {
+  lang,
+  title,
+  description,
+  canonicalPath,
+  socialImage = CORVO_HEAD_ASSETS.socialImage,
+  socialImageWidth = CORVO_HEAD_ASSETS.socialImageWidth,
+  socialImageHeight = CORVO_HEAD_ASSETS.socialImageHeight,
+  socialImageType = CORVO_HEAD_ASSETS.socialImageType,
+  ogType = 'website',
+  noindex = false,
+  alternates,
+} = Astro.props;
+
+const copy = BLOG_COPY[lang];
+const navItems = getGCFitnessStoryNav(lang);
+const localPath = (path: string) => getLocalizedPath(path, lang);
+const footerLinks = navItems.map((item) => ({ label: item.label, href: localPath(item.path) }));
+
+const palette = gcFitnessPalette;
+const shellStyle = [
+  `--blog-accent: ${palette.accent}`,
+  `--blog-accent-deep: ${palette.accentAlt}`,
+  `--blog-accent-soft: ${palette.accentSoft}`,
+  `--blog-chip-bg: ${palette.navActiveBg}`,
+  `--blog-chip-ink: ${palette.navActiveInk}`,
+].join('; ');
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  ogType={ogType}
+  noindex={noindex}
+  alternates={alternates}
+  footerLinks={footerLinks}
+  faviconHref={CORVO_HEAD_ASSETS.faviconHref}
+  favicon32Href={CORVO_HEAD_ASSETS.favicon32Href}
+  favicon16Href={CORVO_HEAD_ASSETS.favicon16Href}
+  appleTouchIconHref={CORVO_HEAD_ASSETS.appleTouchIconHref}
+  socialImage={socialImage}
+  socialImageWidth={socialImageWidth}
+  socialImageHeight={socialImageHeight}
+  socialImageType={socialImageType}
+>
+  <Fragment slot="head">
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={copy.rssTitle}
+      href={blogRssPath(lang)}
+    />
+    <slot name="head" />
+  </Fragment>
+
+  <main class="blog-shell" style={shellStyle}>
+    <nav class="blog-product-nav" aria-label="Corvo">
+      <div class="blog-product-nav-inner">
+        {navItems.map((item) => (
+          <a
+            href={localPath(item.path)}
+            class:list={['blog-product-nav-link', { active: item.slug === 'blog' }]}
+            aria-current={item.slug === 'blog' ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+
+    <slot />
+  </main>
+</BaseLayout>
+
+<style is:global>
+  .blog-shell {
+    --blog-ink: #14213d;
+    --blog-slate: #526073;
+    --blog-border: #e6dccb;
+    --blog-soft: #fbf7ef;
+    --blog-night: #1a1206;
+    background: #ffffff;
+    color: var(--blog-ink);
+  }
+
+  .blog-container {
+    width: min(1120px, calc(100% - 2rem));
+    margin: 0 auto;
+  }
+
+  .blog-narrow {
+    width: min(760px, calc(100% - 2rem));
+    margin: 0 auto;
+  }
+
+  .blog-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--blog-chip-bg);
+    color: var(--blog-chip-ink);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .blog-badge-draft {
+    background: #fde7e7;
+    color: #8d1d1d;
+  }
+
+  .blog-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--blog-border);
+    background: #ffffff;
+    color: var(--blog-slate);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .blog-chip:hover,
+  .blog-chip.active,
+  .blog-chip[aria-pressed='true'] {
+    background: var(--blog-chip-bg);
+    border-color: transparent;
+    color: var(--blog-chip-ink);
+  }
+
+  .blog-chip-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    opacity: 0.7;
+  }
+
+  .blog-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0.85rem 1.35rem;
+    border-radius: 999px;
+    font-weight: 750;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .blog-button:hover {
+    transform: translateY(-2px);
+  }
+
+  .blog-button-primary {
+    background: var(--blog-accent);
+    color: #ffffff;
+    box-shadow: 0 12px 28px rgba(175, 130, 50, 0.28);
+  }
+
+  .blog-button-primary:hover {
+    background: var(--blog-accent-deep);
+  }
+
+  .blog-button-secondary {
+    background: #ffffff;
+    border: 1px solid var(--blog-border);
+    color: var(--blog-ink);
+  }
+
+  .blog-eyebrow {
+    margin: 0 0 0.75rem;
+    color: var(--blog-accent);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+</style>
+
+<style>
+  .blog-product-nav {
+    position: sticky;
+    top: 5.75rem;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid var(--blog-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .blog-product-nav-inner {
+    width: min(1120px, calc(100% - 2rem));
+    min-height: 62px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .blog-product-nav-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .blog-product-nav-link {
+    flex: 0 0 auto;
+    padding: 0.7rem 0.85rem;
+    border-radius: 999px;
+    color: var(--blog-slate);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .blog-product-nav-link:hover,
+  .blog-product-nav-link.active {
+    background: var(--blog-chip-bg);
+    color: var(--blog-chip-ink);
+  }
+
+  @media (max-width: 820px) {
+    .blog-product-nav {
+      top: 5.25rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .blog-product-nav-link {
+      font-size: 0.9rem;
+      padding: 0.65rem 0.75rem;
+    }
+  }
+</style>

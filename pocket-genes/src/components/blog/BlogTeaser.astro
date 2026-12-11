@@ -1,0 +1,122 @@
+---
+// Teaser «Guías y novedades» para las páginas de producto (/gc-fitness y /gc-fitness/coaches):
+// los 3 posts más nuevos (opcionalmente de una audiencia) y el link al blog. Si todavía no hay
+// posts, no rinde nada: la sección aparece sola cuando entra el primero.
+import BlogCard from './BlogCard.astro';
+import { BLOG_COPY } from '../../blog/copy';
+import { blogIndexPath } from '../../blog/lib';
+import { getBlogPostsFor } from '../../blog/posts';
+import { gcFitnessPalette } from '../../data/gcFitnessStory';
+import type { BlogAudience, BlogLocale } from '../../blog/schema';
+
+interface Props {
+  lang: BlogLocale;
+  audience?: BlogAudience;
+  limit?: number;
+}
+
+const { lang, audience, limit = 3 } = Astro.props;
+const copy = BLOG_COPY[lang];
+const posts = (await getBlogPostsFor(lang, audience)).slice(0, limit);
+const palette = gcFitnessPalette;
+const style = [
+  `--blog-accent: ${palette.accent}`,
+  `--blog-accent-deep: ${palette.accentAlt}`,
+  `--blog-accent-soft: ${palette.accentSoft}`,
+  `--blog-chip-bg: ${palette.navActiveBg}`,
+  `--blog-chip-ink: ${palette.navActiveInk}`,
+  '--blog-ink: #14213d',
+  '--blog-slate: #526073',
+  '--blog-border: #e6dccb',
+  '--blog-soft: #fbf7ef',
+  '--blog-night: #1a1206',
+].join('; ');
+const moreHref = audience ? `${blogIndexPath(lang)}#${audience}` : blogIndexPath(lang);
+---
+
+{posts.length > 0 && (
+  <section id="blog" class="blog-teaser" style={style} aria-labelledby="blog-teaser-title" data-blog-teaser={audience ?? 'all'}>
+    <div class="blog-teaser-inner">
+      <div class="blog-teaser-heading">
+        <div>
+          <p class="blog-teaser-eyebrow">{copy.teaserEyebrow}</p>
+          <h2 id="blog-teaser-title">{audience === 'coaches' ? copy.teaserCoachesTitle : copy.teaserTitle}</h2>
+        </div>
+        <a class="blog-teaser-more" href={moreHref}>{copy.teaserMore} →</a>
+      </div>
+      <div class="blog-teaser-grid">
+        {posts.map((post) => <BlogCard post={post} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .blog-teaser {
+    padding: 5.5rem 0;
+    background: var(--blog-soft);
+    color: var(--blog-ink);
+  }
+
+  .blog-teaser-inner {
+    width: min(1120px, calc(100% - 2rem));
+    margin: 0 auto;
+  }
+
+  .blog-teaser-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .blog-teaser-eyebrow {
+    margin: 0 0 1rem;
+    color: var(--blog-accent);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .blog-teaser h2 {
+    margin: 0;
+    font-size: 2.65rem;
+    line-height: 1.12;
+  }
+
+  .blog-teaser-more {
+    color: var(--blog-accent-deep);
+    font-weight: 750;
+    text-decoration: none;
+  }
+
+  .blog-teaser-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  @media (max-width: 1000px) {
+    .blog-teaser-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 820px) {
+    .blog-teaser {
+      padding: 4rem 0;
+    }
+
+    .blog-teaser h2 {
+      font-size: 2.1rem;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .blog-teaser-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

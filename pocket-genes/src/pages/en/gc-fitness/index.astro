@@ -2,6 +2,7 @@
 // Página de producto de Corvo. Usa la misma maqueta que /pocket-genes
 // (ProductStoryPage), con la paleta ámbar de la marca (ver `gcFitnessPalette`).
 import ProductStoryPage from '../../../components/ProductStoryPage.astro';
+import BlogTeaser from '../../../components/blog/BlogTeaser.astro';
 import { CORVO_HEAD_ASSETS } from '../../../data/gcFitnessPublic';
 import { gcFitnessPalette, getGCFitnessStoryNav, getGCFitnessStoryPage } from '../../../data/gcFitnessStory';
 import { defaultLang, type Lang } from '../../../i18n/ui';
@@ -15,4 +16,7 @@ const lang = (Astro.currentLocale || defaultLang) as Lang;
   activeSlug="product"
   palette={gcFitnessPalette}
   {...CORVO_HEAD_ASSETS}
-/>
+  footerNav
+>
+  <BlogTeaser slot="before-cta" lang={lang} />
+</ProductStoryPage>

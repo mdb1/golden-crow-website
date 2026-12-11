@@ -35,6 +35,7 @@ const copy: Record<Lang, StoryCopy> = {
     nav: [
       { label: 'El producto', path: '/gc-fitness', slug: 'product' },
       { label: 'Para coaches', path: '/gc-fitness/coaches', slug: 'coaches' },
+      { label: 'Blog', path: '/gc-fitness/blog', slug: 'blog' },
       { label: 'Descargar', path: '/gc-fitness/download', slug: 'download' },
       { label: 'Privacidad', path: '/gc-fitness/privacy', slug: 'privacy' },
     ],
@@ -186,6 +187,8 @@ const copy: Record<Lang, StoryCopy> = {
               body: 'Las consultas quedan en la app, junto al entrenamiento que las motivó.',
             },
           ],
+          // #583 — el precio para coaches, a un click desde la página de producto.
+          link: { label: 'Para coaches cuesta USD 2 por cliente por mes. Ver precios →', href: '/gc-fitness/precios' },
         },
       ],
 
@@ -213,6 +216,7 @@ const copy: Record<Lang, StoryCopy> = {
     nav: [
       { label: 'The product', path: '/gc-fitness', slug: 'product' },
       { label: 'For coaches', path: '/gc-fitness/coaches', slug: 'coaches' },
+      { label: 'Blog', path: '/gc-fitness/blog', slug: 'blog' },
       { label: 'Download', path: '/gc-fitness/download', slug: 'download' },
       { label: 'Privacy', path: '/gc-fitness/privacy', slug: 'privacy' },
     ],
@@ -364,6 +368,8 @@ const copy: Record<Lang, StoryCopy> = {
               body: 'Questions stay in the app, next to the workout that prompted them.',
             },
           ],
+          // #583 — coach pricing, one click away from the product page.
+          link: { label: 'For coaches it costs USD 2 per client per month. See pricing →', href: '/gc-fitness/pricing' },
         },
       ],
 

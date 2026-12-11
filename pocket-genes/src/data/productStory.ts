@@ -69,6 +69,35 @@ export interface StorySection {
    * secciones `wide`: muestra un recorrido (varias pantallas) en vez de una sola.
    */
   gallery?: StoryShot[];
+  /** Un link al pie de la copia de la sección («Ver precios →»). Opcional. */
+  link?: StoryLink;
+}
+
+export interface StoryLink {
+  label: string;
+  href: string;
+}
+
+/** Un importe de ejemplo del bloque de precios («10 clientes» → «USD 20»). */
+export interface StoryPriceExample {
+  label: string;
+  amount: string;
+}
+
+/**
+ * Bloque de precios de una story page (Corvo para coaches, #583): la regla en una
+ * frase, tres importes de ejemplo y un botón a la página de precios. Se dibuja entre
+ * la sección de datos y el CTA final.
+ */
+export interface StoryPricing {
+  id?: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  examples: StoryPriceExample[];
+  note?: string;
+  actionLabel: string;
+  actionHref: string;
 }
 
 export interface ProductStoryPageData {
@@ -94,6 +123,9 @@ export interface ProductStoryPageData {
   ethicsTitle: string;
   ethicsBody: string;
   ethicsItems: string[];
+  pricing?: StoryPricing;
+  /** `id` del CTA final, para poder linkearlo desde otras páginas (`/coaches/#contacto`). */
+  ctaId?: string;
   ctaTitle: string;
   ctaBody: string;
   ctaPrimaryLabel: string;

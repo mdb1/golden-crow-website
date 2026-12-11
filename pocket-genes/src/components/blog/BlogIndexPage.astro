@@ -1,0 +1,217 @@
+---
+// Índice del blog y páginas de tag (#581): hero, chips por audiencia (filtro en el cliente,
+// sin recarga), chips de temas (links a /tag/<tag>/) y la grilla de cards, más nuevos primero.
+import BlogShell from './BlogShell.astro';
+import BlogCard from './BlogCard.astro';
+import { AUDIENCE_ORDER, BLOG_COPY } from '../../blog/copy';
+import { blogIndexPath, blogRssPath, blogTagPath } from '../../blog/lib';
+import type { BlogPost, TagInfo } from '../../blog/posts';
+import type { BlogLocale } from '../../blog/schema';
+
+interface Props {
+  lang: BlogLocale;
+  /** Posts de ESTE idioma (ya filtrados por tag si es una página de tag), más nuevos primero. */
+  posts: BlogPost[];
+  /** Todos los tags del idioma, para los chips. */
+  tags: TagInfo[];
+  /** Tag activo en una página /tag/<tag>/. */
+  activeTag?: TagInfo;
+}
+
+const { lang, posts, tags, activeTag } = Astro.props;
+const copy = BLOG_COPY[lang];
+const title = activeTag ? copy.tagTitle(activeTag.tag) : copy.indexTitle;
+const description = activeTag ? copy.tagDescription(activeTag.tag) : copy.indexDescription;
+const counts = Object.fromEntries(
+  AUDIENCE_ORDER.map((a) => [a, posts.filter((p) => p.data.audience === a).length]),
+) as Record<(typeof AUDIENCE_ORDER)[number], number>;
+---
+
+<BlogShell lang={lang} title={title} description={description}>
+  <header class="blog-hero">
+    <div class="blog-container">
+      <p class="blog-eyebrow">{copy.heroEyebrow}</p>
+      <h1>{activeTag ? activeTag.tag : copy.heroTitle}</h1>
+      <p class="blog-hero-lead">{activeTag ? copy.tagDescription(activeTag.tag) : copy.heroLead}</p>
+    </div>
+  </header>
+
+  <section class="blog-filters" aria-label={copy.filterByAudience}>
+    <div class="blog-container">
+      <div class="blog-chip-row" role="group" aria-label={copy.filterByAudience} data-audience-filter>
+        <button type="button" class="blog-chip" data-audience="all" aria-pressed="true">
+          {copy.all} <span class="blog-chip-count">{posts.length}</span>
+        </button>
+        {AUDIENCE_ORDER.map((audience) => (
+          <button type="button" class="blog-chip" data-audience={audience} aria-pressed="false" title={copy.audienceLead[audience]}>
+            {copy.audiences[audience]} <span class="blog-chip-count">{counts[audience]}</span>
+          </button>
+        ))}
+      </div>
+      {tags.length > 0 && (
+        <nav class="blog-chip-row blog-tag-row" aria-label={copy.filterByTag}>
+          {activeTag && (
+            <a class="blog-chip" href={blogIndexPath(lang)}>← {copy.all}</a>
+          )}
+          {tags.map((tag) => (
+            <a
+              class:list={['blog-chip', { active: activeTag?.slug === tag.slug }]}
+              href={blogTagPath(lang, tag.tag)}
+              aria-current={activeTag?.slug === tag.slug ? 'page' : undefined}
+              rel="tag"
+            >
+              #{tag.tag} <span class="blog-chip-count">{tag.count}</span>
+            </a>
+          ))}
+        </nav>
+      )}
+    </div>
+  </section>
+
+  <section class="blog-list">
+    <div class="blog-container">
+      {posts.length === 0 ? (
+        <p class="blog-empty">{activeTag ? copy.emptyTag : copy.empty}</p>
+      ) : (
+        <>
+          <div class="blog-grid" data-post-grid>
+            {posts.map((post) => <BlogCard post={post} lang={lang} headingLevel="h2" />)}
+          </div>
+          <p class="blog-empty" data-filter-empty hidden>{copy.emptyTag}</p>
+        </>
+      )}
+      <p class="blog-rss">
+        <a href={blogRssPath(lang)} rel="alternate" type="application/rss+xml">{copy.rss}</a>
+      </p>
+    </div>
+  </section>
+</BlogShell>
+
+<style>
+  .blog-hero {
+    padding: 8.5rem 0 2.5rem;
+    background:
+      radial-gradient(circle at 85% 20%, rgba(240, 198, 88, 0.22) 0%, rgba(240, 198, 88, 0) 45%),
+      var(--blog-night);
+    color: #ffffff;
+  }
+
+  .blog-hero .blog-eyebrow {
+    color: var(--blog-accent-soft);
+  }
+
+  .blog-hero h1 {
+    margin: 0;
+    max-width: 780px;
+    font-size: 3.2rem;
+    line-height: 1.05;
+    font-weight: 850;
+  }
+
+  .blog-hero-lead {
+    max-width: 680px;
+    margin: 1.1rem 0 0;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 1.12rem;
+    line-height: 1.65;
+  }
+
+  .blog-filters {
+    padding: 1.5rem 0 0.5rem;
+  }
+
+  .blog-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .blog-tag-row {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--blog-border);
+  }
+
+  .blog-list {
+    padding: 1.5rem 0 4.5rem;
+  }
+
+  .blog-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .blog-empty {
+    margin: 2rem 0;
+    padding: 2rem;
+    border: 1px dashed var(--blog-border);
+    border-radius: 12px;
+    color: var(--blog-slate);
+    text-align: center;
+  }
+
+  .blog-rss {
+    margin: 2rem 0 0;
+    text-align: right;
+    font-size: 0.85rem;
+  }
+
+  .blog-rss a {
+    color: var(--blog-slate);
+  }
+
+  @media (max-width: 1000px) {
+    .blog-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 820px) {
+    .blog-hero {
+      padding-top: 7.5rem;
+    }
+
+    .blog-hero h1 {
+      font-size: 2.4rem;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .blog-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  // Filtro por audiencia sin recarga: oculta las cards cuyo data-audience no coincide y
+  // refleja la elección en el hash (#coaches) para que se pueda compartir el link.
+  const AUDIENCES = ['usuarios', 'coaches', 'guias'];
+  const group = document.querySelector<HTMLElement>('[data-audience-filter]');
+  const grid = document.querySelector<HTMLElement>('[data-post-grid]');
+  const empty = document.querySelector<HTMLElement>('[data-filter-empty]');
+
+  function apply(audience: string, pushHash: boolean) {
+    if (!group) return;
+    group.querySelectorAll<HTMLButtonElement>('button[data-audience]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.audience === audience));
+    });
+    let visible = 0;
+    grid?.querySelectorAll<HTMLElement>('.blog-card').forEach((card) => {
+      const show = audience === 'all' || card.dataset.audience === audience;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    if (empty) empty.hidden = !grid || visible > 0;
+    if (pushHash) history.replaceState(null, '', audience === 'all' ? location.pathname : `#${audience}`);
+  }
+
+  group?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-audience]');
+    if (button?.dataset.audience) apply(button.dataset.audience, true);
+  });
+
+  const initial = location.hash.replace(/^#/, '');
+  if (AUDIENCES.includes(initial)) apply(initial, false);
+</script>

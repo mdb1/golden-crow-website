@@ -18,11 +18,29 @@ interface Props {
   favicon16Href?: string;
   appleTouchIconHref?: string;
   socialImage?: string;
-  socialImageWidth?: number;
-  socialImageHeight?: number;
-  socialImageType?: string;
+  /** `null` cuando no se conoce el tamaño (p. ej. una captura de un post): no se emiten las metas. */
+  socialImageWidth?: number | null;
+  socialImageHeight?: number | null;
+  socialImageType?: string | null;
   /** Ruta canónica si la página no es la suya propia (p. ej. un redirect). Default: la URL actual. */
   canonicalPath?: string;
+  /** `og:type`; las páginas de contenido (blog) usan `article`. */
+  ogType?: 'website' | 'article';
+  /** `<meta name="robots" content="noindex, follow">` (espejos de un post sin traducción). */
+  noindex?: boolean;
+  /**
+   * hreflang explícito. Por defecto se asume que la página existe en los dos idiomas con la
+   * misma ruta; una página que sólo existe en uno pasa `null` en el otro.
+   */
+  alternates?: { es: string | null; en: string | null };
+  /** Fila extra de links en el footer (las secciones del producto en las páginas de Corvo). */
+  footerLinks?: Array<{ label: string; href: string }>;
+  /**
+   * Ruta SIN locale de la misma página en el otro idioma, cuando el slug no coincide
+   * (p. ej. `/gc-fitness/precios/` ⇄ `/gc-fitness/pricing/`; con barra final, como emite el build). Default: la misma ruta con o sin `/en`.
+   * Alimenta hreflang y el switcher ES|EN.
+   */
+  alternatePath?: string;
 }
 
 const {
@@ -44,6 +62,11 @@ const {
   socialImageHeight = 1200,
   socialImageType = 'image/png',
   canonicalPath,
+  ogType = 'website',
+  noindex = false,
+  alternates,
+  footerLinks = [],
+  alternatePath,
 } = Astro.props;
 const lang = (Astro.currentLocale || defaultLang) as Lang;
 const t = useTranslations(Astro.currentLocale);
@@ -59,15 +82,20 @@ const resolvedBrandHref = brandHref ? localPath(brandHref) : localPath('/');
 const currentPath = Astro.url.pathname;
 const pathWithoutLocale = currentPath.replace(/^\/en\//, '/').replace(/^\/en$/, '/');
 const alternateLang = lang === 'es' ? 'en' : 'es';
+const otherLocalePath = alternatePath ?? pathWithoutLocale;
 const switcherPath = alternateLang === 'en'
-  ? `/en${pathWithoutLocale === '/' ? '/' : pathWithoutLocale}`
-  : pathWithoutLocale;
+  ? `/en${otherLocalePath === '/' ? '/' : otherLocalePath}`
+  : otherLocalePath;
 const switcherLabel = alternateLang === 'en' ? 'EN' : 'ES';
 
 // hreflang URLs
 const siteBase = 'https://goldencrowvs.com';
-const esPath = pathWithoutLocale;
-const enPath = `/en${pathWithoutLocale === '/' ? '/' : pathWithoutLocale}`;
+const esPath = lang === 'es' ? pathWithoutLocale : otherLocalePath;
+const enPathWithoutLocale = lang === 'en' ? pathWithoutLocale : otherLocalePath;
+const enPath = `/en${enPathWithoutLocale === '/' ? '/' : enPathWithoutLocale}`;
+const hreflangEs = alternates ? alternates.es : esPath;
+const hreflangEn = alternates ? alternates.en : enPath;
+const hreflangDefault = hreflangEs ?? hreflangEn;
 const absoluteAssetUrl = (assetPath: string) =>
   assetPath.startsWith('http://') || assetPath.startsWith('https://') ? assetPath : `${siteBase}${assetPath}`;
 // Canonical (Search Console: «Duplicate without user-selected canonical»). GitHub Pages sirve
@@ -90,15 +118,16 @@ const faviconType = faviconHref.endsWith('.ico') ? 'image/x-icon' : 'image/png';
   <title>{title}</title>
   {description && <meta name="description" content={description} />}
   <!-- Open Graph -->
-  <meta property="og:type" content="website" />
+  <meta property="og:type" content={ogType} />
+  {noindex && <meta name="robots" content="noindex, follow" />}
   <meta property="og:title" content={title} />
   {description && <meta property="og:description" content={description} />}
   <meta property="og:url" content={canonicalUrl} />
   <link rel="canonical" href={canonicalUrl} />
   <meta property="og:image" content={absoluteAssetUrl(socialImage)} />
-  <meta property="og:image:width" content={String(socialImageWidth)} />
-  <meta property="og:image:height" content={String(socialImageHeight)} />
-  <meta property="og:image:type" content={socialImageType} />
+  {socialImageWidth != null && <meta property="og:image:width" content={String(socialImageWidth)} />}
+  {socialImageHeight != null && <meta property="og:image:height" content={String(socialImageHeight)} />}
+  {socialImageType != null && <meta property="og:image:type" content={socialImageType} />}
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />
@@ -111,10 +140,11 @@ const faviconType = faviconHref.endsWith('.ico') ? 'image/x-icon' : 'image/png';
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-sans/style.min.css" rel="stylesheet">
-  <link rel="alternate" hreflang="es" href={`${siteBase}${esPath}`} />
-  <link rel="alternate" hreflang="en" href={`${siteBase}${enPath}`} />
-  <link rel="alternate" hreflang="x-default" href={`${siteBase}${esPath}`} />
+  {hreflangEs && <link rel="alternate" hreflang="es" href={`${siteBase}${hreflangEs}`} />}
+  {hreflangEn && <link rel="alternate" hreflang="en" href={`${siteBase}${hreflangEn}`} />}
+  {hreflangDefault && <link rel="alternate" hreflang="x-default" href={`${siteBase}${hreflangDefault}`} />}
   {extraHeadScripts.map(src => <script src={src} type="text/javascript" />)}
+  <slot name="head" />
   <!-- Meta Pixel Code -->
   <script is:inline>
     !function(f,b,e,v,n,t,s)
@@ -180,6 +210,16 @@ const faviconType = faviconHref.endsWith('.ico') ? 'image/x-icon' : 'image/png';
           <span class="footer-nav-divider">&middot;</span>
           <a href={`${localPath('/')}#booking`}>{t.nav.contact}</a>
         </nav>
+        {footerLinks.length > 0 && (
+          <nav class="footer-nav footer-nav-product" aria-label={resolvedBrandText}>
+            {footerLinks.map((link, index) => (
+              <>
+                {index > 0 && <span class="footer-nav-divider">&middot;</span>}
+                <a href={link.href}>{link.label}</a>
+              </>
+            ))}
+          </nav>
+        )}
 
         <div class="footer-social">
           <a href="https://www.linkedin.com/company/golden-crow-vs/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
@@ -453,6 +493,15 @@ const faviconType = faviconHref.endsWith('.ico') ? 'image/x-icon' : 'image/png';
   .footer-nav-divider {
     color: var(--text-tertiary);
     user-select: none;
+  }
+
+  .footer-nav-product {
+    margin-top: -0.75rem;
+  }
+
+  .footer-nav-product a {
+    font-size: 0.85rem;
+    color: var(--text-tertiary);
   }
 
   .footer-social {
