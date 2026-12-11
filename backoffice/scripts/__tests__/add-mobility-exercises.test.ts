@@ -10,6 +10,8 @@
 
 import { STANDARD_LIBRARY_EXERCISES } from "../../src/lib/gc-fitness/exercise-standard-library";
 import { EQUIPMENT, MUSCLE_GROUPS } from "../../src/lib/gc-fitness/exercise-vocabulary";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 interface MobilityItem {
   docId: string;
@@ -36,6 +38,9 @@ const script = require("../add-mobility-exercises.cjs") as {
   validateItems: (items: MobilityItem[]) => void;
   normalizedName: (raw: unknown) => string;
   stripParenthetical: (raw: unknown) => string;
+  attachGifs: (...args: unknown[]) => Promise<void>;
+  attachDecision: (input: { exists: boolean; data?: Record<string, unknown> | null; hasLocalGif: boolean }) => string;
+  ATTACH_DECISIONS: readonly string[];
 };
 
 const { ITEMS, RETAG_TARGETS, RETAG_LEGACY_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical } = script;
@@ -189,5 +194,52 @@ describe("add-mobility-exercises ITEMS (#562)", () => {
       expect(generatorById.has(id)).toBe(false);
       expect(id).toMatch(/^\d{4}$/);
     }
+  });
+});
+
+// 2.4.2 — `--attach-gifs`. The create pass never overwrites an existing doc, so a GIF dropped
+// in the assets folder AFTER the doc was created could never reach prod ("re-run to attach"
+// was documented but impossible). This pass fills ONLY live docs with no media; the decision
+// is pure so every branch is pinned here without credentials.
+describe("--attach-gifs (2.4.2)", () => {
+  const { attachDecision, ATTACH_DECISIONS, attachGifs } = script;
+  const live = { deletedAt: null, deleted: false, gifUrl: null };
+
+  it("exports the pass, the pure decision and the frozen list of outcomes", () => {
+    expect(typeof attachGifs).toBe("function");
+    expect(typeof attachDecision).toBe("function");
+    expect([...ATTACH_DECISIONS]).toEqual(["skip:missing", "skip:not-live", "skip:has-media", "skip:no-local-gif", "attach"]);
+    expect(Object.isFrozen(ATTACH_DECISIONS)).toBe(true);
+  });
+
+  it.each([
+    ["missing doc", { exists: false, data: null, hasLocalGif: true }, "skip:missing"],
+    ["deletedAt set", { exists: true, data: { ...live, deletedAt: "2026-01-01" }, hasLocalGif: true }, "skip:not-live"],
+    ["deleted: true", { exists: true, data: { ...live, deleted: true }, hasLocalGif: true }, "skip:not-live"],
+    ["merged away", { exists: true, data: { ...live, mergedInto: "0276" }, hasLocalGif: true }, "skip:not-live"],
+    ["already has a gif, no local gif", { exists: true, data: { ...live, gifUrl: "https://x/y.gif" }, hasLocalGif: false }, "skip:has-media"],
+    ["no media, no local gif", { exists: true, data: live, hasLocalGif: false }, "skip:no-local-gif"],
+    ["gifUrl undefined, no local gif", { exists: true, data: { deletedAt: null }, hasLocalGif: false }, "skip:no-local-gif"],
+    ["no media + local gif", { exists: true, data: live, hasLocalGif: true }, "attach"],
+    ["empty gifUrl counts as no media", { exists: true, data: { ...live, gifUrl: "  " }, hasLocalGif: true }, "attach"],
+  ])("%s → %s", (_label, input, expected) => {
+    expect(attachDecision(input)).toBe(expected);
+  });
+
+  it("never overwrites: existing media wins over a local gif", () => {
+    expect(attachDecision({ exists: true, data: { ...live, gifUrl: "https://x/y.gif" }, hasLocalGif: true })).toBe("skip:has-media");
+  });
+
+  it("checks in order: missing → not-live → has-media → no-local-gif → attach", () => {
+    // A deleted doc that also has media and no local gif reports not-live first.
+    expect(attachDecision({ exists: true, data: { deletedAt: "x", gifUrl: "https://x/y.gif" }, hasLocalGif: false })).toBe("skip:not-live");
+    expect(attachDecision({ exists: false, data: { deletedAt: "x" }, hasLocalGif: false })).toBe("skip:missing");
+  });
+
+  it("the header documents --attach-gifs and no longer promises the impossible re-run", () => {
+    const src = fs.readFileSync(path.join(__dirname, "../add-mobility-exercises.cjs"), "utf8");
+    const header = src.slice(0, src.indexOf('"use strict"'));
+    expect(header).toContain("--attach-gifs");
+    expect(src).not.toContain("re-run to attach");
   });
 });
