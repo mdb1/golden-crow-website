@@ -30,6 +30,7 @@ interface MobilityItem {
 const script = require("../add-mobility-exercises.cjs") as {
   ITEMS: MobilityItem[];
   RETAG_TARGETS: readonly string[];
+  RETAG_LEGACY_TARGETS: readonly string[];
   PRIMARY: string;
   buildDoc: (item: MobilityItem, gifUrl: string | null) => Record<string, unknown>;
   validateItems: (items: MobilityItem[]) => void;
@@ -37,7 +38,7 @@ const script = require("../add-mobility-exercises.cjs") as {
   stripParenthetical: (raw: unknown) => string;
 };
 
-const { ITEMS, RETAG_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical } = script;
+const { ITEMS, RETAG_TARGETS, RETAG_LEGACY_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical } = script;
 const generatorById = new Map(STANDARD_LIBRARY_EXERCISES.map((e) => [e.exerciseId, e]));
 
 function duplicates(values: string[]): string[] {
@@ -170,6 +171,8 @@ describe("add-mobility-exercises ITEMS (#562)", () => {
     expect([...RETAG_TARGETS]).toEqual([
       "std-warmup-world-s-greatest-stretch-bodyweight",
       "std-warmup-warm-up-hips-bodyweight",
+      "std-core-dead-bug-bodyweight",
+      "std-core-dead-bug-medicine-ball",
     ]);
     for (const id of RETAG_TARGETS) {
       const gen = generatorById.get(id);
@@ -177,6 +180,14 @@ describe("add-mobility-exercises ITEMS (#562)", () => {
       expect(gen!.muscleGroups).toContain("flexibility");
       // Retag only: the primary (first) group is untouched.
       expect(gen!.muscleGroups[0]).not.toBe("flexibility");
+    }
+  });
+
+  it("#575 — the legacy retag targets are numeric twins of a std-* retag target, never generator ids", () => {
+    expect([...RETAG_LEGACY_TARGETS]).toEqual(["0276"]);
+    for (const id of RETAG_LEGACY_TARGETS) {
+      expect(generatorById.has(id)).toBe(false);
+      expect(id).toMatch(/^\d{4}$/);
     }
   });
 });

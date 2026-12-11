@@ -34,7 +34,8 @@
  *   node scripts/add-mobility-exercises.cjs --dry-run      # preview the creates
  *   node scripts/add-mobility-exercises.cjs                # create the missing docs
  *   node scripts/add-mobility-exercises.cjs --retag        # arrayUnion `flexibility` on
- *                                                          # the two warm-up drills
+ *                                                          # the retag targets (warm-ups,
+ *                                                          # Dead Bug — #575)
  *   node scripts/add-mobility-exercises.cjs --retag --dry-run
  *   node scripts/add-mobility-exercises.cjs --allow-twins  # create even if a same-named
  *                                                          # live doc exists (NOT default)
@@ -57,6 +58,20 @@ const PRIMARY = "flexibility";
 const RETAG_TARGETS = Object.freeze([
   "std-warmup-world-s-greatest-stretch-bodyweight",
   "std-warmup-warm-up-hips-bodyweight",
+  // #575 (from gc-fitness#1796): the owner counts Dead Bug as mobility. Both equipments; the
+  // bodyweight std-* doc is DELETED in prod (merged into the numeric `0276`, #1111), so the
+  // retag skips it and reaches the live twin through RETAG_LEGACY_TARGETS below.
+  "std-core-dead-bug-bodyweight",
+  "std-core-dead-bug-medicine-ball",
+]);
+
+/**
+ * Live prod docs that are NOT generator ids but ARE the pickable standard-library twin of a
+ * retag target (numeric CSV ids the std-* doc was merged into). Same arrayUnion; listed apart
+ * because the generator test cannot pin them.
+ */
+const RETAG_LEGACY_TARGETS = Object.freeze([
+  "0276", // Dead Bug (Bodyweight) — std-core-dead-bug-bodyweight has mergedInto: "0276"
 ]);
 
 /**
@@ -661,12 +676,17 @@ async function createMissing(db, bucket, { dryRun, allowTwins }) {
 
 async function retag(db, { dryRun }) {
   const { FieldValue } = require("firebase-admin/firestore");
-  console.log(`\nRetagging ${RETAG_TARGETS.length} warm-up drills with "${PRIMARY}"${dryRun ? "  [DRY RUN]" : ""}\n`);
-  for (const id of RETAG_TARGETS) {
+  const targets = [...RETAG_TARGETS, ...RETAG_LEGACY_TARGETS];
+  console.log(`\nRetagging ${targets.length} docs with "${PRIMARY}"${dryRun ? "  [DRY RUN]" : ""}\n`);
+  for (const id of targets) {
     const ref = db.collection(COLLECTION).doc(id);
     const snap = await ref.get();
     if (!snap.exists) {
       console.log(`! ${id} does not exist in prod — nothing to retag (run sync-standard-exercise-library.ts first).`);
+      continue;
+    }
+    if (!isLive(snap.data())) {
+      console.log(`· ${id} is deleted/merged (mergedInto: ${snap.get("mergedInto") ?? "-"}) — skipped.`);
       continue;
     }
     const groups = Array.isArray(snap.get("muscleGroups")) ? snap.get("muscleGroups") : [];
@@ -701,7 +721,7 @@ async function main() {
   await createMissing(db, getStorage().bucket(), { dryRun, allowTwins });
 }
 
-module.exports = { ITEMS, RETAG_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical, isLive };
+module.exports = { ITEMS, RETAG_TARGETS, RETAG_LEGACY_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical, isLive };
 
 if (require.main === module) {
   main().catch((e) => {

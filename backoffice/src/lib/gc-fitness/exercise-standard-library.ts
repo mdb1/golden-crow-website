@@ -1167,7 +1167,10 @@ const GROUPS: Array<{ slug: string; families: FamilySpec[] }> = [
         aliases: ["Alternating Dead Bug"],
         overview: "Low-back friendly core coordination drill.",
         bodyPart: "CORE",
-        muscleGroups: ["core", "abs"],
+        // #575 — also `flexibility`: the owner counts it as a mobility drill, so a MOBILITY
+        // routine's picker (gc-fitness#1796, flexibility-only) must offer it. It stays core
+        // first (primary untouched); a strength routine never filtered, so nothing changes there.
+        muscleGroups: ["core", "abs", "flexibility"],
         targetMuscles: ["Transverse abdominis"],
         secondaryMuscles: ["Hip flexors"],
         variations: ["Bird Dog", "Hollow Hold"],
