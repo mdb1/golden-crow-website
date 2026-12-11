@@ -27,8 +27,13 @@
  *
  * GIF is OPTIONAL. Drop a ping-pong preview at
  *   ~/Desktop/exercises-gifs-main/assets/<docId>.gif
- * and re-run to attach it; otherwise the exercise ships with no media and the apps fall
- * back to the SF Symbol of its primary group (`figure.flexibility`).
+ * A NEW doc picks it up on create. An EXISTING doc is never overwritten by the create pass,
+ * so for a drill that is already in prod run `--attach-gifs` (2.4.2): it only fills live
+ * docs that have NO media (gifUrl + thumbnailURL) and never replaces an existing gifUrl.
+ * Without a GIF the apps fall back to the SF Symbol of its primary group
+ * (`figure.flexibility`). Assets present as of 2.4.2:
+ *   std-flexibility-ankle-cars-bodyweight.gif   (copy of ExerciseDB 1368 "ankle circles")
+ *   std-flexibility-frog-stretch-bodyweight.gif (copy of ExerciseDB 2571 "rocking frog stretch")
  *
  * Run (from backoffice/):
  *   node scripts/add-mobility-exercises.cjs --dry-run      # preview the creates
@@ -39,6 +44,9 @@
  *   node scripts/add-mobility-exercises.cjs --retag --dry-run
  *   node scripts/add-mobility-exercises.cjs --allow-twins  # create even if a same-named
  *                                                          # live doc exists (NOT default)
+ *   node scripts/add-mobility-exercises.cjs --attach-gifs --dry-run
+ *   node scripts/add-mobility-exercises.cjs --attach-gifs  # attach local GIFs to existing
+ *                                                          # live docs with no media (2.4.2)
  */
 "use strict";
 
@@ -600,11 +608,16 @@ function initAdmin() {
   });
 }
 
+/** Local path of the optional ping-pong preview for one doc id. */
+function localGifPath(docId) {
+  return path.join(ASSETS, `${docId}.gif`);
+}
+
 /** Uploads (once) an optional per-docId gif and returns its download URL, or null when
  * no local asset exists — media is optional (SF Symbol fallback). */
 async function resolveOptionalGifUrl(bucket, docId, dryRun) {
   const { getDownloadURL } = require("firebase-admin/storage");
-  const local = path.join(ASSETS, `${docId}.gif`);
+  const local = localGifPath(docId);
   if (!fs.existsSync(local)) return null;
   const dst = `exercises/library-gifs/${docId}.gif`;
   const [exists] = await bucket.file(dst).exists();
@@ -704,11 +717,83 @@ async function retag(db, { dryRun }) {
   console.log("");
 }
 
+/** Every outcome of `attachDecision`, in the order the checks run. */
+const ATTACH_DECISIONS = Object.freeze(["skip:missing", "skip:not-live", "skip:has-media", "skip:no-local-gif", "attach"]);
+
+/**
+ * 2.4.2 — pure decision for `--attach-gifs` on one ITEM. Checks in order: the doc exists,
+ * it is live, it has NO media yet (an existing gifUrl always wins — never overwritten), and
+ * a local GIF exists. Only then "attach".
+ */
+function attachDecision({ exists, data, hasLocalGif }) {
+  if (!exists) return "skip:missing";
+  if (!isLive(data)) return "skip:not-live";
+  if (typeof data.gifUrl === "string" && data.gifUrl.trim() !== "") return "skip:has-media";
+  if (!hasLocalGif) return "skip:no-local-gif";
+  return "attach";
+}
+
+/** `--attach-gifs`: upload + set gifUrl/thumbnailURL on existing live ITEM docs with no media. */
+async function attachGifs(db, bucket, { dryRun }) {
+  const { FieldValue } = require("firebase-admin/firestore");
+  console.log(`\nAttaching GIFs to ${ITEMS.length} mobility exercises${dryRun ? "  [DRY RUN]" : ""}\n`);
+  let attached = 0;
+  let skipped = 0;
+  for (const it of ITEMS) {
+    const ref = db.collection(COLLECTION).doc(it.docId);
+    const snap = await ref.get();
+    const decision = attachDecision({
+      exists: snap.exists,
+      data: snap.exists ? snap.data() : null,
+      hasLocalGif: fs.existsSync(localGifPath(it.docId)),
+    });
+    if (decision === "skip:missing") {
+      console.log(`! ${it.docId} does not exist — run without flags first to create it.`);
+      skipped += 1;
+      continue;
+    }
+    if (decision === "skip:not-live") {
+      console.log(`· ${it.docId} is deleted/merged — skipped.`);
+      skipped += 1;
+      continue;
+    }
+    if (decision === "skip:has-media") {
+      console.log(`· ${it.docId} already has media — skipped.`);
+      skipped += 1;
+      continue;
+    }
+    if (decision === "skip:no-local-gif") {
+      console.log(`· ${it.docId} no local gif → skipped.`);
+      skipped += 1;
+      continue;
+    }
+    const gifUrl = await resolveOptionalGifUrl(bucket, it.docId, dryRun);
+    if (!gifUrl) {
+      // Race: the file vanished between the decision and the upload.
+      console.log(`· ${it.docId} no local gif → skipped.`);
+      skipped += 1;
+      continue;
+    }
+    if (dryRun) {
+      console.log(`[DRY RUN] would set gifUrl + thumbnailURL on ${it.docId} (${gifUrl})`);
+      attached += 1;
+      continue;
+    }
+    // Only the media pair + updatedAt: imageUrl and every other field stay as they are.
+    await ref.update({ gifUrl, thumbnailURL: gifUrl, updatedAt: FieldValue.serverTimestamp() });
+    console.log(`✓ ${it.docId}: gif attached`);
+    attached += 1;
+  }
+  console.log(`\n${dryRun ? "Would attach" : "Attached"} ${attached}, skipped ${skipped}.\n`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const allowTwins = args.includes("--allow-twins");
   const doRetag = args.includes("--retag");
+  const doAttach = args.includes("--attach-gifs");
+  if (doAttach && doRetag) throw new Error("--attach-gifs and --retag are separate passes — run them one at a time.");
   loadEnv();
   initAdmin();
   const { getFirestore } = require("firebase-admin/firestore");
@@ -718,10 +803,14 @@ async function main() {
     await retag(db, { dryRun });
     return;
   }
+  if (doAttach) {
+    await attachGifs(db, getStorage().bucket(), { dryRun });
+    return;
+  }
   await createMissing(db, getStorage().bucket(), { dryRun, allowTwins });
 }
 
-module.exports = { ITEMS, RETAG_TARGETS, RETAG_LEGACY_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical, isLive };
+module.exports = { ITEMS, RETAG_TARGETS, RETAG_LEGACY_TARGETS, PRIMARY, buildDoc, validateItems, normalizedName, stripParenthetical, isLive, attachGifs, attachDecision, ATTACH_DECISIONS };
 
 if (require.main === module) {
   main().catch((e) => {
