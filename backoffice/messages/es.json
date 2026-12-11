@@ -4618,6 +4618,7 @@
     },
     "features": {
       "workouts_logged": "Entrenamientos registrados",
+      "mobility_sessions": "Rutinas de movilidad",
       "self_routines_created": "Rutinas propias creadas",
       "habits_checked": "Hábitos marcados",
       "meals_marked": "Comidas marcadas",
