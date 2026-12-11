@@ -90,3 +90,9 @@ capturas esté completo; hoy no está en el build.
 - Tests: `test/unit/blog.test.ts` (contrato de cada post + helpers) y `test/dist/blog.test.mjs`
   (sobre `dist/`: índices, RSS, sitemap, nav, JSON-LD `BlogPosting`/`FAQPage`, CTA, placeholders,
   links internos). Pasan con cero posts y son estrictos con cada post que haya.
+
+## Regla: cada feature lleva su post
+
+Las capturas salen de `scripts/blog-shots.mjs <slug> <dir-raw>` (#582) sobre los PNG de
+`gc-fitness/scripts/marketing-capture.sh`. La regla «cada feature lleva su post», el contrato de
+frontmatter y la convención de slugs están en el `README.md` raíz → "Blog de Corvo".
