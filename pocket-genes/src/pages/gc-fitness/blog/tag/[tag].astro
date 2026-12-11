@@ -1,0 +1,13 @@
+---
+// Posts del blog de Corvo con un tema (es) — golden-crow-website#581.
+import BlogIndexPage from '../../../../components/blog/BlogIndexPage.astro';
+import { tagStaticPaths, type TagRouteProps } from '../../../../blog/routes';
+
+export async function getStaticPaths() {
+  return tagStaticPaths('es');
+}
+
+const { tag, tags, posts } = Astro.props as TagRouteProps;
+---
+
+<BlogIndexPage lang="es" posts={posts} tags={tags} activeTag={tag} />

@@ -1,0 +1,13 @@
+---
+// Un post del blog de Corvo (en) — golden-crow-website#581.
+import BlogPostPage from '../../../../components/blog/BlogPostPage.astro';
+import { postStaticPaths, type PostRouteProps } from '../../../../blog/routes';
+
+export async function getStaticPaths() {
+  return postStaticPaths('en');
+}
+
+const { post, fallback, counterpartExists, related } = Astro.props as PostRouteProps;
+---
+
+<BlogPostPage lang="en" post={post} fallback={fallback} counterpartExists={counterpartExists} related={related} />
