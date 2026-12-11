@@ -35,6 +35,7 @@ export type FeatureAudience = "client" | "coach";
  */
 export const FEATURE_DEFS = {
   workouts_logged: { audience: "client", family: "training" },
+  mobility_sessions: { audience: "client", family: "training" },
   self_routines_created: { audience: "client", family: "training" },
   habits_checked: { audience: "client", family: "habits" },
   meals_marked: { audience: "client", family: "nutrition" },

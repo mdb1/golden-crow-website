@@ -4618,6 +4618,7 @@
     },
     "features": {
       "workouts_logged": "Workouts logged",
+      "mobility_sessions": "Mobility routines",
       "self_routines_created": "Own routines created",
       "habits_checked": "Habits checked",
       "meals_marked": "Meals marked",
