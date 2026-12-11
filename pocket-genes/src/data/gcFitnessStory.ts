@@ -35,6 +35,7 @@ const copy: Record<Lang, StoryCopy> = {
     nav: [
       { label: 'El producto', path: '/gc-fitness', slug: 'product' },
       { label: 'Para coaches', path: '/gc-fitness/coaches', slug: 'coaches' },
+      { label: 'Blog', path: '/gc-fitness/blog', slug: 'blog' },
       { label: 'Descargar', path: '/gc-fitness/download', slug: 'download' },
       { label: 'Privacidad', path: '/gc-fitness/privacy', slug: 'privacy' },
     ],
@@ -213,6 +214,7 @@ const copy: Record<Lang, StoryCopy> = {
     nav: [
       { label: 'The product', path: '/gc-fitness', slug: 'product' },
       { label: 'For coaches', path: '/gc-fitness/coaches', slug: 'coaches' },
+      { label: 'Blog', path: '/gc-fitness/blog', slug: 'blog' },
       { label: 'Download', path: '/gc-fitness/download', slug: 'download' },
       { label: 'Privacy', path: '/gc-fitness/privacy', slug: 'privacy' },
     ],
