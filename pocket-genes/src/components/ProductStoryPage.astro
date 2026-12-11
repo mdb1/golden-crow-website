@@ -30,6 +30,8 @@ interface Props {
   socialImageWidth?: number;
   socialImageHeight?: number;
   socialImageType?: string;
+  /** Repite las secciones del producto en el footer (las páginas de Corvo lo piden; Pocket Genes no cambia). */
+  footerNav?: boolean;
 }
 
 const {
@@ -37,6 +39,7 @@ const {
   navItems,
   activeSlug,
   palette = {},
+  footerNav = false,
   brandLogoSrc,
   brandLogoAlt,
   brandText,
@@ -98,6 +101,7 @@ function localPath(path: string) {
   socialImageWidth={socialImageWidth}
   socialImageHeight={socialImageHeight}
   socialImageType={socialImageType}
+  footerLinks={footerNav ? navItems.map((item) => ({ label: item.label, href: localPath(item.path) })) : []}
 >
   <main class="pg-story" style={storyStyle}>
     <section class="pg-hero" style={`--hero-image: url("${page.heroImage}")`}>
@@ -235,6 +239,8 @@ function localPath(path: string) {
         </ul>
       </div>
     </section>
+
+    <slot name="before-cta" />
 
     {page.pricing && (
       <section id={page.pricing.id} class="pg-pricing">
