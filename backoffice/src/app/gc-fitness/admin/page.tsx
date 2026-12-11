@@ -8,7 +8,11 @@ import {
   previewCoachCascade,
 } from "@/lib/gc-fitness/admin-actions";
 import { getCurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
+import { loadCoachCrmDueToday, type CoachCrmDueToday } from "@/lib/gc-fitness/coach-crm-actions";
 import { countOpenReports } from "@/lib/gc-fitness/moderation-actions";
+import { getTrainerTimezone } from "@/lib/gc-fitness/trainer-timezone";
+import { StatusBadge } from "./crm/_components/CrmBadges";
+import { crmDay } from "./crm/_components/crm-format";
 import { AdminActionForm } from "./_components/admin-action-form";
 import { AdminSubmitButton } from "./_components/admin-submit-button";
 import { Badge } from "@/components/ui/badge";
@@ -73,6 +77,9 @@ export default async function AdminPage({
   const coaches = await listCoachesForAdmin();
   const allowlistRows = await listCoachAllowlist();
   const openReportsCount = await countOpenReports().catch(() => 0);
+  // golden-crow-website#584 — CRM de coaches: los seguimientos vencidos/de hoy.
+  const timeZone = await getTrainerTimezone();
+  const crmDue: CoachCrmDueToday | null = await loadCoachCrmDueToday(timeZone).catch(() => null);
   const tCorvo = await getTranslations("corvoAdmin");
   const tUsage = await getTranslations("usageAdmin");
   const t = await getTranslations("admin.home");
@@ -104,6 +111,57 @@ export default async function AdminPage({
           </Button>
         </CardContent>
       </Card>
+
+      {/* golden-crow-website#584 — CRM de coaches + seguimientos de hoy. */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">{t("crm.title")}</CardTitle>
+            <CardDescription>{t("crm.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/gc-fitness/admin/crm" data-testid="admin-crm-open">{t("crm.open")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className={crmDue && crmDue.count > 0 ? "border-warning/50" : undefined} data-testid="admin-crm-due">
+          <CardHeader>
+            <CardTitle className="text-xl">{t("crm.dueTitle")}</CardTitle>
+            <CardDescription>
+              {crmDue ? t("crm.dueDescription", { count: crmDue.count }) : t("crm.dueUnavailable")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {crmDue && crmDue.top.length > 0 ? (
+              <ul className="divide-y divide-border rounded-2xl border border-border">
+                {crmDue.top.map((lead) => (
+                  <li key={lead.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                    <div className="min-w-0">
+                      <Link href={`/gc-fitness/admin/crm/${lead.id}`} className="font-medium underline-offset-2 hover:underline">
+                        {lead.name}
+                      </Link>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {[lead.brand, lead.city].filter(Boolean).join(" · ") || lead.owner}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <StatusBadge status={lead.status} />
+                      <span className="text-xs tabular-nums text-destructive">{crmDay(lead.nextFollowUpAtISO, timeZone)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {crmDue && crmDue.count > 0 ? (
+              <Button asChild variant="outline" size="sm" className="self-start rounded-full">
+                <Link href="/gc-fitness/admin/crm?due=1">{t("crm.dueOpenAll")}</Link>
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
+      </section>
 
       <Card>
         <CardHeader>
