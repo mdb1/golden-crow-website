@@ -1,0 +1,30 @@
+{
+  "_comment": "Vectores gemelos de la regla de precios para coaches (golden-crow-website #583, épica #580). Los leen pocket-genes/test/unit/coachPricing.test.ts y backoffice/src/lib/gc-fitness/__tests__/coach-pricing.test.ts: la regla vive en dos módulos y ESTE archivo es lo que impide que se separen. Regla (decisión del dueño, 2026-12-11): USD 2 por cada uno de los primeros 10 clientes activos del mes, USD 1 por cada cliente desde el 11 (tramos marginales). Sin cargo fijo.",
+  "tier1Usd": 2,
+  "tier2Usd": 1,
+  "tier1Limit": 10,
+  "monthlyPrice": [
+    { "clients": 0, "usd": 0 },
+    { "clients": 1, "usd": 2 },
+    { "clients": 5, "usd": 10 },
+    { "clients": 10, "usd": 20 },
+    { "clients": 11, "usd": 21 },
+    { "clients": 15, "usd": 25 },
+    { "clients": 25, "usd": 35 },
+    { "clients": 50, "usd": 60 },
+    { "clients": 100, "usd": 110 }
+  ],
+  "breakdown": [
+    { "clients": 0, "tier1Clients": 0, "tier1Usd": 0, "tier2Clients": 0, "tier2Usd": 0, "totalUsd": 0, "averagePerClientUsd": 0 },
+    { "clients": 1, "tier1Clients": 1, "tier1Usd": 2, "tier2Clients": 0, "tier2Usd": 0, "totalUsd": 2, "averagePerClientUsd": 2 },
+    { "clients": 10, "tier1Clients": 10, "tier1Usd": 20, "tier2Clients": 0, "tier2Usd": 0, "totalUsd": 20, "averagePerClientUsd": 2 },
+    { "clients": 11, "tier1Clients": 10, "tier1Usd": 20, "tier2Clients": 1, "tier2Usd": 1, "totalUsd": 21, "averagePerClientUsd": 1.91 },
+    { "clients": 25, "tier1Clients": 10, "tier1Usd": 20, "tier2Clients": 15, "tier2Usd": 15, "totalUsd": 35, "averagePerClientUsd": 1.4 },
+    { "clients": 100, "tier1Clients": 10, "tier1Usd": 20, "tier2Clients": 90, "tier2Usd": 90, "totalUsd": 110, "averagePerClientUsd": 1.1 }
+  ],
+  "breakEven": [
+    { "fixedUsd": 25, "lastCheaperClients": 14, "tieClients": 15 },
+    { "fixedUsd": 20, "lastCheaperClients": 9, "tieClients": 10 },
+    { "fixedUsd": 60, "lastCheaperClients": 49, "tieClients": 50 }
+  ]
+}

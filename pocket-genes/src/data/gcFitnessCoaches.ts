@@ -13,7 +13,16 @@
 //   salen de `scripts/marketing-capture.sh coach` (GC_MKT_LANG=es|en) en gc-fitness,
 //   con el fixture de marketing, y viven en `public/gc-fitness/screenshots/coach/<lang>/`.
 import type { Lang } from '../i18n/ui';
-import type { ProductStoryPageData, StoryShot } from './productStory';
+import type { ProductStoryPageData, StoryPriceExample, StoryShot } from './productStory';
+import { COACH_PRICE_TIER1_LIMIT, COACH_PRICE_TIER1_USD, COACH_PRICE_TIER2_USD, coachMonthlyPriceUsd } from '../utils/coachPricing';
+import { formatUsd } from '../utils/formatUsd';
+
+// #583 — los tres importes de la sección «Precios» salen de la regla, no se tipean.
+// La página completa (calculadora, ejemplos, FAQ) es /gc-fitness/precios.
+const PRICING_EXAMPLE_CLIENTS = [5, 10, 25] as const;
+function priceExamples(lang: Lang, clientsWord: (n: number) => string): StoryPriceExample[] {
+  return PRICING_EXAMPLE_CLIENTS.map((n) => ({ label: clientsWord(n), amount: formatUsd(coachMonthlyPriceUsd(n), lang) }));
+}
 
 // Capturas del iPhone 17 Pro Max (1320×2868) reducidas a 560 de ancho, como las demás.
 const SHOT_W = 560;
@@ -382,6 +391,18 @@ const pages: Record<Lang, ProductStoryPageData> = {
       'No vendemos datos ni los usamos para publicidad de terceros.',
     ],
 
+    pricing: {
+      id: 'precios',
+      eyebrow: 'Precios',
+      title: `${formatUsd(COACH_PRICE_TIER1_USD, 'es')} por cliente por mes. Desde el cliente ${COACH_PRICE_TIER1_LIMIT + 1}, ${formatUsd(COACH_PRICE_TIER2_USD, 'es')}.`,
+      body: 'Sin cargo fijo ni costo de alta, y todo incluido: pagás por los clientes que entrenaron con vos ese mes. Tus clientes no pagan nada.',
+      examples: priceExamples('es', (n) => `${n} clientes activos`),
+      note: 'Por mes, en USD, a mes vencido. Un cliente activo es uno que registró al menos un entreno o un hábito en el mes.',
+      actionLabel: 'Ver precios y calcular lo tuyo',
+      actionHref: '/gc-fitness/precios',
+    },
+
+    ctaId: 'contacto',
     ctaTitle: 'Llevá tu método a la app',
     ctaBody:
       'Contanos cómo trabajás, cuántos clientes tenés y qué necesitás. Te mostramos el panel y armamos juntos la puesta en marcha.',
@@ -744,6 +765,18 @@ const pages: Record<Lang, ProductStoryPageData> = {
       'We do not sell data or use it for third-party advertising.',
     ],
 
+    pricing: {
+      id: 'pricing',
+      eyebrow: 'Pricing',
+      title: `${formatUsd(COACH_PRICE_TIER1_USD, 'en')} per client per month. From the ${COACH_PRICE_TIER1_LIMIT + 1}th client on, ${formatUsd(COACH_PRICE_TIER2_USD, 'en')}.`,
+      body: 'No fixed fee, no setup fee, everything included: you pay for the clients who trained with you that month. Your clients pay nothing.',
+      examples: priceExamples('en', (n) => `${n} active clients`),
+      note: 'Per month, in USD, in arrears. An active client is one who logged at least one workout or habit in the month.',
+      actionLabel: 'See pricing and work out yours',
+      actionHref: '/gc-fitness/pricing',
+    },
+
+    ctaId: 'contacto',
     ctaTitle: 'Bring your method into the app',
     ctaBody:
       'Tell us how you work, how many clients you have and what you need. We’ll show you the dashboard and plan the rollout together.',
