@@ -1,0 +1,763 @@
+---
+// /gc-fitness/precios · /en/gc-fitness/pricing — los precios de Corvo para coaches
+// (golden-crow-website #583). El copy vive en `data/gcFitnessPricing.ts`; TODOS los
+// importes salen de `utils/coachPricing.ts`, el mismo módulo que usa la calculadora
+// en el navegador (ver el <script> al pie) y el backoffice.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CORVO_HEAD_ASSETS } from '../data/gcFitnessPublic';
+import { getGCFitnessStoryNav } from '../data/gcFitnessStory';
+import {
+  PRICING_CALCULATOR_DEFAULT_CLIENTS,
+  PRICING_CALCULATOR_MAX_CLIENTS,
+  PRICING_CALCULATOR_MIN_CLIENTS,
+  getGCFitnessPricingPage,
+} from '../data/gcFitnessPricing';
+import { getLocalizedPath } from '../i18n/index';
+import { defaultLang, type Lang } from '../i18n/ui';
+import { COACH_PRICE_TIER1_USD, COACH_PRICE_TIER2_USD, coachPricingBreakdown } from '../utils/coachPricing';
+import { formatUsd } from '../utils/formatUsd';
+
+interface Props {
+  /** Ruta sin locale de la misma página en el otro idioma (hreflang + switcher). */
+  alternatePath: string;
+}
+const { alternatePath } = Astro.props;
+
+const lang = (Astro.currentLocale || defaultLang) as Lang;
+const page = getGCFitnessPricingPage(lang);
+const navItems = getGCFitnessStoryNav(lang);
+
+function localPath(path: string) {
+  if (path.startsWith('#') || path.startsWith('http://') || path.startsWith('https://')) return path;
+  return getLocalizedPath(path, lang);
+}
+
+// Estado inicial de la calculadora, renderizado en el build: sin JavaScript se ve
+// un ejemplo real, no una caja vacía.
+const initial = coachPricingBreakdown(PRICING_CALCULATOR_DEFAULT_CLIENTS);
+const fill = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+const usd = (n: number) => formatUsd(n, lang);
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: page.faq.items.map((item) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer },
+  })),
+};
+---
+
+<BaseLayout title={page.title} description={page.description} alternatePath={alternatePath} {...CORVO_HEAD_ASSETS}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+  <main class="gcp">
+    <section class="gcp-hero">
+      <div class="gcp-container">
+        <p class="gcp-eyebrow">{page.eyebrow}</p>
+        <h1>{page.heroTitle}</h1>
+        <p class="gcp-lead">{page.heroLead}</p>
+        <ul class="gcp-facts">
+          {page.heroFacts.map((fact) => <li>{fact}</li>)}
+        </ul>
+        <div class="gcp-actions">
+          <a class="gcp-button gcp-button-primary" href={localPath(page.primaryActionHref)}>{page.primaryActionLabel}</a>
+          <a class="gcp-button gcp-button-ghost" href={page.secondaryActionHref}>{page.secondaryActionLabel}</a>
+        </div>
+      </div>
+    </section>
+
+    <nav class="gcp-nav" aria-label={lang === 'es' ? 'Secciones de Corvo' : 'Corvo sections'}>
+      <div class="gcp-container gcp-nav-inner">
+        {navItems.map((item) => (
+          <a href={localPath(item.path)} class="gcp-nav-link">{item.label}</a>
+        ))}
+      </div>
+    </nav>
+
+    <section id={lang === 'es' ? 'calculadora' : 'calculator'} class="gcp-section gcp-calculator">
+      <div class="gcp-container gcp-two-col">
+        <div>
+          <p class="gcp-section-eyebrow">{page.calculator.eyebrow}</p>
+          <h2>{page.calculator.title}</h2>
+          <p class="gcp-body">{page.calculator.body}</p>
+        </div>
+        <form
+          class="gcp-calc"
+          data-pricing-calculator
+          data-lang={lang}
+          data-clients-count={page.calculator.clientsCount}
+          data-tier1-line={page.calculator.tier1Line}
+          data-tier2-line={page.calculator.tier2Line}
+          data-tier2-empty={page.calculator.tier2Empty}
+          onsubmit="return false"
+        >
+          <label class="gcp-calc-label" for="gcp-clients">
+            <span>{page.calculator.sliderLabel}</span>
+            <output for="gcp-clients" data-clients-label>{fill(page.calculator.clientsCount, { n: PRICING_CALCULATOR_DEFAULT_CLIENTS })}</output>
+          </label>
+          <input
+            id="gcp-clients"
+            type="range"
+            min={PRICING_CALCULATOR_MIN_CLIENTS}
+            max={PRICING_CALCULATOR_MAX_CLIENTS}
+            step="1"
+            value={PRICING_CALCULATOR_DEFAULT_CLIENTS}
+            data-clients-input
+          />
+          <div class="gcp-calc-results">
+            <div class="gcp-calc-total">
+              <span class="gcp-calc-caption">{page.calculator.totalLabel}</span>
+              <strong data-total>{usd(initial.totalUsd)}</strong>
+            </div>
+            <div class="gcp-calc-average">
+              <span class="gcp-calc-caption">{page.calculator.averageLabel}</span>
+              <strong data-average>{usd(initial.averagePerClientUsd)}</strong>
+            </div>
+          </div>
+          <div class="gcp-calc-breakdown">
+            <span class="gcp-calc-caption">{page.calculator.breakdownLabel}</span>
+            <ul>
+              <li data-tier1>{fill(page.calculator.tier1Line, { n: initial.tier1Clients, price: usd(COACH_PRICE_TIER1_USD), total: usd(initial.tier1Usd) })}</li>
+              <li data-tier2>{initial.tier2Clients > 0 ? fill(page.calculator.tier2Line, { n: initial.tier2Clients, price: usd(COACH_PRICE_TIER2_USD), total: usd(initial.tier2Usd) }) : page.calculator.tier2Empty}</li>
+            </ul>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-examples">
+      <div class="gcp-container">
+        <div class="gcp-heading">
+          <p class="gcp-section-eyebrow">{page.examples.eyebrow}</p>
+          <h2>{page.examples.title}</h2>
+          <p class="gcp-body">{page.examples.body}</p>
+        </div>
+        <table class="gcp-table">
+          <thead>
+            <tr>
+              {page.examples.columns.map((column) => <th scope="col">{column}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {page.examples.rows.map((row) => (
+              <tr>
+                <th scope="row">{row.clientsLabel}</th>
+                <td>{row.monthly}</td>
+                <td>{row.perClient}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-included">
+      <div class="gcp-container">
+        <div class="gcp-heading">
+          <p class="gcp-section-eyebrow">{page.included.eyebrow}</p>
+          <h2>{page.included.title}</h2>
+          <p class="gcp-body">{page.included.body}</p>
+        </div>
+        <ul class="gcp-cards">
+          {page.included.items.map((item) => (
+            <li class="gcp-card">
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-active">
+      <div class="gcp-container gcp-two-col">
+        <div>
+          <p class="gcp-section-eyebrow">{page.activeClient.eyebrow}</p>
+          <h2>{page.activeClient.title}</h2>
+        </div>
+        <div class="gcp-copy">
+          {page.activeClient.body.map((paragraph) => <p class="gcp-body">{paragraph}</p>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-billing">
+      <div class="gcp-container">
+        <div class="gcp-heading">
+          <p class="gcp-section-eyebrow">{page.billing.eyebrow}</p>
+          <h2>{page.billing.title}</h2>
+        </div>
+        <ul class="gcp-cards gcp-cards-4">
+          {page.billing.items.map((item) => (
+            <li class="gcp-card">
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-comparison">
+      <div class="gcp-container gcp-two-col">
+        <div>
+          <p class="gcp-section-eyebrow">{page.comparison.eyebrow}</p>
+          <h2>{page.comparison.title}</h2>
+        </div>
+        <div class="gcp-copy">
+          {page.comparison.body.map((paragraph) => <p class="gcp-body">{paragraph}</p>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-faq">
+      <div class="gcp-container gcp-two-col">
+        <div>
+          <p class="gcp-section-eyebrow">{page.faq.eyebrow}</p>
+          <h2>{page.faq.title}</h2>
+        </div>
+        <div class="gcp-faq-list">
+          {page.faq.items.map((item) => (
+            <details class="gcp-faq-item">
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="gcp-section gcp-cta">
+      <div class="gcp-container gcp-cta-inner">
+        <h2>{page.ctaTitle}</h2>
+        <p class="gcp-body">{page.ctaBody}</p>
+        <div class="gcp-actions">
+          <a class="gcp-button gcp-button-primary" href={localPath(page.ctaPrimaryHref)}>{page.ctaPrimaryLabel}</a>
+          <a class="gcp-button gcp-button-secondary" href={page.ctaSecondaryHref}>{page.ctaSecondaryLabel}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  // La calculadora corre la MISMA regla que el build y el backoffice: importa el
+  // módulo puro en vez de copiar los números acá.
+  import { COACH_PRICE_TIER1_USD, COACH_PRICE_TIER2_USD, coachPricingBreakdown } from '../utils/coachPricing';
+  import { formatUsd } from '../utils/formatUsd';
+  import type { Lang } from '../i18n/ui';
+
+  const fill = (template: string, values: Record<string, string | number>) =>
+    template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-pricing-calculator]')) {
+    const lang = (form.dataset.lang === 'en' ? 'en' : 'es') as Lang;
+    const input = form.querySelector<HTMLInputElement>('[data-clients-input]');
+    const label = form.querySelector('[data-clients-label]');
+    const total = form.querySelector('[data-total]');
+    const average = form.querySelector('[data-average]');
+    const tier1 = form.querySelector('[data-tier1]');
+    const tier2 = form.querySelector('[data-tier2]');
+    if (!input || !label || !total || !average || !tier1 || !tier2) continue;
+
+    const render = () => {
+      const clients = Number(input.value);
+      const b = coachPricingBreakdown(clients);
+      const usd = (n: number) => formatUsd(n, lang);
+      label.textContent = fill(form.dataset.clientsCount ?? '{n}', { n: clients });
+      total.textContent = usd(b.totalUsd);
+      average.textContent = usd(b.averagePerClientUsd);
+      tier1.textContent = fill(form.dataset.tier1Line ?? '', {
+        n: b.tier1Clients,
+        price: usd(COACH_PRICE_TIER1_USD),
+        total: usd(b.tier1Usd),
+      });
+      tier2.textContent =
+        b.tier2Clients > 0
+          ? fill(form.dataset.tier2Line ?? '', { n: b.tier2Clients, price: usd(COACH_PRICE_TIER2_USD), total: usd(b.tier2Usd) })
+          : (form.dataset.tier2Empty ?? '');
+    };
+
+    input.addEventListener('input', render);
+    render();
+  }
+</script>
+
+<style>
+  .gcp {
+    --gcp-ink: #14213d;
+    --gcp-slate: #526073;
+    --gcp-border: #d9e2ec;
+    --gcp-soft: #f4f8fb;
+    --gcp-amber: #af8232;
+    --gcp-amber-deep: #7a5413;
+    --gcp-amber-soft: #f0c658;
+    --gcp-amber-bg: #faf1dd;
+    --gcp-night: #1a1206;
+    background: #ffffff;
+    color: var(--gcp-ink);
+  }
+
+  .gcp-container {
+    width: min(1120px, calc(100% - 2rem));
+    margin: 0 auto;
+  }
+
+  .gcp-hero {
+    padding: 8rem 0 4rem;
+    background:
+      radial-gradient(circle at 85% 20%, rgba(240, 198, 88, 0.22), transparent 42%),
+      linear-gradient(180deg, #1a1206 0%, #2a1e0b 100%);
+    color: #ffffff;
+  }
+
+  .gcp-eyebrow,
+  .gcp-section-eyebrow {
+    margin: 0 0 1rem;
+    color: var(--gcp-amber);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .gcp-hero .gcp-eyebrow {
+    color: var(--gcp-amber-soft);
+  }
+
+  .gcp-hero h1 {
+    max-width: 820px;
+    margin: 0;
+    font-size: 3.6rem;
+    line-height: 1.05;
+    font-weight: 850;
+  }
+
+  .gcp-lead {
+    max-width: 720px;
+    margin: 1.5rem 0 0;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 1.18rem;
+    line-height: 1.65;
+  }
+
+  .gcp-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gcp-facts li {
+    padding: 0.5rem 0.9rem;
+    border: 1px solid rgba(240, 198, 88, 0.45);
+    border-radius: 999px;
+    background: rgba(240, 198, 88, 0.1);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+
+  .gcp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-top: 2rem;
+  }
+
+  .gcp-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0.85rem 1.35rem;
+    border-radius: 999px;
+    font-weight: 750;
+    text-decoration: none;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+
+  .gcp-button:hover {
+    transform: translateY(-2px);
+  }
+
+  .gcp-button-primary {
+    background: var(--gcp-amber-deep);
+    color: #ffffff;
+    box-shadow: 0 12px 28px rgba(122, 84, 19, 0.28);
+  }
+
+  .gcp-button-primary:hover {
+    background: #5e400d;
+  }
+
+  .gcp-button-ghost {
+    border: 1px solid rgba(255, 255, 255, 0.48);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+
+  .gcp-button-secondary {
+    border: 1px solid var(--gcp-border);
+    background: #ffffff;
+    color: var(--gcp-ink);
+  }
+
+  .gcp-nav {
+    position: sticky;
+    top: 5.75rem;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid var(--gcp-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .gcp-nav-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 62px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gcp-nav-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gcp-nav-link {
+    flex: 0 0 auto;
+    padding: 0.7rem 0.85rem;
+    border-radius: 999px;
+    color: var(--gcp-slate);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .gcp-nav-link:hover {
+    background: var(--gcp-amber-bg);
+    color: var(--gcp-amber-deep);
+  }
+
+  .gcp-section {
+    padding: 5.5rem 0;
+    /* #calculadora llega por ancla desde el hero: que no quede bajo las dos barras fijas. */
+    scroll-margin-top: 9.5rem;
+  }
+
+  .gcp-section h2 {
+    margin: 0;
+    font-size: 2.5rem;
+    line-height: 1.12;
+  }
+
+  .gcp-body {
+    margin: 1rem 0 0;
+    color: var(--gcp-slate);
+    font-size: 1.08rem;
+    line-height: 1.75;
+  }
+
+  .gcp-heading {
+    max-width: 760px;
+    margin-bottom: 2rem;
+  }
+
+  .gcp-two-col {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 4rem;
+    align-items: start;
+  }
+
+  .gcp-copy {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .gcp-calculator {
+    background: var(--gcp-soft);
+  }
+
+  .gcp-calc {
+    padding: 1.75rem;
+    background: #ffffff;
+    border: 1px solid var(--gcp-border);
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(20, 33, 61, 0.1);
+  }
+
+  .gcp-calc-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-weight: 700;
+  }
+
+  .gcp-calc-label output {
+    color: var(--gcp-amber-deep);
+    font-size: 1.25rem;
+    font-weight: 850;
+    white-space: nowrap;
+  }
+
+  .gcp-calc input[type='range'] {
+    width: 100%;
+    margin: 1.25rem 0 1.75rem;
+    accent-color: var(--gcp-amber);
+  }
+
+  .gcp-calc-results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .gcp-calc-caption {
+    display: block;
+    color: var(--gcp-slate);
+    font-size: 0.85rem;
+    font-weight: 750;
+    text-transform: uppercase;
+  }
+
+  .gcp-calc-total strong,
+  .gcp-calc-average strong {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 2.4rem;
+    line-height: 1;
+    font-weight: 850;
+  }
+
+  .gcp-calc-average strong {
+    font-size: 1.7rem;
+    color: var(--gcp-slate);
+  }
+
+  .gcp-calc-breakdown {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--gcp-border);
+  }
+
+  .gcp-calc-breakdown ul {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.35rem;
+    color: var(--gcp-ink);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gcp-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border: 1px solid var(--gcp-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(20, 33, 61, 0.06);
+  }
+
+  .gcp-table th,
+  .gcp-table td {
+    padding: 1rem 1.25rem;
+    text-align: left;
+    border-bottom: 1px solid var(--gcp-border);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gcp-table thead th {
+    background: var(--gcp-amber-bg);
+    color: var(--gcp-amber-deep);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .gcp-table tbody th {
+    font-weight: 700;
+  }
+
+  .gcp-table tbody td:nth-child(2) {
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .gcp-table tbody tr:last-child th,
+  .gcp-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .gcp-included {
+    background: var(--gcp-soft);
+  }
+
+  .gcp-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gcp-card {
+    padding: 1.35rem;
+    background: #ffffff;
+    border: 1px solid var(--gcp-border);
+    border-radius: 8px;
+    box-shadow: 0 14px 36px rgba(20, 33, 61, 0.06);
+  }
+
+  .gcp-card h3 {
+    margin: 0 0 0.65rem;
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  .gcp-card p {
+    margin: 0;
+    color: var(--gcp-slate);
+    line-height: 1.65;
+  }
+
+  .gcp-billing {
+    background: #fbfcfd;
+  }
+
+  .gcp-comparison {
+    background: #13233a;
+    color: #ffffff;
+  }
+
+  .gcp-comparison .gcp-section-eyebrow {
+    color: var(--gcp-amber-soft);
+  }
+
+  .gcp-comparison .gcp-body {
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .gcp-faq-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .gcp-faq-item {
+    padding: 0 1.25rem;
+    background: #ffffff;
+    border: 1px solid var(--gcp-border);
+    border-radius: 8px;
+  }
+
+  .gcp-faq-item summary {
+    padding: 1.1rem 0;
+    cursor: pointer;
+    font-weight: 750;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .gcp-faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .gcp-faq-item summary::after {
+    content: '+';
+    color: var(--gcp-amber);
+    font-weight: 850;
+  }
+
+  .gcp-faq-item[open] summary::after {
+    content: '−';
+  }
+
+  .gcp-faq-item p {
+    margin: 0;
+    padding: 0 0 1.25rem;
+    color: var(--gcp-slate);
+    line-height: 1.7;
+  }
+
+  .gcp-cta {
+    background: linear-gradient(135deg, #faf1dd 0%, #fff7e8 100%);
+    text-align: center;
+  }
+
+  .gcp-cta-inner {
+    max-width: 820px;
+  }
+
+  .gcp-cta .gcp-actions {
+    justify-content: center;
+  }
+
+  @media (max-width: 1100px) {
+    .gcp-hero h1 {
+      font-size: 3rem;
+    }
+
+    .gcp-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 820px) {
+    .gcp-hero {
+      padding: 7.5rem 0 3rem;
+    }
+
+    .gcp-hero h1 {
+      font-size: 2.4rem;
+    }
+
+    .gcp-nav {
+      top: 5.25rem;
+    }
+
+    .gcp-section {
+      padding: 4rem 0;
+    }
+
+    .gcp-section h2 {
+      font-size: 2rem;
+    }
+
+    .gcp-two-col {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    .gcp-table th,
+    .gcp-table td {
+      padding: 0.8rem 0.9rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .gcp-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .gcp-calc-results {
+      grid-template-columns: 1fr;
+    }
+
+    .gcp-button,
+    .gcp-actions {
+      width: 100%;
+    }
+  }
+</style>
