@@ -190,6 +190,11 @@ function localPath(path: string) {
                 </article>
               ))}
             </div>
+            {section.link && (
+              <p class="pg-section-link">
+                <a href={localPath(section.link.href)} set:html={formatBrandText(section.link.label)} />
+              </p>
+            )}
             {section.gallery && section.gallery.length > 0 && (
               <ol class="pg-shots" aria-label={section.title}>
                 {section.gallery.map((shot) => (
@@ -231,7 +236,35 @@ function localPath(path: string) {
       </div>
     </section>
 
-    <section class="pg-final-cta">
+    {page.pricing && (
+      <section id={page.pricing.id} class="pg-pricing">
+        <div class="pg-container pg-pricing-grid">
+          <div class="pg-pricing-copy">
+            <p class="pg-section-eyebrow" set:html={formatBrandText(page.pricing.eyebrow)} />
+            <h2 set:html={formatBrandText(page.pricing.title)} />
+            <p set:html={formatBrandText(page.pricing.body)} />
+            <div class="pg-actions">
+              <a class="pg-button pg-button-primary" href={localPath(page.pricing.actionHref)}>
+                <span set:html={formatBrandText(page.pricing.actionLabel)} />
+              </a>
+            </div>
+          </div>
+          <div>
+            <ul class="pg-price-examples">
+              {page.pricing.examples.map((example) => (
+                <li>
+                  <span set:html={formatBrandText(example.label)} />
+                  <strong set:html={formatBrandText(example.amount)} />
+                </li>
+              ))}
+            </ul>
+            {page.pricing.note && <p class="pg-pricing-note" set:html={formatBrandText(page.pricing.note)} />}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section id={page.ctaId} class="pg-final-cta">
       <div class="pg-container pg-final-inner">
         <h2 set:html={formatBrandText(page.ctaTitle)} />
         <p set:html={formatBrandText(page.ctaBody)} />
@@ -690,6 +723,89 @@ function localPath(path: string) {
     background: var(--pg-rose);
   }
 
+  .pg-section-link {
+    margin: 1.5rem 0 0;
+  }
+
+  .pg-section-link a {
+    color: var(--pg-nav-active-ink);
+    font-weight: 750;
+    text-decoration: none;
+    border-bottom: 2px solid var(--pg-accent-soft);
+  }
+
+  .pg-section-link a:hover {
+    color: var(--pg-ink);
+  }
+
+  .pg-pricing,
+  .pg-final-cta {
+    /* Llegan por ancla (#precios, #contacto): que el título no quede bajo el header fijo. */
+    scroll-margin-top: 6.5rem;
+  }
+
+  .pg-pricing {
+    padding: 5.5rem 0;
+    background: var(--pg-soft);
+  }
+
+  .pg-pricing-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+    gap: 3.5rem;
+    align-items: center;
+  }
+
+  .pg-pricing-copy h2 {
+    margin: 0;
+    font-size: 2.65rem;
+    line-height: 1.12;
+    letter-spacing: 0;
+  }
+
+  .pg-pricing-copy > p:not(.pg-section-eyebrow) {
+    margin: 1rem 0 0;
+    color: var(--pg-slate);
+    font-size: 1.08rem;
+    line-height: 1.75;
+  }
+
+  .pg-price-examples {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .pg-price-examples li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.35rem;
+    background: #ffffff;
+    border: 1px solid var(--pg-border);
+    border-radius: 8px;
+    box-shadow: 0 14px 36px rgba(20, 33, 61, 0.06);
+    color: var(--pg-slate);
+    font-weight: 650;
+  }
+
+  .pg-price-examples strong {
+    color: var(--pg-ink);
+    font-size: 1.6rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .pg-pricing-note {
+    margin: 1rem 0 0;
+    color: var(--pg-slate);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
   .pg-final-cta {
     background: linear-gradient(135deg, #eef8f7 0%, #fff5f8 100%);
     text-align: center;
@@ -752,9 +868,18 @@ function localPath(path: string) {
 
     .pg-intro-grid,
     .pg-deep-grid,
-    .pg-ethics-grid {
+    .pg-ethics-grid,
+    .pg-pricing-grid {
       grid-template-columns: 1fr;
       gap: 2rem;
+    }
+
+    .pg-pricing {
+      padding: 4rem 0;
+    }
+
+    .pg-pricing-copy h2 {
+      font-size: 2.1rem;
     }
 
     .pg-deep-section.is-reversed .pg-deep-copy,

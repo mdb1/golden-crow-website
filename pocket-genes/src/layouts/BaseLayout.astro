@@ -23,6 +23,12 @@ interface Props {
   socialImageType?: string;
   /** Ruta canónica si la página no es la suya propia (p. ej. un redirect). Default: la URL actual. */
   canonicalPath?: string;
+  /**
+   * Ruta SIN locale de la misma página en el otro idioma, cuando el slug no coincide
+   * (p. ej. `/gc-fitness/precios/` ⇄ `/gc-fitness/pricing/`; con barra final, como emite el build). Default: la misma ruta con o sin `/en`.
+   * Alimenta hreflang y el switcher ES|EN.
+   */
+  alternatePath?: string;
 }
 
 const {
@@ -44,6 +50,7 @@ const {
   socialImageHeight = 1200,
   socialImageType = 'image/png',
   canonicalPath,
+  alternatePath,
 } = Astro.props;
 const lang = (Astro.currentLocale || defaultLang) as Lang;
 const t = useTranslations(Astro.currentLocale);
@@ -59,15 +66,17 @@ const resolvedBrandHref = brandHref ? localPath(brandHref) : localPath('/');
 const currentPath = Astro.url.pathname;
 const pathWithoutLocale = currentPath.replace(/^\/en\//, '/').replace(/^\/en$/, '/');
 const alternateLang = lang === 'es' ? 'en' : 'es';
+const otherLocalePath = alternatePath ?? pathWithoutLocale;
 const switcherPath = alternateLang === 'en'
-  ? `/en${pathWithoutLocale === '/' ? '/' : pathWithoutLocale}`
-  : pathWithoutLocale;
+  ? `/en${otherLocalePath === '/' ? '/' : otherLocalePath}`
+  : otherLocalePath;
 const switcherLabel = alternateLang === 'en' ? 'EN' : 'ES';
 
 // hreflang URLs
 const siteBase = 'https://goldencrowvs.com';
-const esPath = pathWithoutLocale;
-const enPath = `/en${pathWithoutLocale === '/' ? '/' : pathWithoutLocale}`;
+const esPath = lang === 'es' ? pathWithoutLocale : otherLocalePath;
+const enPathWithoutLocale = lang === 'en' ? pathWithoutLocale : otherLocalePath;
+const enPath = `/en${enPathWithoutLocale === '/' ? '/' : enPathWithoutLocale}`;
 const absoluteAssetUrl = (assetPath: string) =>
   assetPath.startsWith('http://') || assetPath.startsWith('https://') ? assetPath : `${siteBase}${assetPath}`;
 // Canonical (Search Console: «Duplicate without user-selected canonical»). GitHub Pages sirve
