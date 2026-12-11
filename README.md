@@ -96,3 +96,44 @@ Set the environment variables listed above in each Vercel project's settings. Ma
 
 ### Firebase Setup
 Add `golden-crow-backoffice.vercel.app` and `golden-crow-sdk.vercel.app` to Firebase Console > Authentication > Settings > Authorized domains.
+
+## Blog de Corvo
+
+El blog público de Corvo (GC Fitness) vive en el sitio Astro `pocket-genes/` y se publica con él
+en GitHub Pages: `https://goldencrowvs.com/gc-fitness/blog/<slug>/` y, en inglés,
+`https://goldencrowvs.com/en/gc-fitness/blog/<slug>/` (épica #580; gemela en gc-fitness #1808).
+Es la **documentación viva y el material de venta para coaches**: una feature sin post es
+invisible.
+
+### La regla (MANDATORIO)
+
+**Todo PR que agrega o cambia algo visible para usuarios o coaches** — apps, reloj o portal de
+coaches (`backoffice/`, rutas `/gc-fitness/*`) — **agrega o actualiza el post** (es+en, con
+capturas reales de ese build) y, si la pantalla tiene post, el link hacia él: en el portal vía
+`lib/gc-fitness/blog-links.ts` (#587), en las apps vía el gemelo `BlogLink` (gc-fitness #1809), en
+las DOS plataformas. El post es un entregable del PR, listado en la plantilla
+(`.github/PULL_REQUEST_TEMPLATE.md`) como los tests: link al post o «no aplica porque…». Las notas
+de versión de las tiendas pueden linkear el post.
+
+### El contrato
+
+| Qué | Dónde |
+|-----|-------|
+| Post | `pocket-genes/src/content/blog/<slug>.es.md` + `<slug>.en.md` — los dos siempre, **mismo slug** |
+| Imágenes | `pocket-genes/public/gc-fitness/blog/<slug>/NN-<pantalla>-<ios\|android\|web\|watch>-<es\|en>.webp` |
+| Frontmatter | `title`, `description`, `audience` (`usuarios` \| `coaches` \| `guias`), `tags`, `publishedAt`, `updatedAt`, `faq[{q,a}]`, `related[]`, `appLinks[]`, `showsExerciseGifs`, `draft`, `heroImage` |
+| Validación | `npm run blog:check -- --strict` (cwd `pocket-genes/`): frontmatter, pares es/en e imágenes referidas existentes; corre en el build |
+
+**Slugs:** kebab-case en castellano, estables, iguales en los dos idiomas (el idioma va en la URL,
+no en el slug); los posts para coaches llevan prefijo `coaches-`. El slug es el ID que comparten
+el portal (`blog-links.ts`) y las apps (`BlogLink` + `twin-vectors/blog-links-vectors.json`,
+`scripts/check-blog-slugs.py --website <este checkout>` en gc-fitness): **renombrar un slug es
+tocar los tres lugares en la misma tanda**, nunca sólo el `.md`.
+
+**Capturas (#582):** se generan con el harness de gc-fitness, nunca a mano desde una cuenta real —
+`scripts/marketing-capture.sh` con `GC_MKT_LANG=es` y `=en` (ver `marketing/README.md` de ese
+repo) deja los PNG crudos; `node pocket-genes/scripts/blog-shots.mjs <slug> <dir-raw>` los recorta,
+convierte a webp y escribe las imágenes del frontmatter. Fixture de marketing (datos realistas, sin
+«Test»), hora 9:41, modo claro. Si el post muestra GIFs de ejercicios, `showsExerciseGifs: true`
+agrega el crédito wger CC-BY-SA. Una feature que cambió **actualiza** su post (`updatedAt`,
+capturas nuevas); no se duplica.
