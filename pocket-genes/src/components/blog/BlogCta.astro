@@ -1,0 +1,114 @@
+---
+// CTA final de un post: badges de las tiendas para usuarios y guías; «Hablemos» + precios
+// para coaches (`/gc-fitness/precios` lo construye #583 en paralelo, acá sólo se linkea).
+import { APP_STORE_URL, PLAY_STORE_URL } from '../../data/gcFitnessPublic';
+import { BLOG_COPY, COACH_CTA_LINKS } from '../../blog/copy';
+import type { BlogAudience, BlogLocale } from '../../blog/schema';
+
+interface Props {
+  lang: BlogLocale;
+  audience: BlogAudience;
+}
+
+const { lang, audience } = Astro.props;
+const copy = BLOG_COPY[lang].cta;
+const links = COACH_CTA_LINKS[lang];
+const forCoaches = audience === 'coaches';
+---
+
+<aside class:list={['blog-cta', { 'is-coaches': forCoaches }]} data-cta={forCoaches ? 'coaches' : 'apps'}>
+  <div class="blog-cta-copy">
+    <h2>{forCoaches ? copy.coachesTitle : copy.appsTitle}</h2>
+    <p>{forCoaches ? copy.coachesBody : copy.appsBody}</p>
+  </div>
+  {forCoaches ? (
+    <div class="blog-cta-actions">
+      <a class="blog-button blog-button-primary" href={links.talk}>{copy.talk}</a>
+      <a class="blog-button blog-button-secondary" href={links.pricing}>{copy.pricing}</a>
+    </div>
+  ) : (
+    <div class="blog-cta-stores">
+      <a href={APP_STORE_URL} data-store="ios">
+        <img src="/gc-fitness/app-store-badge.svg" alt={copy.appStoreAlt} width="180" height="60" loading="lazy" />
+      </a>
+      <a href={PLAY_STORE_URL} data-store="android">
+        <img src="/gc-fitness/google-play-badge.png" alt={copy.playStoreAlt} width="194" height="75" loading="lazy" />
+      </a>
+    </div>
+  )}
+</aside>
+
+<style>
+  .blog-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 1.5rem;
+    align-items: center;
+    margin: 3rem 0 0;
+    padding: 2rem;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #faf1dd 0%, #fff8ea 100%);
+    border: 1px solid var(--blog-border);
+  }
+
+  .blog-cta.is-coaches {
+    background: var(--blog-night);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  .blog-cta h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .blog-cta p {
+    margin: 0.6rem 0 0;
+    color: var(--blog-slate);
+    line-height: 1.6;
+  }
+
+  .blog-cta.is-coaches p {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .blog-cta-actions,
+  .blog-cta-stores {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .blog-cta.is-coaches .blog-button-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+  }
+
+  .blog-cta-stores img {
+    display: block;
+    height: 52px;
+    width: auto;
+    filter: drop-shadow(0 8px 16px rgba(51, 36, 8, 0.14));
+  }
+
+  .blog-cta-stores a[data-store='android'] img {
+    height: 66px;
+    margin: -7px 0;
+  }
+
+  @media (max-width: 700px) {
+    .blog-cta {
+      grid-template-columns: 1fr;
+      padding: 1.5rem;
+    }
+
+    .blog-cta-actions,
+    .blog-cta-stores {
+      justify-content: flex-start;
+    }
+  }
+</style>

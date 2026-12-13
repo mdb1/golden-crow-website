@@ -23,6 +23,8 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Pencil, Plus, Trash2, Users, Utensils } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -370,6 +372,8 @@ function EmptyState({ title, body }: { title: string; body: string }) {
       <CardContent className="flex flex-col gap-1 py-6">
         <p className="font-medium">{title}</p>
         <p className="text-sm text-muted-foreground">{body}</p>
+        {/* #587 — the nutrition guide, for a coach starting from zero. */}
+        <BlogLink slug="coaches-nutricion" label="howItWorks" className="mt-2 self-start" />
       </CardContent>
     </Card>
   );

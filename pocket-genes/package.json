@@ -10,13 +10,17 @@
     "test": "npm run test:unit && npm run test:dist",
     "test:unit": "node --import ./test/support/register-ts.mjs --test \"test/unit/*.test.ts\"",
     "test:dist": "node --test \"test/dist/*.test.mjs\"",
-    "build:site": "astro build"
+    "build:site": "astro build",
+    "blog:check": "node scripts/blog-check.mjs"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
     "@tsparticles/slim": "^4.4.0",
     "astro": "^7.4.7"
   },
   "devDependencies": {
-    "node-html-parser": "^9.0.4"
+    "node-html-parser": "^9.0.4",
+    "yaml": "^2.9.1"
   }
 }

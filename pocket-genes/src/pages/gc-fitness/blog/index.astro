@@ -1,0 +1,10 @@
+---
+// Índice del blog de Corvo (es) — golden-crow-website#581.
+import BlogIndexPage from '../../../components/blog/BlogIndexPage.astro';
+import { collectTags, getBlogPostsFor } from '../../../blog/posts';
+
+const lang = 'es' as const;
+const posts = await getBlogPostsFor(lang);
+---
+
+<BlogIndexPage lang={lang} posts={posts} tags={collectTags(posts)} />

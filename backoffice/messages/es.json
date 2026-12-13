@@ -61,6 +61,7 @@
     "chat": "Chat",
     "settings": "Configuración",
     "wiki": "Wiki",
+    "guides": "Guías para coaches",
     "clientsSection": "Clientes",
     "clientsSectionDescription": "Plantel y vista detallada por cliente.",
     "contentSection": "Contenido",
@@ -4876,5 +4877,11 @@
       "resultTitle": "Importación terminada",
       "resultSummary": "{created} creados · {updated} actualizados · {skipped} omitidos · {invalid} inválidos."
     }
+  },
+  "blog": {
+    "guide": "Guía",
+    "howItWorks": "¿Cómo funciona?",
+    "coachGuides": "Guías para coaches",
+    "opensBlog": "Abre el blog de Corvo en una pestaña nueva"
   }
 }

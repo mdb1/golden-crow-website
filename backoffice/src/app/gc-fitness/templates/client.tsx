@@ -77,6 +77,7 @@ import {
   filterFavoritesOnly,
   sortFavoritesFirst,
 } from "@/lib/gc-fitness/favorites";
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { FavoriteStarButton } from "@/components/gc-fitness/favorite-star-button";
 import { WorkoutKindBadge } from "@/components/gc-fitness/workout-kind-badge";
 import { parseWorkoutKind, type WorkoutKind } from "@/lib/gc-fitness/workout-kind";
@@ -814,6 +815,8 @@ export function TemplatesLibraryClient({
               <Plus className="h-4 w-4" />
               {t("newTemplateCta")}
             </Button>
+            {/* #587 — first routine? The guide explains how assigning works. */}
+            <BlogLink slug="coaches-asignar-rutinas" label="howItWorks" className="mt-1" />
           </CardContent>
         </Card>
       ) : isFilteredEmpty ? (

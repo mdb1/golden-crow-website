@@ -1,0 +1,157 @@
+---
+// Card de un post en el índice, en las páginas de tag, en «relacionados» y en el teaser de
+// las páginas de producto. Lleva data-attributes para el filtro por audiencia del índice.
+import { BLOG_COPY, formatBlogDate } from '../../blog/copy';
+import { tagSlug } from '../../blog/lib';
+import type { BlogPost } from '../../blog/posts';
+import type { BlogLocale } from '../../blog/schema';
+
+interface Props {
+  post: BlogPost;
+  lang: BlogLocale;
+  /** Nivel del título (h3 en listas dentro de una sección con h2). */
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { post, lang, headingLevel = 'h3' } = Astro.props;
+const copy = BLOG_COPY[lang];
+const Heading = headingLevel;
+const AUDIENCE_GLYPH: Record<string, string> = { usuarios: 'U', coaches: 'C', guias: 'G' };
+---
+
+<article
+  class="blog-card"
+  data-audience={post.data.audience}
+  data-tags={post.data.tags.map(tagSlug).join(' ')}
+>
+  <a class="blog-card-media" href={post.path} tabindex="-1" aria-hidden="true">
+    {post.cardImage ? (
+      <img src={post.cardImage.src} alt="" loading="lazy" decoding="async" />
+    ) : (
+      <span class="blog-card-media-fallback" data-audience={post.data.audience}>
+        <span>{AUDIENCE_GLYPH[post.data.audience]}</span>
+      </span>
+    )}
+  </a>
+  <div class="blog-card-body">
+    <div class="blog-card-meta">
+      <span class="blog-badge">{copy.audiences[post.data.audience]}</span>
+      {post.data.draft && <span class="blog-badge blog-badge-draft">{copy.draft}</span>}
+      <time datetime={post.data.publishedAt.toISOString().slice(0, 10)}>
+        {formatBlogDate(post.data.publishedAt, lang)}
+      </time>
+    </div>
+    <Heading class="blog-card-title">
+      <a href={post.path}>{post.data.title}</a>
+    </Heading>
+    <p class="blog-card-description">{post.data.description}</p>
+    <span class="blog-card-more" aria-hidden="true">{copy.readMore} →</span>
+  </div>
+</article>
+
+<style>
+  .blog-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--blog-border);
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 14px 36px rgba(20, 33, 61, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .blog-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 44px rgba(20, 33, 61, 0.1);
+  }
+
+  .blog-card-media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: var(--blog-soft);
+    overflow: hidden;
+  }
+
+  .blog-card-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .blog-card-media-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #faf1dd 0%, #f0c658 100%);
+    color: var(--blog-accent-deep);
+  }
+
+  .blog-card-media-fallback[data-audience='coaches'] {
+    background: linear-gradient(135deg, #1a1206 0%, #7a5413 100%);
+    color: #f0c658;
+  }
+
+  .blog-card-media-fallback[data-audience='guias'] {
+    background: linear-gradient(135deg, #e9f7f5 0%, #79e0d4 100%);
+    color: #0f6868;
+  }
+
+  .blog-card-media-fallback span {
+    font-size: 3rem;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    opacity: 0.85;
+  }
+
+  .blog-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.15rem 1.25rem 1.25rem;
+  }
+
+  .blog-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--blog-slate);
+    font-size: 0.85rem;
+  }
+
+  .blog-card-title {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+
+  .blog-card-title a {
+    color: var(--blog-ink);
+    text-decoration: none;
+  }
+
+  .blog-card-title a:hover {
+    color: var(--blog-accent-deep);
+  }
+
+  .blog-card-description {
+    margin: 0;
+    color: var(--blog-slate);
+    line-height: 1.6;
+  }
+
+  .blog-card-more {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    color: var(--blog-accent-deep);
+    font-size: 0.9rem;
+    font-weight: 750;
+  }
+</style>

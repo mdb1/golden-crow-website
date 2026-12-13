@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  BookOpen,
   Dumbbell,
   FileText,
   MessagesSquare,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { blogIndexUrl } from "@/lib/gc-fitness/blog-links";
 import { getCommandPaletteIndex } from "@/lib/gc-fitness/command-palette-actions";
 import {
   localizedPaletteName,
@@ -54,10 +56,19 @@ const PaletteContext = React.createContext<PaletteContextValue | null>(null);
 
 export const COMMAND_PALETTE_QUERY_KEY = ["gc-fitness", "command-palette-index"] as const;
 
-type Entry = { key: string; label: string; detail?: string; href: string; icon: LucideIcon };
+type Entry = {
+  key: string;
+  label: string;
+  detail?: string;
+  href: string;
+  icon: LucideIcon;
+  /** An absolute URL outside the portal — opened in a new tab, not pushed. */
+  external?: boolean;
+};
 
 function usePageEntries(isAdmin: boolean): Entry[] {
   const tNav = useTranslations("nav");
+  const locale = useLocale();
   return React.useMemo(() => {
     // Literal keys on purpose: the i18n test checks them (a `tNav(key)` loop
     // would be "dynamic" and unchecked).
@@ -81,8 +92,23 @@ function usePageEntries(isAdmin: boolean): Entry[] {
       // golden-crow-website#584 — el CRM de coaches, directo desde la paleta.
       pages.push(["/gc-fitness/admin/crm", tNav("crmAdmin")]);
     }
-    return pages.map(([href, label]) => ({ key: `page:${href}`, label, href, icon: FileText }));
-  }, [tNav, isAdmin]);
+    const entries: Entry[] = pages.map(([href, label]) => ({
+      key: `page:${href}`,
+      label,
+      href,
+      icon: FileText,
+    }));
+    // #587 — «Guías para coaches»: the public blog, coaches audience, in the coach's
+    // language. Last on purpose: it leaves the portal.
+    entries.push({
+      key: "page:blog-coaches",
+      label: tNav("guides"),
+      href: blogIndexUrl(locale, "coaches"),
+      icon: BookOpen,
+      external: true,
+    });
+    return entries;
+  }, [tNav, isAdmin, locale]);
 }
 
 export function CommandPaletteProvider({
@@ -191,16 +217,20 @@ function CommandPaletteDialog({
     };
   }, [indexQuery.data, pages, search, locale, t]);
 
-  function go(href: string) {
+  function go(entry: Pick<Entry, "href" | "external">) {
     onOpenChange(false);
-    router.push(href);
+    if (entry.external) {
+      window.open(entry.href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    router.push(entry.href);
   }
 
   const renderGroup = (heading: string, entries: Entry[]) =>
     entries.length === 0 ? null : (
       <CommandGroup heading={heading}>
         {entries.map((entry) => (
-          <CommandItem key={entry.key} value={entry.key} onSelect={() => go(entry.href)}>
+          <CommandItem key={entry.key} value={entry.key} onSelect={() => go(entry)}>
             <entry.icon className="size-4" aria-hidden />
             <span className="truncate">{entry.label}</span>
             {entry.detail ? (

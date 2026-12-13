@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { PageHeader } from "@/components/gc-fitness/page-header";
 import { getCurrentTrainer } from "@/lib/gc-fitness/auth-helpers";
 import { civilDateToday } from "@/lib/gc-fitness/civil-date";
@@ -44,7 +45,12 @@ export default async function CoachChallengesPage() {
 
   return (
     <div className="gc-page flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("headerSubtitle")} />
+      {/* #587 — the challenges guide («Guía»). */}
+      <PageHeader
+        title={t("title")}
+        subtitle={t("headerSubtitle")}
+        actions={<BlogLink slug="coaches-desafios" />}
+      />
       <CoachChallengesClient
         challenges={challenges}
         inviteeCount={inviteeCount}

@@ -1,0 +1,22 @@
+{
+  "$comment": "golden-crow-website#587 — slugs de blog-links.ts a los que se les PERMITE faltar en pocket-genes/src/content/blog/ (posts todavía no mergeados, #589–#637). Cuando el post entra al repo, sacá su slug de acá en el mismo PR; el test __tests__/blog-links.test.ts queda estricto solo. Dejá el archivo aunque la lista quede vacía.",
+  "pending": [
+    "coaches-empezar",
+    "coaches-invitar-clientes",
+    "coaches-asignar-rutinas",
+    "coaches-biblioteca-y-generador",
+    "coaches-habitos",
+    "coaches-nutricion",
+    "coaches-seguimiento",
+    "coaches-chat",
+    "coaches-cobros",
+    "coaches-sesion-en-vivo",
+    "coaches-desafios",
+    "coaches-corvo-ia",
+    "coaches-app-movil",
+    "coaches-hoy-y-atencion",
+    "coaches-precios",
+    "entrenar-con-tu-coach",
+    "plan-gratis-y-premium"
+  ]
+}

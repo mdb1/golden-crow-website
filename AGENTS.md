@@ -207,3 +207,27 @@
   the Firestore-rules emulator suite). If in doubt, run all four suites.
 - A pre-existing red suite must be called out explicitly and must not mask a
   regression your change introduced.
+
+## Blog de Corvo — cada feature lleva su post (MANDATORY)
+
+- The Corvo blog is the living documentation and the sales material for coaches. It lives
+  in `pocket-genes/src/content/blog/<slug>.es.md` + `<slug>.en.md` and is served at
+  `https://goldencrowvs.com/gc-fitness/blog/<slug>/` (`/en/gc-fitness/blog/<slug>/`).
+  Contract, slug convention and capture pipeline: root `README.md` → "Blog de Corvo".
+- **Every PR that adds or changes something visible to users or coaches** (coach portal
+  `/gc-fitness/*`, or the apps in `../gc-fitness`) **adds or updates the post** — both
+  languages, real screenshots from `blog-shots.mjs` (#582), never hand-taken from a real
+  account. A changed feature updates its post (`updatedAt`, new shots); it does not get a
+  second one.
+- **If the screen has a post, link it.** Portal screens link through
+  `lib/gc-fitness/blog-links.ts` (#587) — the slug list there is the twin of the apps'
+  `BlogLink` enum (gc-fitness #1809); never a literal URL. The apps' «Más información» row
+  belongs on BOTH platforms — if your change needs it, open or reference the gc-fitness
+  issue in the PR.
+- Slugs are stable IDs shared by the portal and both apps: renaming one means touching
+  `blog-links.ts`, both `.md` files and the apps' twin in the same change.
+- `npm run blog:check -- --strict` (cwd `pocket-genes/`) must be green before pushing a
+  post; it runs in the site build and rejects missing images, orphan languages and bad
+  frontmatter.
+- **The post is a PR deliverable.** The PR template has the checkbox: link the post or
+  write «no aplica porque…» — an empty line is not an answer.
