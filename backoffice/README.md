@@ -80,7 +80,8 @@ merging, or the red shows up as a failed production deploy instead. The build is
    Genes `/login`, `/api/auth/*` (session `{}`, login 400/403, old-tab csrf),
    dashboard/portal redirects incl. a forged cookie; Corvo `/gc-fitness/login`,
    `/api/gc-fitness/login` with a bad token → 403 (firebase-admin loaded),
-   dashboard redirect; the Open API upload without a token → 401; and no
+   dashboard redirect; the public coach-lead form (empty body → 400, not 307;
+   preflight → 204, #585); the Open API upload without a token → 401; and no
    `ERR_REQUIRE_ESM` in the log. Proven against the 2026-10-15 outage: with
    firebase-admin 14 installed it fails 3 checks. ~1 s, needs `.env.local`.
 4. `scripts/test-gate.mjs` — Jest, **sized to the change** (#451). The full
@@ -943,6 +944,65 @@ Admin SDK, same pattern as the rest of the console (server actions +
 - Tests: `src/lib/gc-fitness/__tests__/coach-crm-*.test.ts`,
   `src/app/gc-fitness/admin/__tests__/crm-form-actions.test.ts`.
 
+#### Public lead form (`POST /api/gc-fitness/public/coach-lead`, #585)
+
+The «Quiero Corvo para mis clientes» form of the Astro site (`CoachLeadForm.astro`
+on `/gc-fitness/precios/`, `/gc-fitness/coaches/` and their `/en/` twins) posts
+here with `fetch`, cross-origin, without a session. A **route handler**, not a
+Server Action: an action can only be invoked by a page of this same deploy and
+its ID rotates with builds (#382). It is outside `proxy.ts` (the matcher only
+re-adds `/api/gc-fitness/{login,logout}`), so it guards itself, in this order:
+
+1. `Origin` must be in `COACH_LEAD_ALLOWED_ORIGINS` (`https://goldencrowvs.com`,
+   `https://www.goldencrowvs.com`, `http://localhost:4321`) → else 403. `OPTIONS`
+   answers the CORS preflight (204).
+2. Rate limit per IP (`x-real-ip`, then the first `x-forwarded-for` hop): **5 per
+   10 min, sliding window kept in memory** → 429. Limitation: the map lives in ONE
+   function instance and is lost on cold start, so on Vercel the real cap is "5 per
+   IP per warm instance". It stops someone hammering submit or a naive script, not a
+   distributed attack — the next step would be Vercel Firewall / KV, not this map.
+3. JSON body ≤ 16 KB; zod `{ name, instagram?, whatsapp?, email?, clientsEstimate?,
+   city?, message?, locale: "es"|"en", website }` mapped through the CRM's own
+   `coachCrmLeadInputSchema` (same normalizers/dedupe keys as the admin), and at
+   least one of Instagram / WhatsApp / email → else 400 `{ error }`.
+4. Honeypot `website` (a hidden field people never fill): filled → `200 { ok: true }`
+   with NOTHING written or sent (the bot is not told).
+
+Then `intakeCoachLead` (`coach-lead-intake.ts`, through the same
+`coach-crm-writer.ts` as «Nuevo lead» in the admin) creates the lead with `source:
+formulario`, `status: nuevo`, `owner` = first inbox address, `nextFollowUpAt` =
+tomorrow (Buenos Aires civil day, stored at UTC noon like every follow-up) and an
+activity «Llegó por el formulario del sitio» carrying the message, author
+`createdBy: "public-form"`. A coach already in the CRM (same Instagram / email /
+WhatsApp) is **not duplicated nor overwritten**: it gets a `note` activity
+«Volvió a escribir por el formulario del sitio» and bumps `updatedAt`. Finally it
+mails every address in `GC_FITNESS_CRM_INBOX_TO` (fallback
+`GC_FITNESS_HEALTH_DIGEST_TO`; SMTP `GC_FITNESS_SMTP_*`), `Reply-To` = the lead's
+email, with a link to `/gc-fitness/admin/crm/{id}`. A failed mail is logged and
+does not fail the submission. Responses: `{ ok: true }` · 400/403/413/429 `{ error }`
+· 500 `{ error }` when the write fails.
+
+| Var | What |
+|---|---|
+| `GC_FITNESS_CRM_INBOX_TO` | Comma-separated recipients of the new-lead mail; the first one is the lead's `owner`. Optional: empty → `GC_FITNESS_HEALTH_DIGEST_TO`; both empty → the lead is saved, no mail. |
+
+Smoke (`npm run build` → `smoke-start.mjs`, and `check:deploy-skew`): an empty
+body answers **400, not 307** (proves it is public and loads) and the preflight
+answers 204. Manual test against production (creates a real lead — delete it from
+the CRM afterwards):
+
+```bash
+curl -i -X POST https://fit.goldencrowvs.com/api/gc-fitness/public/coach-lead \
+  -H "Origin: https://goldencrowvs.com" -H "Content-Type: application/json" \
+  --data '{"name":"Prueba formulario","instagram":"prueba.corvo","clientsEstimate":3,"city":"Buenos Aires","message":"test #585","locale":"es","website":""}'
+```
+
+Tests: `src/app/api/gc-fitness/__tests__/coach-lead.route.test.ts` (origin, CORS,
+validation, honeypot, rate limit, happy path with mocked writer/mailer),
+`src/lib/gc-fitness/__tests__/coach-lead-form.test.ts` (pure pieces),
+`src/lib/gc-fitness/__tests__/coach-lead-intake.test.ts` (real writer on the fake
+Firestore).
+
 ### Platform health dashboard (`/gc-fitness/admin/health`, #566)
 
 A homemade Datadog: one traffic-light tile per endpoint and per **flow**, over
@@ -1046,7 +1106,7 @@ Env (production, **a human step in Vercel**; without them the route answers 503
 | Var | What |
 |---|---|
 | `CRON_SECRET` | Vercel sends `Authorization: Bearer $CRON_SECRET` with every cron call once it exists; the route accepts nothing else. Any long random string. |
-| `GC_FITNESS_HEALTH_DIGEST_TO` | Comma-separated recipients. |
+| `GC_FITNESS_HEALTH_DIGEST_TO` | Comma-separated recipients. Also the fallback inbox of the public coach lead form when `GC_FITNESS_CRM_INBOX_TO` is unset (see "Public lead form"). |
 
 The route is not behind the trainer-session middleware (`src/proxy.ts` only
 matches `/api/gc-fitness/{login,logout}` under `/api/gc-fitness/*`), so the cron
