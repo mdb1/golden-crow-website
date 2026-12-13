@@ -91,6 +91,8 @@ function usePageEntries(isAdmin: boolean): Entry[] {
       pages.push(["/gc-fitness/admin", tNav("adminPanel")]);
       // golden-crow-website#584 — el CRM de coaches, directo desde la paleta.
       pages.push(["/gc-fitness/admin/crm", tNav("crmAdmin")]);
+      // golden-crow-website#586 — facturación mensual de coaches.
+      pages.push(["/gc-fitness/admin/billing", tNav("billingAdmin")]);
     }
     const entries: Entry[] = pages.map(([href, label]) => ({
       key: `page:${href}`,

@@ -30,6 +30,7 @@ import {
 } from "@/lib/gc-fitness/coach-crm-model";
 import { emailTemplate, mailtoUrl, whatsappTemplate, whatsappUrl, type CoachCrmLocale } from "@/lib/gc-fitness/coach-crm-templates";
 import { civilDateToday } from "@/lib/gc-fitness/civil-date";
+import { previousMonth } from "@/lib/gc-fitness/coach-billing-model";
 import { sectionMetadata } from "@/lib/gc-fitness/page-metadata";
 import { getTrainerTimezone } from "@/lib/gc-fitness/trainer-timezone";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ export default async function CoachCrmLeadPage({
   const timeZone = await getTrainerTimezone();
   const locale = (await getLocale()) === "es" ? "es" : ("en" as CoachCrmLocale);
   const t = await getTranslations("crmAdmin");
+  const tb = await getTranslations("billingAdmin");
   const tc = await getTranslations("admin.common");
   const owners = await listCoachCrmLeads(EMPTY_COACH_CRM_FILTERS, timeZone)
     .then((r) => r.owners)
@@ -320,9 +322,19 @@ export default async function CoachCrmLeadPage({
               {lead.status === "activo" ? (
                 <p className="text-sm">
                   {lead.coachUid ? (
-                    <Link href={`/gc-fitness/admin/coaches/${lead.coachUid}`} className="underline underline-offset-2">
-                      {t("convert.openCoach")}
-                    </Link>
+                    <span className="flex flex-wrap gap-x-4 gap-y-1">
+                      <Link href={`/gc-fitness/admin/coaches/${lead.coachUid}`} className="underline underline-offset-2">
+                        {t("convert.openCoach")}
+                      </Link>
+                      {/* #586 — su fila de facturación en el último mes cerrado. */}
+                      <Link
+                        href={`/gc-fitness/admin/billing?month=${previousMonth()}&coach=${encodeURIComponent(lead.coachUid)}#coach-${encodeURIComponent(lead.coachUid)}`}
+                        className="underline underline-offset-2"
+                        data-testid="crm-billing-link"
+                      >
+                        {tb("crmLink")}
+                      </Link>
+                    </span>
                   ) : (
                     t("convert.waitingLogin")
                   )}
