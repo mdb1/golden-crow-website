@@ -433,6 +433,60 @@ roughly what the mobile UI-test harness (#609) cost. Worth doing eventually; not
 worth blocking regression coverage on, since these tests run in the gate that
 already protects production.
 
+The one exception is the blog screenshot harness below: it does run a real
+browser against `next dev` + emulators, but it captures images, it asserts
+nothing, and it is not part of any gate.
+
+### Capturas del blog (#582) — `scripts/blog-shots/`
+
+Las 50 imágenes `-web-` de los posts del blog de Corvo (`pocket-genes/src/content/blog/`) salen de
+acá, en es y en, a 1440×900 en tema claro:
+
+```bash
+cd scripts/blog-shots && npm install          # una vez: playwright-core, paquete APARTE
+cd ../.. && scripts/blog-shots/run.sh <dir-raw>            # es + en
+scripts/blog-shots/run.sh <dir-raw> es --only coaches-cobros   # un post / una captura, un idioma
+cd ../pocket-genes && node scripts/blog-shots.mjs --raw <dir-raw>   # PNG → webp en public/
+```
+
+Qué hace `run.sh`:
+
+1. **Emuladores propios** (Auth 19099, Firestore 18080, Storage 19199, hub 14400): no pisa a
+   `scripts/ui-tests.sh` ni `marketing-capture.sh` de gc-fitness, que usan 8080/9099/9199. Si un
+   puerto está ocupado, sale; no mata nada. `BLOG_SHOTS_*_PORT` para moverlos. Corre con un
+   `TMPDIR` propio: el emulador de Storage guarda los blobs ahí y otro emulador que se apaga los
+   borra (`ENOENT … storage/blobs` y se cae).
+2. **Fixture**: por idioma, vacía los emuladores y corre `seed-marketing.mjs` de gc-fitness
+   (`GC_MKT_COACH=1 GC_MKT_LANG=<idioma>`; el checkout hermano, o `GC_FITNESS_REPO=<ruta>`) y
+   encima `seed-blog.mjs`, con lo que sólo el panel necesita: 12 clientes, planes y 12 meses de
+   cobros, dos desafíos, el resumen IA de la semana de Martina, respuestas rápidas, etiquetas,
+   una rutina con superserie, opciones en las comidas y una fase de nutrición anterior. También
+   pasa los 12 ejercicios del fixture a `source: "wger"`: el catálogo compartido del panel
+   (`listExercisesForViewer`) sólo lee `wger` / `free-exercise-db`, y con `marketing-seed` el
+   editor de rutinas muestra todos los ejercicios vacíos.
+3. **`next dev` contra los emuladores** (:3417), con una cuenta de servicio DESCARTABLE generada
+   en el momento: si algún camino esquivara el emulador, falla contra Google en vez de tocar
+   producción. Firebase Admin y `next-firebase-auth-edge` respetan `FIRESTORE_EMULATOR_HOST` /
+   `FIREBASE_AUTH_EMULATOR_HOST` solos; el portal no usa Firestore del lado del cliente. Borra
+   `.next/cache` y `.next/dev/cache` antes: el catálogo de ejercicios va por `unstable_cache`, que
+   `next dev` persiste en disco, y una corrida vieja deja el editor de rutinas sin ejercicios.
+4. **Sesión**: `lib.mjs` le pone una contraseña de fixture al coach en el emulador de Auth, pide
+   un ID token y hace `POST /api/gc-fitness/login` con `Authorization: Bearer` — el mismo camino
+   que el botón de Google. El idioma va por la cookie `NEXT_LOCALE`.
+5. **`capture.mjs`**: una entrada por imagen, que sabe a qué pantalla ir y qué estado armar
+   (abrir «Agregar cliente», elegir Semanal recurrente con Lun/Mié/Vie, abrir «Editar
+   recurrencia» de la serie recién creada, filtrar Actividad reciente por entrenamientos…). Los
+   textos de los botones salen de `messages/<idioma>.json`, así que un cambio de copy no rompe la
+   captura. La calculadora de precios es del sitio público: `run.sh` levanta `astro dev` de
+   `pocket-genes/` (:4417).
+
+Lo que la captura muestra está en el fixture, no se inventa en el navegador. Hoy queda afuera
+`conectar-tu-ia-mcp/04-claude-code-ejemplo-web-*` (Claude Code leyendo Corvo por MCP): no es una
+pantalla del portal y necesita una conexión MCP real. Dos cosas que las capturas muestran tal
+cual son del producto, no del harness: el diálogo «Editar recurrencia» y el menú del día de la
+Agenda tienen textos en castellano fijos (también en `en`), y la Agenda / mini calendario de la
+ficha muestran el nombre en inglés de hábitos y rutinas también en `es` (`name.en ?? name.es`).
+
 ### Twin vectors (gc-fitness #1644)
 
 The case tables shared with the apps and the Cloud Functions (billing, civil-date,

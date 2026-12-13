@@ -132,10 +132,14 @@ el portal (`blog-links.ts`) y las apps (`BlogLink` + `twin-vectors/blog-links-ve
 `scripts/check-blog-slugs.py --website <este checkout>` en gc-fitness): **renombrar un slug es
 tocar los tres lugares en la misma tanda**, nunca sólo el `.md`.
 
-**Capturas (#582):** se generan con el harness de gc-fitness, nunca a mano desde una cuenta real —
-`scripts/marketing-capture.sh` con `GC_MKT_LANG=es` y `=en` (ver `marketing/README.md` de ese
-repo) deja los PNG crudos; `node pocket-genes/scripts/blog-shots.mjs <slug> <dir-raw>` los recorta,
-convierte a webp y escribe las imágenes del frontmatter. Fixture de marketing (datos realistas, sin
-«Test»), hora 9:41, modo claro. Si el post muestra GIFs de ejercicios, `showsExerciseGifs: true`
+**Capturas (#582):** se generan con harnesses sobre el fixture de marketing, nunca a mano desde
+una cuenta real. Las de teléfono y reloj, con `scripts/marketing-capture.sh` de gc-fitness
+(`GC_MKT_LANG=es` y `=en`, ver `marketing/README.md` de ese repo); las del panel web (`-web-`), con
+`backoffice/scripts/blog-shots/run.sh <dir-raw>` de este repo (portal en `next dev` contra
+emuladores, es+en, 1440×900; receta en `backoffice/README.md` → «Capturas del blog»). Después
+`node pocket-genes/scripts/blog-shots.mjs --raw <dir-raw>` (cwd `pocket-genes/`: `node
+scripts/blog-shots.mjs …`) convierte cada PNG `<dir-raw>/<slug>/<nombre>.png` en el webp que el
+post referencia (ver `pocket-genes/README.md` → «Del PNG crudo al webp»). Fixture de marketing
+(datos realistas, sin «Test»), hora 9:41, modo claro. Si el post muestra GIFs de ejercicios, `showsExerciseGifs: true`
 agrega el crédito wger CC-BY-SA. Una feature que cambió **actualiza** su post (`updatedAt`,
 capturas nuevas); no se duplica.
