@@ -27,7 +27,7 @@ describe("whatsappTemplate", () => {
     expect(text).toContain("Studio AP");
     expect(text).toContain("Soy Manu de Corvo");
     expect(text).toContain("USD 2 por cliente hasta 10, USD 1 desde el 11");
-    expect(text).toContain("Con 12 alumnos te saldría USD 22 al mes.");
+    expect(text).toContain("Con 12 clientes te saldría USD 22 al mes.");
   });
 
   it("degrades without name / brand / estimate / sender", () => {
@@ -42,9 +42,9 @@ describe("whatsappTemplate", () => {
 describe("emailTemplate", () => {
   it("builds subject + body in es", () => {
     const mail = emailTemplate("es", { name: "Ana Pérez", brand: "Studio AP", clientsEstimate: 25, sender: "Manu" });
-    expect(mail.subject).toBe("Corvo para los alumnos de Studio AP");
+    expect(mail.subject).toBe("Corvo para los clientes de Studio AP");
     expect(mail.body).toContain("Hola Ana,");
-    expect(mail.body).toContain("Con 25 alumnos te saldría USD 35 al mes.");
+    expect(mail.body).toContain("Con 25 clientes te saldría USD 35 al mes.");
     expect(mail.body.endsWith("Saludos,\nManu")).toBe(true);
   });
 

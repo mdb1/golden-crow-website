@@ -4,7 +4,7 @@
 // Puro y SIN next-intl a propósito: la plantilla es un dato (se copia, se pega, se
 // manda), no un rótulo de pantalla, y así se prueba sin catálogo. Viven acá las
 // dos lenguas; la regla de precios se interpola desde `coach-pricing.ts` para que
-// un cambio de tarifa no deje un texto viejo en el mensaje.
+// un cambio de tarifa no deje un texto viejo en el mensaje. Glosario (#1604): «cliente», no «alumno».
 
 import { coachMonthlyPriceUsd } from "./coach-pricing";
 
@@ -38,7 +38,7 @@ function estimateLine(locale: CoachCrmLocale, clientsEstimate: number | null | u
   if (clientsEstimate === null || clientsEstimate === undefined || clientsEstimate <= 0) return "";
   const usd = coachMonthlyPriceUsd(clientsEstimate);
   return locale === "es"
-    ? ` Con ${clientsEstimate} alumnos te saldría USD ${usd} al mes.`
+    ? ` Con ${clientsEstimate} clientes te saldría USD ${usd} al mes.`
     : ` With ${clientsEstimate} clients that comes to USD ${usd} a month.`;
 }
 
@@ -52,7 +52,7 @@ export function whatsappTemplate(locale: CoachCrmLocale, vars: CoachCrmTemplateV
     const about = brand ? ` Vi lo que hacés con ${brand} y me pareció muy bueno.` : "";
     return (
       `${hello}${about} Soy ${sender || "del equipo"} de Corvo, una app para coaches: ` +
-      `armás rutinas, hábitos y nutrición para cada alumno desde la compu, y ellos entrenan y registran todo desde el celular o el reloj. ` +
+      `armás rutinas, hábitos y nutrición para cada cliente desde la compu, y ellos entrenan y registran todo desde el celular o el reloj. ` +
       `Vos ves el progreso en tiempo real y hablás con cada uno por chat.\n\n` +
       `Precio: ${pricingRuleSentence("es")}, sin cargo fijo.${estimateLine("es", vars.clientsEstimate)}\n\n` +
       `¿Te muestro cómo funciona en 15 minutos?`
@@ -81,13 +81,13 @@ export function emailTemplate(locale: CoachCrmLocale, vars: CoachCrmTemplateVars
   const sender = vars.sender?.trim();
   if (locale === "es") {
     return {
-      subject: brand ? `Corvo para los alumnos de ${brand}` : "Corvo para tus alumnos",
+      subject: brand ? `Corvo para los clientes de ${brand}` : "Corvo para tus clientes",
       body:
         `${name ? `Hola ${name},` : "Hola,"}\n\n` +
         `${brand ? `Vi lo que hacés con ${brand} y te escribo porque creo que te puede servir. ` : ""}` +
-        `Soy ${sender || "del equipo"} de Corvo, una app para coaches y sus alumnos.\n\n` +
+        `Soy ${sender || "del equipo"} de Corvo, una app para coaches y sus clientes.\n\n` +
         `Qué hace:\n` +
-        `• Armás rutinas, hábitos y planes de nutrición para cada alumno desde la compu.\n` +
+        `• Armás rutinas, hábitos y planes de nutrición para cada cliente desde la compu.\n` +
         `• Ellos entrenan y registran series, pesos y hábitos desde el celular o el reloj (Apple Watch y Wear OS).\n` +
         `• Vos ves el progreso en tiempo real, con gráficos y récords, y hablás con cada uno por chat.\n` +
         `• Corvo también les responde dudas con IA, con tus rutinas como contexto.\n\n` +
