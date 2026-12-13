@@ -22,6 +22,11 @@
       "params": "arg"
     },
     {
+      "file": "src/app/gc-fitness/admin/billing/actions.ts",
+      "export": "setBillingStatusAction",
+      "params": "arg"
+    },
+    {
       "file": "src/app/gc-fitness/admin/coach-less-users/[uid]/actions.ts",
       "export": "assignCoachAction",
       "params": "arg"
@@ -450,6 +455,31 @@
       "file": "src/lib/gc-fitness/coach-ai-summary-actions.ts",
       "export": "loadCoachWeeklySummary",
       "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-billing-actions.ts",
+      "export": "exportBillingCsv",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-billing-actions.ts",
+      "export": "listBillingMonth",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-billing-actions.ts",
+      "export": "loadBillingHomeSummary",
+      "params": ""
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-billing-actions.ts",
+      "export": "recomputeBillingMonth",
+      "params": "arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-billing-actions.ts",
+      "export": "setBillingStatus",
+      "params": "arg, arg, optional"
     },
     {
       "file": "src/lib/gc-fitness/coach-broadcast-actions.ts",
