@@ -22,6 +22,9 @@
 // DEVUELVEN `ActionResult`, porque un throw llega al browser como «Minified React
 // error #441» (#1104).
 //
+// La forma del doc, el dedupe y el alta viven en `coach-crm-writer.ts`: los comparte
+// la ruta pública del formulario del sitio (#585).
+//
 // ## Rastro
 //
 // Cada mutación deja (a) una `activities/{id}` en el lead — la línea de tiempo que
@@ -55,14 +58,20 @@ import {
   estimatedMonthlyUsd,
   selectCoachCrmLeads,
   type CoachCrmActivity,
-  type CoachCrmActivityType,
-  type CoachCrmChannel,
   type CoachCrmLead,
   type CoachCrmLeadInput,
   type CoachCrmListFilters,
   type CoachCrmStatus,
   type CoachCrmStatusCounts,
 } from "./coach-crm-model";
+import {
+  addCoachCrmActivity,
+  coachCrmActivityDoc,
+  coachCrmLeadFields,
+  coachCrmLeadRef,
+  createCoachLead,
+  findCoachCrmDuplicate,
+} from "./coach-crm-writer";
 import { FirestoreCollections } from "./collections";
 import { civilDateToday } from "./civil-date";
 
@@ -75,12 +84,8 @@ const BATCH_MAX_OPS = 400;
 // Helpers (no exportados: un "use server" sólo exporta async)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function leadRef(db: FirebaseFirestore.Firestore, id: string) {
-  return db.collection(LEADS).doc(id);
-}
-
 async function loadLeadOrThrow(db: FirebaseFirestore.Firestore, id: string): Promise<CoachCrmLead> {
-  const snap = await leadRef(db, id).get();
+  const snap = await coachCrmLeadRef(db, id).get();
   const data = snap.data();
   if (!snap.exists || !data) throw new Error("Lead not found.");
   return decodeCoachCrmLead(snap.id, data as Record<string, unknown>);
@@ -89,31 +94,6 @@ async function loadLeadOrThrow(db: FirebaseFirestore.Firestore, id: string): Pro
 async function loadWindow(db: FirebaseFirestore.Firestore): Promise<CoachCrmLead[]> {
   const snap = await db.collection(LEADS).orderBy("updatedAt", "desc").limit(COACH_CRM_LIST_WINDOW).get();
   return snap.docs.map((d) => decodeCoachCrmLead(d.id, (d.data() ?? {}) as Record<string, unknown>));
-}
-
-interface ActivityInput {
-  type: CoachCrmActivityType;
-  channel?: CoachCrmChannel | null;
-  fromStatus?: CoachCrmStatus | null;
-  toStatus?: CoachCrmStatus | null;
-  note?: string | null;
-}
-
-function activityDoc(admin: CurrentAdmin, input: ActivityInput): Record<string, unknown> {
-  return {
-    type: input.type,
-    channel: input.channel ?? null,
-    fromStatus: input.fromStatus ?? null,
-    toStatus: input.toStatus ?? null,
-    note: input.note && input.note.trim().length > 0 ? input.note.trim() : null,
-    createdAt: FieldValue.serverTimestamp(),
-    createdBy: admin.uid,
-    createdByEmail: admin.email,
-  };
-}
-
-async function addActivity(db: FirebaseFirestore.Firestore, admin: CurrentAdmin, leadId: string, input: ActivityInput) {
-  await leadRef(db, leadId).collection(ACTIVITIES).doc(randomUUID()).set(activityDoc(admin, input));
 }
 
 async function writeCrmOperation(
@@ -133,46 +113,6 @@ async function writeCrmOperation(
     errorMessage: null,
     createdAt: FieldValue.serverTimestamp(),
   });
-}
-
-/** Los campos editables → doc (sin los sellos). `estimatedMonthlyUsd` se deriva acá, siempre. */
-function leadFields(input: CoachCrmLeadInput, fallbackOwner: string): Record<string, unknown> {
-  return {
-    name: input.name,
-    brand: input.brand,
-    city: input.city,
-    country: input.country,
-    instagram: input.instagram,
-    whatsapp: input.whatsapp,
-    email: input.email,
-    website: input.website,
-    clientsEstimate: input.clientsEstimate,
-    estimatedMonthlyUsd: estimatedMonthlyUsd(input.clientsEstimate),
-    source: input.source,
-    owner: input.owner ?? fallbackOwner,
-    notes: input.notes,
-    nextFollowUpAt: input.nextFollowUpOn ? civilDateToFollowUpInstant(input.nextFollowUpOn) : null,
-  };
-}
-
-/** Un lead existente que comparta instagram / email / whatsapp con `keys` (distinto de `excludeId`). */
-async function findDuplicate(
-  db: FirebaseFirestore.Firestore,
-  keys: { instagram: string | null; email: string | null; whatsapp: string | null },
-  excludeId: string | null,
-): Promise<{ id: string; field: "instagram" | "email" | "whatsapp" } | null> {
-  const checks: Array<["instagram" | "email" | "whatsapp", string | null]> = [
-    ["instagram", keys.instagram],
-    ["email", keys.email],
-    ["whatsapp", keys.whatsapp],
-  ];
-  for (const [field, value] of checks) {
-    if (!value) continue;
-    const snap = await db.collection(LEADS).where(field, "==", value).limit(2).get();
-    const hit = snap.docs.find((d) => d.id !== excludeId);
-    if (hit) return { id: hit.id, field };
-  }
-  return null;
 }
 
 function duplicateMessage(dup: { field: string }): string {
@@ -240,10 +180,10 @@ export interface CoachCrmLeadDetail {
 export async function getCoachCrmLead(id: string): Promise<CoachCrmLeadDetail | null> {
   await getCurrentAdmin();
   const db = gcFitnessFirestore();
-  const snap = await leadRef(db, id).get();
+  const snap = await coachCrmLeadRef(db, id).get();
   const data = snap.data();
   if (!snap.exists || !data) return null;
-  const actsSnap = await leadRef(db, id).collection(ACTIVITIES).orderBy("createdAt", "desc").limit(200).get();
+  const actsSnap = await coachCrmLeadRef(db, id).collection(ACTIVITIES).orderBy("createdAt", "desc").limit(200).get();
   return {
     lead: decodeCoachCrmLead(snap.id, data as Record<string, unknown>),
     activities: actsSnap.docs.map((d) => decodeCoachCrmActivity(d.id, (d.data() ?? {}) as Record<string, unknown>)),
@@ -258,20 +198,9 @@ export async function createCoachCrmLead(input: unknown): Promise<{ ok: true; id
   const admin = await getCurrentAdmin();
   const parsed = coachCrmLeadInputSchema.parse(input);
   const db = gcFitnessFirestore();
-  const dup = await findDuplicate(db, parsed, null);
-  if (dup) throw new Error(duplicateMessage(dup));
-  const id = randomUUID();
-  await leadRef(db, id).set({
-    ...leadFields(parsed, admin.email),
-    status: "nuevo",
-    lastContactAt: null,
-    coachUid: null,
-    createdAt: FieldValue.serverTimestamp(),
-    createdBy: admin.uid,
-    updatedAt: FieldValue.serverTimestamp(),
-    updatedBy: admin.uid,
-  });
-  await addActivity(db, admin, id, { type: "created", toStatus: "nuevo" });
+  const result = await createCoachLead(db, { input: parsed, actor: admin, fallbackOwner: admin.email });
+  if (!result.created) throw new Error(duplicateMessage(result.duplicate));
+  const { id } = result;
   await writeCrmOperation(db, admin, "crm_lead_create", id, { name: parsed.name, source: parsed.source });
   return { ok: true, id };
 }
@@ -281,17 +210,17 @@ export async function updateCoachCrmLead(id: string, input: unknown): Promise<{ 
   const parsed = coachCrmLeadInputSchema.parse(input);
   const db = gcFitnessFirestore();
   const before = await loadLeadOrThrow(db, id);
-  const dup = await findDuplicate(db, parsed, id);
+  const dup = await findCoachCrmDuplicate(db, parsed, id);
   if (dup) throw new Error(duplicateMessage(dup));
-  await leadRef(db, id).update({
-    ...leadFields(parsed, before.owner || admin.email),
+  await coachCrmLeadRef(db, id).update({
+    ...coachCrmLeadFields(parsed, before.owner || admin.email),
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: admin.uid,
   });
   const changed = (["name", "brand", "city", "country", "instagram", "whatsapp", "email", "website", "clientsEstimate", "source", "owner", "notes"] as const).filter(
     (k) => (before[k] ?? null) !== (parsed[k] ?? null),
   );
-  await addActivity(db, admin, id, { type: "updated", note: changed.length > 0 ? changed.join(", ") : null });
+  await addCoachCrmActivity(db, admin, id, { type: "updated", note: changed.length > 0 ? changed.join(", ") : null });
   return { ok: true };
 }
 
@@ -302,12 +231,12 @@ export async function setCoachCrmLeadStatus(input: unknown): Promise<{ ok: true;
   const lead = await loadLeadOrThrow(db, parsed.id);
   if (parsed.status === "activo") throw new Error("A «activo» se llega con «Convertir en coach».");
   if (!canTransitionStatus(lead.status, parsed.status)) throw new Error("El lead ya está en ese estado.");
-  await leadRef(db, parsed.id).update({
+  await coachCrmLeadRef(db, parsed.id).update({
     status: parsed.status,
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: admin.uid,
   });
-  await addActivity(db, admin, parsed.id, {
+  await addCoachCrmActivity(db, admin, parsed.id, {
     type: "status",
     fromStatus: lead.status,
     toStatus: parsed.status,
@@ -322,8 +251,8 @@ export async function addCoachCrmNote(input: unknown): Promise<{ ok: true }> {
   const parsed = coachCrmNoteSchema.parse(input);
   const db = gcFitnessFirestore();
   await loadLeadOrThrow(db, parsed.id);
-  await addActivity(db, admin, parsed.id, { type: "note", note: parsed.note });
-  await leadRef(db, parsed.id).update({ updatedAt: FieldValue.serverTimestamp(), updatedBy: admin.uid });
+  await addCoachCrmActivity(db, admin, parsed.id, { type: "note", note: parsed.note });
+  await coachCrmLeadRef(db, parsed.id).update({ updatedAt: FieldValue.serverTimestamp(), updatedBy: admin.uid });
   return { ok: true };
 }
 
@@ -334,13 +263,13 @@ export async function logCoachCrmContact(input: unknown): Promise<{ ok: true; st
   const db = gcFitnessFirestore();
   const lead = await loadLeadOrThrow(db, parsed.id);
   const nextStatus: CoachCrmStatus = parsed.advanceFromNuevo && lead.status === "nuevo" ? "contactado" : lead.status;
-  await leadRef(db, parsed.id).update({
+  await coachCrmLeadRef(db, parsed.id).update({
     lastContactAt: FieldValue.serverTimestamp(),
     status: nextStatus,
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: admin.uid,
   });
-  await addActivity(db, admin, parsed.id, {
+  await addCoachCrmActivity(db, admin, parsed.id, {
     type: "contact",
     channel: parsed.channel,
     fromStatus: nextStatus !== lead.status ? lead.status : null,
@@ -355,7 +284,7 @@ export async function setCoachCrmFollowUp(input: unknown): Promise<{ ok: true }>
   const parsed = coachCrmSetFollowUpSchema.parse(input);
   const db = gcFitnessFirestore();
   await loadLeadOrThrow(db, parsed.id);
-  await leadRef(db, parsed.id).update({
+  await coachCrmLeadRef(db, parsed.id).update({
     nextFollowUpAt: parsed.nextFollowUpOn ? civilDateToFollowUpInstant(parsed.nextFollowUpOn) : null,
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: admin.uid,
@@ -390,13 +319,13 @@ export async function convertCoachCrmLeadToCoach(input: unknown): Promise<CoachC
   } catch {
     coachUid = null;
   }
-  await leadRef(db, id).update({
+  await coachCrmLeadRef(db, id).update({
     status: "activo",
     coachUid,
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: admin.uid,
   });
-  await addActivity(db, admin, id, {
+  await addCoachCrmActivity(db, admin, id, {
     type: "converted",
     fromStatus: lead.status,
     toStatus: "activo",
@@ -576,7 +505,7 @@ export async function commitCoachCrmImport(input: {
           result.skipped += 1;
           continue;
         }
-        const ref = leadRef(db, p.matchId);
+        const ref = coachCrmLeadRef(db, p.matchId);
         const existingSnap = await ref.get();
         const existing = decodeCoachCrmLead(p.matchId, (existingSnap.data() ?? {}) as Record<string, unknown>);
         const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp(), updatedBy: admin.uid };
@@ -599,15 +528,15 @@ export async function commitCoachCrmImport(input: {
         }
         batch.update(ref, patch);
         await op();
-        batch.set(ref.collection(ACTIVITIES).doc(randomUUID()), activityDoc(admin, { type: "import", note: `${stamp} (actualizado)` }));
+        batch.set(ref.collection(ACTIVITIES).doc(randomUUID()), coachCrmActivityDoc(admin, { type: "import", note: `${stamp} (actualizado)` }));
         await op();
         result.updated += 1;
         continue;
       }
       const id = p.matchId ?? randomUUID();
-      const ref = leadRef(db, id);
+      const ref = coachCrmLeadRef(db, id);
       batch.set(ref, {
-        ...leadFields(p.parsed, admin.email),
+        ...coachCrmLeadFields(p.parsed, admin.email),
         status: p.status ?? "nuevo",
         lastContactAt: null,
         coachUid: null,
@@ -617,7 +546,7 @@ export async function commitCoachCrmImport(input: {
         updatedBy: admin.uid,
       });
       await op();
-      batch.set(ref.collection(ACTIVITIES).doc(randomUUID()), activityDoc(admin, { type: "import", toStatus: p.status ?? "nuevo", note: stamp }));
+      batch.set(ref.collection(ACTIVITIES).doc(randomUUID()), coachCrmActivityDoc(admin, { type: "import", toStatus: p.status ?? "nuevo", note: stamp }));
       await op();
       result.created += 1;
     }

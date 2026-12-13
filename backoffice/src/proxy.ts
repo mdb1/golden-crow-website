@@ -39,6 +39,14 @@ const GC_FITNESS_API_PATHS = new Set([
   "/api/gc-fitness/logout",
 ]);
 
+// Every OTHER `/api/gc-fitness/*` route never reaches this file: the matcher
+// below excludes `api/gc-fitness` and re-adds only login/logout. Those routes
+// guard themselves — the health-digest cron (CRON_SECRET bearer) and the PUBLIC
+// `/api/gc-fitness/public/*` handlers called cross-origin by the Astro site
+// (`public/coach-lead`, #585: Origin allowlist + per-IP rate limit + honeypot).
+// Don't add `/api/gc-fitness/:path*` to the matcher without exempting them, or
+// the site's form gets a 307 to /gc-fitness/login instead of JSON.
+
 const PATIENT_PORTAL_PUBLIC_PATHS = new Set([
   "/patient-portal/login",
   "/patient-portal/complete-profile",

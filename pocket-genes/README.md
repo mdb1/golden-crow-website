@@ -9,6 +9,21 @@ npm run preview
 
 Se despliega a GitHub Pages en cada push a `main` (`.github/workflows/deploy.yml`, Node 22).
 
+## Formulario «Quiero Corvo para mis clientes» (#585)
+
+`src/components/CoachLeadForm.astro`, en `/gc-fitness/precios/`, `/gc-fitness/coaches/` y sus
+gemelos `/en/` (ancla `#quiero-corvo` / `#get-corvo`). Envía con `fetch` a
+`POST https://fit.goldencrowvs.com/api/gc-fitness/public/coach-lead`, que crea el lead en el CRM
+de coaches del backoffice y avisa por mail (contrato, guardas y env en `backoffice/README.md` →
+«Public lead form»). Confirmación y error en línea, honeypot `website` oculto, sin JS de terceros.
+
+- Copy es/en: `src/data/gcFitnessCoachLeadForm.ts`. Parte pura (payload, validación mínima,
+  status → mensaje, endpoint): `src/utils/coachLeadForm.ts`, la misma que usa el `<script>`.
+- Contra un backoffice local: `PUBLIC_CORVO_BACKOFFICE_URL=http://localhost:3001 npm run dev`
+  (el backoffice acepta el origen `http://localhost:4321`). Sin la variable, `astro dev` envía a
+  PRODUCCIÓN y crea un lead de verdad.
+- Tests: `test/unit/coachLeadForm.test.ts` y el caso del formulario en `test/dist/pricing.test.mjs`.
+
 ## Blog de Corvo
 
 Blog público de Corvo (golden-crow-website#581, épica #580): `/gc-fitness/blog/` y

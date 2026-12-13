@@ -4,6 +4,7 @@
 // importes salen de `utils/coachPricing.ts`, el mismo módulo que usa la calculadora
 // en el navegador (ver el <script> al pie) y el backoffice.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CoachLeadForm from './CoachLeadForm.astro';
 import { CORVO_HEAD_ASSETS } from '../data/gcFitnessPublic';
 import { getGCFitnessStoryNav } from '../data/gcFitnessStory';
 import {
@@ -228,6 +229,8 @@ const faqJsonLd = {
         </div>
       </div>
     </section>
+
+    <CoachLeadForm lang={lang} />
 
     <section class="gcp-section gcp-cta">
       <div class="gcp-container gcp-cta-inner">
