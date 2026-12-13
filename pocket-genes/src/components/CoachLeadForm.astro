@@ -1,0 +1,348 @@
+---
+// «Quiero Corvo para mis clientes» (golden-crow-website#585, épica #580): el formulario
+// público que crea un lead en el CRM de coaches del backoffice. Va en la landing de
+// coaches (slot `before-cta`) y en la página de precios, en los dos idiomas.
+//
+// - Envía con `fetch` a `POST {PUBLIC_CORVO_BACKOFFICE_URL || https://fit.goldencrowvs.com}
+//   /api/gc-fitness/public/coach-lead` (ver backoffice/README.md → «Public lead form»):
+//   el backoffice valida, aplica el rate limit y crea el lead. Sin JS de terceros.
+// - Confirmación / error en línea, sin recargar (`aria-live`).
+// - `website` es el honeypot: fuera de pantalla, fuera del orden de tabulación y sin
+//   autocompletar. Una persona no lo ve; un bot que rellena todo, sí.
+// - Sin JavaScript no se envía (no hay `action`); la página igual conserva sus otros
+//   CTA de contacto.
+import { getCoachLeadFormCopy } from '../data/gcFitnessCoachLeadForm';
+import { gcFitnessPalette } from '../data/gcFitnessStory';
+import { defaultLang, type Lang } from '../i18n/ui';
+import { coachLeadEndpoint } from '../utils/coachLeadForm';
+
+interface Props {
+  lang?: Lang;
+}
+
+const lang = (Astro.props.lang ?? Astro.currentLocale ?? defaultLang) as Lang;
+const copy = getCoachLeadFormCopy(lang);
+const endpoint = coachLeadEndpoint(import.meta.env.PUBLIC_CORVO_BACKOFFICE_URL);
+const uid = `clf-${lang}`;
+const palette = gcFitnessPalette;
+const style = [
+  `--clf-accent: ${palette.accent}`,
+  `--clf-accent-deep: ${palette.accentAlt}`,
+  `--clf-accent-soft: ${palette.accentSoft}`,
+].join('; ');
+---
+
+<section id={copy.id} class="clf" style={style} data-coach-lead-section>
+  <div class="clf-container">
+    <div class="clf-copy">
+      <p class="clf-eyebrow">{copy.eyebrow}</p>
+      <h2>{copy.title}</h2>
+      <p class="clf-body">{copy.body}</p>
+    </div>
+
+    <form
+      class="clf-form"
+      data-coach-lead-form
+      data-endpoint={endpoint}
+      data-lang={lang}
+      data-msg-success={copy.messages.success}
+      data-msg-name={copy.messages.name}
+      data-msg-contact={copy.messages.contact}
+      data-msg-invalid={copy.messages.invalid}
+      data-msg-rate-limited={copy.messages.rateLimited}
+      data-msg-error={copy.messages.error}
+      data-label-submit={copy.submit}
+      data-label-sending={copy.sending}
+      novalidate
+    >
+      <div class="clf-field clf-field-wide">
+        <label for={`${uid}-name`}>{copy.labels.name}</label>
+        <input id={`${uid}-name`} name="name" type="text" required maxlength="120" autocomplete="name" placeholder={copy.placeholders.name} />
+      </div>
+
+      <fieldset class="clf-contact clf-field-wide">
+        <legend>{copy.contactHint}</legend>
+        <div class="clf-field">
+          <label for={`${uid}-instagram`}>{copy.labels.instagram}</label>
+          <input id={`${uid}-instagram`} name="instagram" type="text" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={copy.placeholders.instagram} />
+        </div>
+        <div class="clf-field">
+          <label for={`${uid}-whatsapp`}>{copy.labels.whatsapp}</label>
+          <input id={`${uid}-whatsapp`} name="whatsapp" type="tel" maxlength="40" autocomplete="tel" placeholder={copy.placeholders.whatsapp} />
+        </div>
+        <div class="clf-field">
+          <label for={`${uid}-email`}>{copy.labels.email}</label>
+          <input id={`${uid}-email`} name="email" type="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder={copy.placeholders.email} />
+        </div>
+      </fieldset>
+
+      <div class="clf-field">
+        <label for={`${uid}-clients`}>{copy.labels.clientsEstimate} <span class="clf-optional">({copy.optional})</span></label>
+        <input id={`${uid}-clients`} name="clientsEstimate" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder={copy.placeholders.clientsEstimate} />
+      </div>
+      <div class="clf-field">
+        <label for={`${uid}-city`}>{copy.labels.city} <span class="clf-optional">({copy.optional})</span></label>
+        <input id={`${uid}-city`} name="city" type="text" maxlength="80" autocomplete="address-level2" placeholder={copy.placeholders.city} />
+      </div>
+      <div class="clf-field clf-field-wide">
+        <label for={`${uid}-message`}>{copy.labels.message} <span class="clf-optional">({copy.optional})</span></label>
+        <textarea id={`${uid}-message`} name="message" rows="4" maxlength="2000" placeholder={copy.placeholders.message}></textarea>
+      </div>
+
+      <div class="clf-hp" aria-hidden="true">
+        <label for={`${uid}-website`}>{copy.honeypotLabel}</label>
+        <input id={`${uid}-website`} name="website" type="text" tabindex="-1" autocomplete="off" value="" />
+      </div>
+
+      <div class="clf-actions clf-field-wide">
+        <button type="submit" class="clf-submit" data-submit>{copy.submit}</button>
+        <p class="clf-status" role="status" aria-live="polite" data-status></p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { buildCoachLeadPayload, coachLeadOutcome, coachLeadProblem } from '../utils/coachLeadForm';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-coach-lead-form]')) {
+    const status = form.querySelector<HTMLElement>('[data-status]');
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]');
+    const endpoint = form.dataset.endpoint;
+    if (!status || !submit || !endpoint) continue;
+    const lang = form.dataset.lang === 'en' ? 'en' : 'es';
+
+    const show = (kind: 'ok' | 'error', text: string) => {
+      status.textContent = text;
+      status.dataset.kind = kind;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const values = Object.fromEntries(new FormData(form).entries());
+      const payload = buildCoachLeadPayload(values, lang);
+      const problem = coachLeadProblem(payload);
+      if (problem === 'name') {
+        show('error', form.dataset.msgName ?? '');
+        form.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+        return;
+      }
+      if (problem === 'contact') {
+        show('error', form.dataset.msgContact ?? '');
+        form.querySelector<HTMLInputElement>('[name="instagram"]')?.focus();
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = form.dataset.labelSending ?? '';
+      status.textContent = '';
+      let httpStatus: number | null = null;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        httpStatus = res.status;
+      } catch {
+        httpStatus = null;
+      }
+      const outcome = coachLeadOutcome(httpStatus);
+      submit.textContent = form.dataset.labelSubmit ?? '';
+      if (outcome === 'success') {
+        form.reset();
+        form.dataset.sent = 'true';
+        show('ok', form.dataset.msgSuccess ?? '');
+        // Queda deshabilitado: un segundo click no duplica el lead.
+        return;
+      }
+      submit.disabled = false;
+      const message =
+        outcome === 'invalid'
+          ? form.dataset.msgInvalid
+          : outcome === 'rateLimited'
+            ? form.dataset.msgRateLimited
+            : form.dataset.msgError;
+      show('error', message ?? '');
+    });
+  }
+</script>
+
+<style>
+  .clf {
+    --clf-ink: #14213d;
+    --clf-slate: #526073;
+    --clf-border: #e6dccb;
+    padding: 5rem 0;
+    background: #fbf7ef;
+    color: var(--clf-ink);
+    scroll-margin-top: 7rem;
+  }
+
+  .clf-container {
+    width: min(1120px, calc(100% - 2rem));
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .clf-eyebrow {
+    margin: 0 0 1rem;
+    color: var(--clf-accent-deep);
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .clf h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+    line-height: 1.1;
+  }
+
+  .clf-body {
+    margin: 0;
+    color: var(--clf-slate);
+    font-size: 1.05rem;
+    line-height: 1.65;
+  }
+
+  .clf-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    padding: 1.75rem;
+    background: #ffffff;
+    border: 1px solid var(--clf-border);
+    border-radius: 20px;
+    box-shadow: 0 18px 40px rgba(20, 33, 61, 0.06);
+  }
+
+  .clf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .clf-field-wide {
+    grid-column: 1 / -1;
+  }
+
+  .clf label,
+  .clf legend {
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .clf-optional {
+    color: var(--clf-slate);
+    font-weight: 500;
+  }
+
+  .clf input,
+  .clf textarea {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--clf-border);
+    border-radius: 12px;
+    background: #ffffff;
+    color: var(--clf-ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .clf textarea {
+    resize: vertical;
+  }
+
+  .clf input:focus-visible,
+  .clf textarea:focus-visible,
+  .clf-submit:focus-visible {
+    outline: 3px solid var(--clf-accent-soft);
+    outline-offset: 1px;
+    border-color: var(--clf-accent);
+  }
+
+  .clf-contact {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 1rem;
+    border: 1px dashed var(--clf-border);
+    border-radius: 14px;
+  }
+
+  .clf-contact legend {
+    padding: 0 0.4rem;
+    color: var(--clf-slate);
+    font-weight: 600;
+  }
+
+  /* Honeypot: fuera de pantalla (no display:none, que algunos bots saltean). */
+  .clf-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .clf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .clf-submit {
+    padding: 0.9rem 1.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--clf-accent);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .clf-submit:hover:not(:disabled) {
+    background: var(--clf-accent-deep);
+  }
+
+  .clf-submit:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .clf-status {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .clf-status[data-kind='ok'] {
+    color: #1f7a4d;
+  }
+
+  .clf-status[data-kind='error'] {
+    color: #b42318;
+  }
+
+  @media (max-width: 860px) {
+    .clf-container {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    .clf-form,
+    .clf-contact {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
