@@ -30,6 +30,7 @@ const AUTH_HELPERS = [
   "getCurrentTrainer",
   "getCurrentAdmin",
   "getCurrentTrainerIdToken",
+  "getCurrentAdminIdToken",
 ];
 
 /** Non-"use server" functions that run an auth helper before doing anything. */
