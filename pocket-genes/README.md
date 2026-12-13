@@ -9,6 +9,21 @@ npm run preview
 
 Se despliega a GitHub Pages en cada push a `main` (`.github/workflows/deploy.yml`, Node 22).
 
+## Formulario «Quiero Corvo para mis clientes» (#585)
+
+`src/components/CoachLeadForm.astro`, en `/gc-fitness/precios/`, `/gc-fitness/coaches/` y sus
+gemelos `/en/` (ancla `#quiero-corvo` / `#get-corvo`). Envía con `fetch` a
+`POST https://fit.goldencrowvs.com/api/gc-fitness/public/coach-lead`, que crea el lead en el CRM
+de coaches del backoffice y avisa por mail (contrato, guardas y env en `backoffice/README.md` →
+«Public lead form»). Confirmación y error en línea, honeypot `website` oculto, sin JS de terceros.
+
+- Copy es/en: `src/data/gcFitnessCoachLeadForm.ts`. Parte pura (payload, validación mínima,
+  status → mensaje, endpoint): `src/utils/coachLeadForm.ts`, la misma que usa el `<script>`.
+- Contra un backoffice local: `PUBLIC_CORVO_BACKOFFICE_URL=http://localhost:3001 npm run dev`
+  (el backoffice acepta el origen `http://localhost:4321`). Sin la variable, `astro dev` envía a
+  PRODUCCIÓN y crea un lead de verdad.
+- Tests: `test/unit/coachLeadForm.test.ts` y el caso del formulario en `test/dist/pricing.test.mjs`.
+
 ## Blog de Corvo
 
 Blog público de Corvo (golden-crow-website#581, épica #580): `/gc-fitness/blog/` y
@@ -74,6 +89,46 @@ npm run blog:check -- --strict # además sale con 1 si un post publicable tiene 
 par es/en, ruta de captura fuera de convención). `--strict` queda para cuando el pipeline de
 capturas esté completo; hoy no está en el build.
 
+#### Del PNG crudo al webp: `scripts/blog-shots.mjs`
+
+Nadie convierte capturas a mano. Los crudos van en una carpeta con una subcarpeta por post y el
+**mismo nombre** que la imagen del post, en PNG (o JPG):
+
+```
+<dir-raw>/coaches-cobros/04-tablero-de-cobros-web-es.png   →   public/gc-fitness/blog/coaches-cobros/04-tablero-de-cobros-web-es.webp
+```
+
+```bash
+node scripts/blog-shots.mjs --raw <dir-raw>                 # convierte todo lo que encuentre
+node scripts/blog-shots.mjs --raw <dir-raw> --slug <slug>   # sólo un post
+node scripts/blog-shots.mjs --raw <dir-raw> --dry-run       # dice qué convertiría, no escribe
+node scripts/blog-shots.mjs --raw <dir-raw> --strict        # exit 1 si falta algún crudo
+node scripts/blog-shots.mjs --credits                       # posts con showsExerciseGifs: true
+```
+
+Recorre las imágenes que referencian los posts (cuerpo + `heroImage`, borradores incluidos), y por
+cada una que tenga crudo: webp calidad 82, ancho máximo **1200 px** si es de teléfono
+(`-ios-` / `-android-`) y **1600 px** si es `-web-` o `-watch-` (nunca agranda). Imprime cuántas
+convirtió y cuántas faltan por plataforma. Una captura que ya está en `public/` y no tiene crudo se
+deja como está, así que se puede correr por tandas (primero las del panel, después las del
+teléfono). `--credits` es sólo un recordatorio: el crédito wger CC BY-SA lo rinde el layout con
+`showsExerciseGifs: true`. Test: `test/unit/blogShots.test.ts`.
+
+#### De dónde salen los crudos
+
+- **Teléfono y reloj (`-ios-`, `-android-`, `-watch-`)**: el harness de marketing de gc-fitness
+  (`scripts/marketing-capture.sh`, `GC_MKT_LANG=es|en`), que deja los PNG bajo
+  `marketing/capturas/raw/blog/<slug>/` de ese repo → `node scripts/blog-shots.mjs --raw
+  <gc-fitness>/marketing/capturas/raw/blog`.
+- **Panel web (`-web-`)**: `backoffice/scripts/blog-shots/run.sh <dir-raw>` de este repo — el
+  portal de coaches con `next dev` contra los emuladores y el mismo fixture de marketing, una
+  captura por imagen del post, en es y en (ver `backoffice/README.md` → «Capturas del blog»).
+  También saca la calculadora de `/gc-fitness/precios/` de este sitio.
+
+Nunca desde una cuenta real ni con datos inventados en el navegador: lo que muestra la captura
+existe en el fixture (y si una pantalla necesita un estado que el fixture no tiene, se agrega al
+seed o la captura queda pendiente).
+
 ### Dónde está cada cosa
 
 - `src/blog/schema.ts` — contrato (zod, vía `astro/zod` para poder importarlo desde Node).
@@ -93,6 +148,6 @@ capturas esté completo; hoy no está en el build.
 
 ## Regla: cada feature lleva su post
 
-Las capturas salen de `scripts/blog-shots.mjs <slug> <dir-raw>` (#582) sobre los PNG de
-`gc-fitness/scripts/marketing-capture.sh`. La regla «cada feature lleva su post», el contrato de
+Las capturas salen de `scripts/blog-shots.mjs --raw <dir-raw>` (#582) sobre los PNG de
+`gc-fitness/scripts/marketing-capture.sh` y de `backoffice/scripts/blog-shots/run.sh`. La regla «cada feature lleva su post», el contrato de
 frontmatter y la convención de slugs están en el `README.md` raíz → "Blog de Corvo".

@@ -80,7 +80,8 @@ merging, or the red shows up as a failed production deploy instead. The build is
    Genes `/login`, `/api/auth/*` (session `{}`, login 400/403, old-tab csrf),
    dashboard/portal redirects incl. a forged cookie; Corvo `/gc-fitness/login`,
    `/api/gc-fitness/login` with a bad token → 403 (firebase-admin loaded),
-   dashboard redirect; the Open API upload without a token → 401; and no
+   dashboard redirect; the public coach-lead form (empty body → 400, not 307;
+   preflight → 204, #585); the Open API upload without a token → 401; and no
    `ERR_REQUIRE_ESM` in the log. Proven against the 2026-10-15 outage: with
    firebase-admin 14 installed it fails 3 checks. ~1 s, needs `.env.local`.
 4. `scripts/test-gate.mjs` — Jest, **sized to the change** (#451). The full
@@ -431,6 +432,60 @@ minting a `next-firebase-auth-edge` session cookie, and seeding fixtures —
 roughly what the mobile UI-test harness (#609) cost. Worth doing eventually; not
 worth blocking regression coverage on, since these tests run in the gate that
 already protects production.
+
+The one exception is the blog screenshot harness below: it does run a real
+browser against `next dev` + emulators, but it captures images, it asserts
+nothing, and it is not part of any gate.
+
+### Capturas del blog (#582) — `scripts/blog-shots/`
+
+Las 50 imágenes `-web-` de los posts del blog de Corvo (`pocket-genes/src/content/blog/`) salen de
+acá, en es y en, a 1440×900 en tema claro:
+
+```bash
+cd scripts/blog-shots && npm install          # una vez: playwright-core, paquete APARTE
+cd ../.. && scripts/blog-shots/run.sh <dir-raw>            # es + en
+scripts/blog-shots/run.sh <dir-raw> es --only coaches-cobros   # un post / una captura, un idioma
+cd ../pocket-genes && node scripts/blog-shots.mjs --raw <dir-raw>   # PNG → webp en public/
+```
+
+Qué hace `run.sh`:
+
+1. **Emuladores propios** (Auth 19099, Firestore 18080, Storage 19199, hub 14400): no pisa a
+   `scripts/ui-tests.sh` ni `marketing-capture.sh` de gc-fitness, que usan 8080/9099/9199. Si un
+   puerto está ocupado, sale; no mata nada. `BLOG_SHOTS_*_PORT` para moverlos. Corre con un
+   `TMPDIR` propio: el emulador de Storage guarda los blobs ahí y otro emulador que se apaga los
+   borra (`ENOENT … storage/blobs` y se cae).
+2. **Fixture**: por idioma, vacía los emuladores y corre `seed-marketing.mjs` de gc-fitness
+   (`GC_MKT_COACH=1 GC_MKT_LANG=<idioma>`; el checkout hermano, o `GC_FITNESS_REPO=<ruta>`) y
+   encima `seed-blog.mjs`, con lo que sólo el panel necesita: 12 clientes, planes y 12 meses de
+   cobros, dos desafíos, el resumen IA de la semana de Martina, respuestas rápidas, etiquetas,
+   una rutina con superserie, opciones en las comidas y una fase de nutrición anterior. También
+   pasa los 12 ejercicios del fixture a `source: "wger"`: el catálogo compartido del panel
+   (`listExercisesForViewer`) sólo lee `wger` / `free-exercise-db`, y con `marketing-seed` el
+   editor de rutinas muestra todos los ejercicios vacíos.
+3. **`next dev` contra los emuladores** (:3417), con una cuenta de servicio DESCARTABLE generada
+   en el momento: si algún camino esquivara el emulador, falla contra Google en vez de tocar
+   producción. Firebase Admin y `next-firebase-auth-edge` respetan `FIRESTORE_EMULATOR_HOST` /
+   `FIREBASE_AUTH_EMULATOR_HOST` solos; el portal no usa Firestore del lado del cliente. Borra
+   `.next/cache` y `.next/dev/cache` antes: el catálogo de ejercicios va por `unstable_cache`, que
+   `next dev` persiste en disco, y una corrida vieja deja el editor de rutinas sin ejercicios.
+4. **Sesión**: `lib.mjs` le pone una contraseña de fixture al coach en el emulador de Auth, pide
+   un ID token y hace `POST /api/gc-fitness/login` con `Authorization: Bearer` — el mismo camino
+   que el botón de Google. El idioma va por la cookie `NEXT_LOCALE`.
+5. **`capture.mjs`**: una entrada por imagen, que sabe a qué pantalla ir y qué estado armar
+   (abrir «Agregar cliente», elegir Semanal recurrente con Lun/Mié/Vie, abrir «Editar
+   recurrencia» de la serie recién creada, filtrar Actividad reciente por entrenamientos…). Los
+   textos de los botones salen de `messages/<idioma>.json`, así que un cambio de copy no rompe la
+   captura. La calculadora de precios es del sitio público: `run.sh` levanta `astro dev` de
+   `pocket-genes/` (:4417).
+
+Lo que la captura muestra está en el fixture, no se inventa en el navegador. Hoy queda afuera
+`conectar-tu-ia-mcp/04-claude-code-ejemplo-web-*` (Claude Code leyendo Corvo por MCP): no es una
+pantalla del portal y necesita una conexión MCP real. Dos cosas que las capturas muestran tal
+cual son del producto, no del harness: el diálogo «Editar recurrencia» y el menú del día de la
+Agenda tienen textos en castellano fijos (también en `en`), y la Agenda / mini calendario de la
+ficha muestran el nombre en inglés de hábitos y rutinas también en `es` (`name.en ?? name.es`).
 
 ### Twin vectors (gc-fitness #1644)
 
@@ -943,6 +998,65 @@ Admin SDK, same pattern as the rest of the console (server actions +
 - Tests: `src/lib/gc-fitness/__tests__/coach-crm-*.test.ts`,
   `src/app/gc-fitness/admin/__tests__/crm-form-actions.test.ts`.
 
+#### Public lead form (`POST /api/gc-fitness/public/coach-lead`, #585)
+
+The «Quiero Corvo para mis clientes» form of the Astro site (`CoachLeadForm.astro`
+on `/gc-fitness/precios/`, `/gc-fitness/coaches/` and their `/en/` twins) posts
+here with `fetch`, cross-origin, without a session. A **route handler**, not a
+Server Action: an action can only be invoked by a page of this same deploy and
+its ID rotates with builds (#382). It is outside `proxy.ts` (the matcher only
+re-adds `/api/gc-fitness/{login,logout}`), so it guards itself, in this order:
+
+1. `Origin` must be in `COACH_LEAD_ALLOWED_ORIGINS` (`https://goldencrowvs.com`,
+   `https://www.goldencrowvs.com`, `http://localhost:4321`) → else 403. `OPTIONS`
+   answers the CORS preflight (204).
+2. Rate limit per IP (`x-real-ip`, then the first `x-forwarded-for` hop): **5 per
+   10 min, sliding window kept in memory** → 429. Limitation: the map lives in ONE
+   function instance and is lost on cold start, so on Vercel the real cap is "5 per
+   IP per warm instance". It stops someone hammering submit or a naive script, not a
+   distributed attack — the next step would be Vercel Firewall / KV, not this map.
+3. JSON body ≤ 16 KB; zod `{ name, instagram?, whatsapp?, email?, clientsEstimate?,
+   city?, message?, locale: "es"|"en", website }` mapped through the CRM's own
+   `coachCrmLeadInputSchema` (same normalizers/dedupe keys as the admin), and at
+   least one of Instagram / WhatsApp / email → else 400 `{ error }`.
+4. Honeypot `website` (a hidden field people never fill): filled → `200 { ok: true }`
+   with NOTHING written or sent (the bot is not told).
+
+Then `intakeCoachLead` (`coach-lead-intake.ts`, through the same
+`coach-crm-writer.ts` as «Nuevo lead» in the admin) creates the lead with `source:
+formulario`, `status: nuevo`, `owner` = first inbox address, `nextFollowUpAt` =
+tomorrow (Buenos Aires civil day, stored at UTC noon like every follow-up) and an
+activity «Llegó por el formulario del sitio» carrying the message, author
+`createdBy: "public-form"`. A coach already in the CRM (same Instagram / email /
+WhatsApp) is **not duplicated nor overwritten**: it gets a `note` activity
+«Volvió a escribir por el formulario del sitio» and bumps `updatedAt`. Finally it
+mails every address in `GC_FITNESS_CRM_INBOX_TO` (fallback
+`GC_FITNESS_HEALTH_DIGEST_TO`; SMTP `GC_FITNESS_SMTP_*`), `Reply-To` = the lead's
+email, with a link to `/gc-fitness/admin/crm/{id}`. A failed mail is logged and
+does not fail the submission. Responses: `{ ok: true }` · 400/403/413/429 `{ error }`
+· 500 `{ error }` when the write fails.
+
+| Var | What |
+|---|---|
+| `GC_FITNESS_CRM_INBOX_TO` | Comma-separated recipients of the new-lead mail; the first one is the lead's `owner`. Optional: empty → `GC_FITNESS_HEALTH_DIGEST_TO`; both empty → the lead is saved, no mail. |
+
+Smoke (`npm run build` → `smoke-start.mjs`, and `check:deploy-skew`): an empty
+body answers **400, not 307** (proves it is public and loads) and the preflight
+answers 204. Manual test against production (creates a real lead — delete it from
+the CRM afterwards):
+
+```bash
+curl -i -X POST https://fit.goldencrowvs.com/api/gc-fitness/public/coach-lead \
+  -H "Origin: https://goldencrowvs.com" -H "Content-Type: application/json" \
+  --data '{"name":"Prueba formulario","instagram":"prueba.corvo","clientsEstimate":3,"city":"Buenos Aires","message":"test #585","locale":"es","website":""}'
+```
+
+Tests: `src/app/api/gc-fitness/__tests__/coach-lead.route.test.ts` (origin, CORS,
+validation, honeypot, rate limit, happy path with mocked writer/mailer),
+`src/lib/gc-fitness/__tests__/coach-lead-form.test.ts` (pure pieces),
+`src/lib/gc-fitness/__tests__/coach-lead-intake.test.ts` (real writer on the fake
+Firestore).
+
 ### Coach billing (`/gc-fitness/admin/billing`, #586)
 
 How much to charge each coach per month and what has been collected, while
@@ -1083,7 +1197,7 @@ Env (production, **a human step in Vercel**; without them the route answers 503
 | Var | What |
 |---|---|
 | `CRON_SECRET` | Vercel sends `Authorization: Bearer $CRON_SECRET` with every cron call once it exists; the route accepts nothing else. Any long random string. |
-| `GC_FITNESS_HEALTH_DIGEST_TO` | Comma-separated recipients. |
+| `GC_FITNESS_HEALTH_DIGEST_TO` | Comma-separated recipients. Also the fallback inbox of the public coach lead form when `GC_FITNESS_CRM_INBOX_TO` is unset (see "Public lead form"). |
 
 The route is not behind the trainer-session middleware (`src/proxy.ts` only
 matches `/api/gc-fitness/{login,logout}` under `/api/gc-fitness/*`), so the cron

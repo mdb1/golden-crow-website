@@ -1,0 +1,9 @@
+{
+  "name": "corvo-blog-shots",
+  "private": true,
+  "type": "module",
+  "description": "Capturas del panel web para el blog de Corvo (#582). Paquete aparte: no entra al install del backoffice ni a Vercel.",
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

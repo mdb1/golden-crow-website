@@ -74,3 +74,34 @@ test('coaches landing has the contact anchor and links to the pricing page; the 
     assert.ok(hrefs.includes(pricing), `${page} must link to ${pricing}`);
   }
 });
+
+// #585 — el formulario «Quiero Corvo para mis clientes» en precios y en la landing de
+// coaches, los dos idiomas: apunta al backoffice, trae el honeypot oculto, no carga JS
+// de terceros.
+test('coach lead form is on the pricing pages and the coaches landing, in both locales', () => {
+  const cases = [
+    { page: 'gc-fitness/precios/index.html', id: 'quiero-corvo', lang: 'es' },
+    { page: 'en/gc-fitness/pricing/index.html', id: 'get-corvo', lang: 'en' },
+    { page: 'gc-fitness/coaches/index.html', id: 'quiero-corvo', lang: 'es' },
+    { page: 'en/gc-fitness/coaches/index.html', id: 'get-corvo', lang: 'en' },
+  ];
+  for (const { page, id, lang } of cases) {
+    const { root } = loadPage(page);
+    assert.ok(root.querySelector(`#${id}`), `${page} needs the form section #${id}`);
+    const forms = root.querySelectorAll('form[data-coach-lead-form]');
+    assert.equal(forms.length, 1, `${page} must render the lead form exactly once`);
+    const form = forms[0];
+    assert.equal(form.getAttribute('data-endpoint'), 'https://fit.goldencrowvs.com/api/gc-fitness/public/coach-lead');
+    assert.equal(form.getAttribute('data-lang'), lang);
+    for (const name of ['name', 'instagram', 'whatsapp', 'email', 'clientsEstimate', 'city', 'message']) {
+      assert.ok(form.querySelector(`[name="${name}"]`), `${page}: field ${name} is missing`);
+    }
+    const honeypot = form.querySelector('[name="website"]');
+    assert.ok(honeypot, `${page}: honeypot is missing`);
+    assert.equal(honeypot.getAttribute('tabindex'), '-1', `${page}: honeypot must be out of the tab order`);
+    assert.equal(honeypot.parentNode.getAttribute('aria-hidden'), 'true', `${page}: honeypot must be hidden from AT`);
+    assert.ok(form.querySelector('[role="status"][aria-live]'), `${page}: inline status region is missing`);
+    const external = root.querySelectorAll('script[src]').map((s) => s.getAttribute('src')).filter((src) => /^https?:\/\//.test(src ?? ''));
+    assert.deepEqual(external, [], `${page} must not load third-party scripts`);
+  }
+});

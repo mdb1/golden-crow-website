@@ -16,6 +16,7 @@
 //   Corvo          /gc-fitness/login 200 · POST /api/gc-fitness/login with a
 //                  bad token → 403 (firebase-admin loaded and rejected it) ·
 //                  /gc-fitness/dashboard → 307 /gc-fitness/login
+//                  · public coach-lead form: empty body → 400, preflight → 204
 //   Open API       report upload without a token → 401
 //   Server log     no ERR_REQUIRE_ESM / ERR_REQUIRE_ASYNC_MODULE
 //
@@ -129,6 +130,18 @@ try {
       body: "{}",
     });
     await expectRedirect("Corvo dashboard without a session", "/gc-fitness/dashboard", "/gc-fitness/login");
+    // Public lead form of the site (#585): reached WITHOUT a session (400 on an empty
+    // body, never 307 to login) and the CORS preflight answers the site's origin. The
+    // empty body stops at validation, so nothing is written and no mail is sent.
+    await expectStatus("Corvo public coach-lead form with an empty body (public, not 307)", "/api/gc-fitness/public/coach-lead", 400, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://goldencrowvs.com" },
+      body: "{}",
+    });
+    await expectStatus("Corvo public coach-lead CORS preflight from the site", "/api/gc-fitness/public/coach-lead", 204, {
+      method: "OPTIONS",
+      headers: { Origin: "https://goldencrowvs.com", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" },
+    });
 
     // Open API (external integrations)
     await expectStatus("Open API report upload without a token", "/open-api/reporting/reports/upload", 401, {
