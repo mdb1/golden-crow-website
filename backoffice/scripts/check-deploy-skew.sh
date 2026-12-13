@@ -132,6 +132,9 @@ check "Pocket Genes session API answers {} to a forged cookie" "{}" \
 check "session API loads firebase-admin and rejects a bad token" 403 \
   "$(code -X POST "http://localhost:$PORT/api/gc-fitness/login" -H "Authorization: Bearer not-a-token" -H "Content-Type: application/json" --data '{}')"
 
+check "public coach-lead form is public (400 on an empty body, not 307)" 400 \
+  "$(code -X POST "http://localhost:$PORT/api/gc-fitness/public/coach-lead" -H "Origin: https://goldencrowvs.com" -H "Content-Type: application/json" --data '{}')"
+
 assets=$(curl -s "http://localhost:$PORT/gc-fitness/login" | grep -oE '/_next/static/[^"'"'"' )\\]+' | sort -u)
 missing=0
 for a in $assets; do [ "$(code "http://localhost:$PORT$a")" = 200 ] || { missing=$((missing + 1)); log "  missing asset $a"; }; done
