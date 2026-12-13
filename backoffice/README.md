@@ -904,6 +904,45 @@ Current capabilities:
 If a non-admin user opens `/gc-fitness/admin`, the app redirects to
 `/gc-fitness/forbidden`.
 
+### Coach CRM (`/gc-fitness/admin/crm`, #584)
+
+Who we are reaching out to, where each coach prospect stands and when the next
+touch is due — so coaches start coming in and paying (epic #580). Admin-only,
+Admin SDK, same pattern as the rest of the console (server actions +
+`getCurrentAdmin()`); the Pocket Genes CRM was only a UX reference.
+
+- **Data**: `coach_crm_leads/{id}` + subcollection `activities` (the timeline).
+  Field table in `src/lib/gc-fitness/coach-crm-model.ts`; constants in
+  `collections.ts`. Statuses `nuevo → contactado → respondio → demo → prueba →
+  activo` plus the exits `sin_respuesta | no_interesado | no_encaja`. Any status
+  can move to any other in one click **except `activo`, which is only reached by
+  «Convertir en coach»** (adds the email to `coach_allowlist` through the same
+  `addCoachEmailToAllowlist`, stores `coachUid` when the user already exists).
+  `estimatedMonthlyUsd` is derived on every write from `coachMonthlyPriceUsd`
+  (`coach-pricing.ts`: USD 2 per client up to 10, USD 1 from the 11th).
+- **Identity keys**: `instagram` (handle, lowercased, no `@`), `email`
+  (lowercased) and `whatsapp` (E.164-ish, `+54…` default country) are
+  normalized on write and are the dedupe keys for create, update and import.
+- **List**: one query (`orderBy(updatedAt desc).limit(500)`), filters and the
+  «Vence hoy» toggle applied in memory (`selectCoachCrmLeads`) — no composite
+  index per filter combination. Funnel counters, URL filters, CSV export of the
+  filtered rows.
+- **Follow-ups**: `nextFollowUpAt` is stored as UTC noon of the civil day
+  picked; «due» = that civil day in the admin's zone is today or past. The admin
+  home shows the count + the 5 most overdue («Seguimientos de hoy»).
+- **Templates**: `coach-crm-templates.ts` (es/en, pricing rule interpolated from
+  `coach-pricing.ts`) feed the WhatsApp (`wa.me`) and `mailto:` buttons.
+- **CSV import** (`/importar`): paste or upload, preview (create / duplicate /
+  invalid), duplicates policy `skip` or `update` (fills empty fields, appends
+  notes, never sets `activo`). Columns documented in `coach-crm-csv.ts`; Spanish
+  headers are recognized.
+- **Trail**: every mutation leaves an `activities` entry on the lead and an
+  `admin_operations` row (`kind: crm_*`) that Monitoring already reads.
+- **Firestore rules** live in gc-fitness (`allow read, write: if isAdmin()` on
+  both the collection and the subcollection; denied for everyone else).
+- Tests: `src/lib/gc-fitness/__tests__/coach-crm-*.test.ts`,
+  `src/app/gc-fitness/admin/__tests__/crm-form-actions.test.ts`.
+
 ### Platform health dashboard (`/gc-fitness/admin/health`, #566)
 
 A homemade Datadog: one traffic-light tile per endpoint and per **flow**, over

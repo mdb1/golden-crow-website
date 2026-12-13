@@ -274,6 +274,16 @@ export const FirestoreCollections = {
    * Written by iOS + Android; read by the health dashboard (`health/client-events.ts`).
    */
   clientEvents: "client_events",
+
+  // ── CRM de coaches (golden-crow-website#584, épica #580) ─────────────────
+  // Sólo admin, sólo backoffice (Admin SDK): las apps nunca leen ni escriben estas
+  // dos. Campos en `coach-crm-model.ts`; reglas en gc-fitness (`allow read, write:
+  // if isAdmin()` para el doc y su subcolección, denegado para todo lo demás).
+
+  /** Un coach prospecto (lead) por doc; id automático. */
+  coachCrmLeads: "coach_crm_leads",
+  /** Subcolección `coach_crm_leads/{id}/activities/{id}`: la línea de tiempo del lead. */
+  coachCrmActivities: "activities",
 } as const;
 
 /**

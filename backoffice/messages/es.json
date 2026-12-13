@@ -82,7 +82,8 @@
     "adminDescription": "Accesos de coaches/admin y controles operativos.",
     "nutrition": "Nutrición",
     "challenges": "Desafíos",
-    "payments": "Pagos"
+    "payments": "Pagos",
+    "crmAdmin": "CRM de coaches"
   },
   "shell": {
     "eyebrow": "Golden Crow",
@@ -3264,6 +3265,15 @@
         "title": "Salud de la plataforma",
         "description": "% de éxito y latencia de cada endpoint (Cloud Run) y de los flujos que un 200 no cuenta — mail de invitación, sign-in por plataforma, invitado → cuenta, reglas de Firestore — contra umbrales de la industria. Ventanas 1 h / 24 h / 7 d.",
         "open": "Abrir tablero de salud"
+      },
+      "crm": {
+        "title": "CRM de coaches",
+        "description": "Leads de coaches por estado, seguimientos, plantillas de WhatsApp y email, importación CSV y conversión a coach.",
+        "open": "Abrir CRM",
+        "dueTitle": "Seguimientos de hoy",
+        "dueDescription": "{count, plural, =0 {Ningún seguimiento vence hoy.} one {# seguimiento vence hoy o está atrasado.} other {# seguimientos vencen hoy o están atrasados.}}",
+        "dueOpenAll": "Ver todos los que vencen",
+        "dueUnavailable": "No se pudieron leer los seguimientos."
       }
     },
     "coachDetail": {
@@ -4684,6 +4694,188 @@
       "size": "Altas",
       "week": "S{k}",
       "cellTitle": "{active} de {size}"
+    }
+  },
+  "crmAdmin": {
+    "title": "CRM de coaches",
+    "subtitle": "A quién contactamos, en qué estado está cada coach y cuándo toca el próximo contacto. Convertir en coach agrega el email a la allowlist.",
+    "backToList": "Volver al CRM",
+    "list": {
+      "import": "Importar CSV",
+      "new": "Nuevo lead",
+      "loadError": "No se pudo cargar el CRM: {error}",
+      "count": "{count, plural, =0 {Sin leads.} one {# lead.} other {# leads.}}",
+      "countTruncated": "Se muestran {shown} de {total} leads: afiná el filtro para ver el resto.",
+      "windowTruncated": "Hay más de 500 leads; la lista mira sólo los 500 editados más recientemente.",
+      "emptyAll": "Todavía no hay leads. Cargá el primero a mano o importá un CSV.",
+      "emptyFiltered": "Ningún lead coincide con el filtro."
+    },
+    "funnel": {
+      "label": "Embudo por estado",
+      "all": "Todos · {count}"
+    },
+    "filters": {
+      "anySource": "Cualquier fuente",
+      "anyOwner": "Cualquier owner",
+      "anyCity": "Cualquier ciudad",
+      "search": "Buscar",
+      "searchPlaceholder": "Nombre, marca, ciudad, Instagram, email…",
+      "owner": "Owner",
+      "source": "Fuente",
+      "city": "Ciudad",
+      "dueToday": "Vence hoy",
+      "apply": "Filtrar",
+      "clear": "Limpiar"
+    },
+    "columns": {
+      "lead": "Lead",
+      "city": "Ciudad",
+      "source": "Fuente",
+      "clients": "Clientes",
+      "estimated": "Est. USD/mes",
+      "owner": "Owner",
+      "nextFollowUp": "Próximo seguimiento",
+      "lastContact": "Último contacto"
+    },
+    "status": {
+      "nuevo": "Nuevo",
+      "contactado": "Contactado",
+      "respondio": "Respondió",
+      "demo": "Demo",
+      "prueba": "Prueba",
+      "activo": "Activo",
+      "sin_respuesta": "Sin respuesta",
+      "no_interesado": "No interesado",
+      "no_encaja": "No encaja"
+    },
+    "source": {
+      "instagram": "Instagram",
+      "referido": "Referido",
+      "formulario": "Formulario",
+      "evento": "Evento",
+      "otro": "Otro"
+    },
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "instagram": "Instagram",
+      "llamada": "Llamada"
+    },
+    "activity": {
+      "created": "Lead creado",
+      "updated": "Datos editados",
+      "note": "Nota",
+      "status": "Cambio de estado",
+      "contact": "Contacto",
+      "import": "Importado",
+      "converted": "Convertido en coach"
+    },
+    "fields": {
+      "name": "Nombre",
+      "namePlaceholder": "Nombre y apellido",
+      "brand": "Gimnasio / marca",
+      "brandPlaceholder": "Studio, box, marca personal…",
+      "city": "Ciudad",
+      "country": "País",
+      "instagram": "Instagram",
+      "instagramHint": "Handle o link del perfil; se guarda sin @ y en minúsculas.",
+      "whatsapp": "WhatsApp",
+      "whatsappHint": "Con código de país (+54…). Sin código se asume Argentina.",
+      "email": "Email",
+      "website": "Sitio web",
+      "clientsEstimate": "Clientes estimados",
+      "clientsEstimateHint": "Cuántos clientes dice tener; define el USD/mes estimado.",
+      "source": "Fuente",
+      "owner": "Owner",
+      "ownerHint": "Email del admin que lo sigue.",
+      "nextFollowUp": "Próximo seguimiento",
+      "notes": "Notas",
+      "notesHint": "Nota fija del lead; lo que pasa día a día va en la línea de tiempo."
+    },
+    "export": {
+      "button": "Exportar CSV",
+      "pending": "Exportando…",
+      "done": "{count, plural, =0 {Sin leads para exportar.} one {# lead exportado.} other {# leads exportados.}}"
+    },
+    "new": {
+      "title": "Nuevo lead",
+      "subtitle": "Alta manual de un coach prospecto. Si ya existe uno con el mismo Instagram, email o WhatsApp, te avisa.",
+      "submit": "Crear lead",
+      "pending": "Creando…"
+    },
+    "detail": {
+      "sourceLine": "Fuente:",
+      "ownerLine": "Owner:",
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "website": "Sitio",
+      "pricingHint": "USD 2 por cliente hasta 10, USD 1 desde el 11.",
+      "dueBadge": "Vencido / hoy",
+      "statusTitle": "Estado",
+      "statusDescription": "Un click cambia el estado y queda en la línea de tiempo. «Activo» sólo con «Convertir en coach».",
+      "activoOnlyViaConvert": "A activo se llega con «Convertir en coach».",
+      "contactTitle": "Registrar contacto",
+      "contactDescription": "Sella el último contacto; si estaba en «Nuevo», pasa a «Contactado».",
+      "contactHint": "Los botones de arriba (WhatsApp, Email) abren el mensaje con la plantilla; registrá acá que lo mandaste.",
+      "saving": "Guardando…",
+      "followUpTitle": "Próximo seguimiento",
+      "followUpDescription": "Aparece en «Vence hoy» y en el home del admin cuando llega el día.",
+      "followUpSave": "Guardar fecha",
+      "followUpClear": "Quitar",
+      "noteTitle": "Agregar nota",
+      "notePlaceholder": "Qué dijo, qué quedó pendiente…",
+      "noteSubmit": "Guardar nota",
+      "editTitle": "Datos del lead",
+      "editDescription": "Se guardan normalizados; el USD/mes estimado se recalcula.",
+      "editSubmit": "Guardar cambios"
+    },
+    "convert": {
+      "title": "Convertir en coach",
+      "description": "Agrega el email a la allowlist de coaches, pasa el lead a «Activo» y guarda el uid si ya inició sesión.",
+      "doneDescription": "Este lead ya es coach.",
+      "openCoach": "Abrir la ficha del coach",
+      "waitingLogin": "Está en la allowlist; el uid se completa cuando inicie sesión en el backoffice.",
+      "confirm": "¿Agregar {email} a la allowlist de coaches y marcar el lead como activo?",
+      "submit": "Convertir en coach",
+      "pending": "Convirtiendo…",
+      "needsEmail": "Necesita un email para convertirse en coach."
+    },
+    "timeline": {
+      "title": "Línea de tiempo",
+      "empty": "Todavía no hay actividad."
+    },
+    "import": {
+      "title": "Importar leads desde CSV",
+      "subtitle": "Pegá o subí el archivo, revisá la previsualización y confirmá. Deduplica por Instagram, email y WhatsApp.",
+      "columnsTitle": "Columnas",
+      "columnsDescription": "La primera fila es el encabezado. `name` es obligatoria; las demás son opcionales y se reconocen también en español (nombre, ciudad, telefono, estado…).",
+      "columnsHint": "source: instagram | referido | formulario | evento | otro · status: nuevo | contactado | respondio | demo | prueba | sin_respuesta | no_interesado | no_encaja (activo sólo por conversión) · next_follow_up: AAAA-MM-DD o DD/MM/AAAA.",
+      "downloadTemplate": "Descargar plantilla",
+      "inputTitle": "Archivo",
+      "inputDescription": "Hasta 2000 filas. Separador coma o punto y coma.",
+      "fileLabel": "Elegir archivo CSV",
+      "pastePlaceholder": "name,brand,city,instagram,whatsapp,email,clients_estimate,source\nAna Pérez,Studio AP,Córdoba,@anaperez.fit,+54 9 351 555 5555,ana@example.com,12,instagram",
+      "pasteLabel": "Contenido del CSV",
+      "preview": "Previsualizar",
+      "previewing": "Analizando…",
+      "previewTitle": "Previsualización",
+      "previewSummary": "{create, plural, one {# lead nuevo} other {# leads nuevos}} · {duplicates, plural, one {# duplicado} other {# duplicados}} · {invalid, plural, one {# fila inválida} other {# filas inválidas}}.",
+      "unknownHeaders": "Columnas ignoradas: {headers}.",
+      "duplicatesTitle": "Duplicados",
+      "duplicatesSkip": "Omitir",
+      "duplicatesUpdate": "Completar el lead existente con los campos vacíos",
+      "colLine": "Línea",
+      "colAction": "Acción",
+      "actionCreate": "Crear",
+      "actionUpdate": "Actualizar",
+      "actionSkip": "Omitir",
+      "actionInvalid": "Inválida",
+      "openExisting": "ver existente",
+      "previewTruncated": "Se muestran {shown} de {total} filas.",
+      "commit": "Importar",
+      "committing": "Importando…",
+      "resultTitle": "Importación terminada",
+      "resultSummary": "{created} creados · {updated} actualizados · {skipped} omitidos · {invalid} inválidos."
     }
   },
   "blog": {
