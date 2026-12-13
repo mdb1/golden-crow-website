@@ -83,7 +83,8 @@
     "nutrition": "Nutrición",
     "challenges": "Desafíos",
     "payments": "Pagos",
-    "crmAdmin": "CRM de coaches"
+    "crmAdmin": "CRM de coaches",
+    "billingAdmin": "Facturación de coaches"
   },
   "shell": {
     "eyebrow": "Golden Crow",
@@ -3274,6 +3275,15 @@
         "dueDescription": "{count, plural, =0 {Ningún seguimiento vence hoy.} one {# seguimiento vence hoy o está atrasado.} other {# seguimientos vencen hoy o están atrasados.}}",
         "dueOpenAll": "Ver todos los que vencen",
         "dueUnavailable": "No se pudieron leer los seguimientos."
+      },
+      "billing": {
+        "title": "Facturación de coaches",
+        "description": "Lo que se le cobra a cada coach por mes (clientes activos × tarifa) y qué quedó cobrado.",
+        "mrr": "MRR de {month}: USD {amount}",
+        "pending": "{count, plural, =0 {Nada pendiente de cobro.} one {# coach pendiente de cobro (USD {amount}).} other {# coaches pendientes de cobro (USD {amount}).}}",
+        "notComputed": "{month} todavía no se calculó: corre solo el día 1 a las 06:00 (hora de Buenos Aires).",
+        "unavailable": "No se pudo leer la facturación.",
+        "open": "Abrir facturación"
       }
     },
     "coachDetail": {
@@ -4883,5 +4893,73 @@
     "howItWorks": "¿Cómo funciona?",
     "coachGuides": "Guías para coaches",
     "opensBlog": "Abre el blog de Corvo en una pestaña nueva"
+  },
+  "billingAdmin": {
+    "title": "Facturación de coaches",
+    "subtitle": "Clientes activos de cada coach en el mes × tarifa (USD 2 por cliente hasta 10, USD 1 desde el 11). Los números los calcula la function de Corvo; acá se marca qué se cobró.",
+    "loadError": "No se pudo leer la facturación: {error}",
+    "partial": "Mes en curso: los números son parciales hasta que cierre el mes.",
+    "unknownCoach": "Coach sin perfil",
+    "computedAt": "Calculado {date}",
+    "month": {
+      "label": "Mes",
+      "previous": "Mes anterior",
+      "next": "Mes siguiente"
+    },
+    "columns": {
+      "coach": "Coach",
+      "activeClients": "Clientes activos",
+      "amount": "Importe",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "tiers": "{tier1} × USD 2 + {tier2} × USD 1",
+    "status": {
+      "pendiente": "Pendiente",
+      "cobrado": "Cobrado",
+      "exento": "Exento"
+    },
+    "actions": {
+      "markPaid": "Marcar cobrado",
+      "exempt": "Exento",
+      "backToPending": "Volver a pendiente",
+      "noteLabel": "Nota",
+      "notePlaceholder": "Nota (opcional)",
+      "paidOn": "Cobrado el {date}",
+      "openClients": "Ver clientes",
+      "saving": "Guardando…"
+    },
+    "totals": {
+      "label": "Totales del mes",
+      "mrr": "MRR del mes",
+      "cobrado": "Cobrado",
+      "pendiente": "Pendiente",
+      "exento": "Exento",
+      "activeClients": "Clientes activos",
+      "coaches": "{count, plural, =0 {Ningún coach con clientes activos} one {# coach con clientes activos} other {# coaches con clientes activos}}"
+    },
+    "empty": {
+      "title": "{month} todavía no se calculó",
+      "description": "La facturación se calcula sola el día 1 de cada mes a las 06:00 (hora de Buenos Aires) y cierra el mes anterior. Si no querés esperar —o es el mes en curso— calculalo ahora."
+    },
+    "recompute": {
+      "button": "Recalcular mes",
+      "now": "Calcular ahora",
+      "pending": "Calculando…",
+      "confirm": "¿Recalcular {month}? Se actualizan los clientes activos y los importes; el estado de cobro y las notas no se tocan.",
+      "done": "{month} calculado: {coaches} coaches, {clients} clientes activos, USD {amount}.",
+      "errors": {
+        "forbidden": "Sólo un admin puede recalcular la facturación.",
+        "invalid_month": "Ese mes no se puede calcular (¿es un mes futuro?).",
+        "unavailable": "La función de facturación no respondió. Probá de nuevo en un rato.",
+        "generic": "No se pudo recalcular el mes."
+      }
+    },
+    "export": {
+      "button": "Exportar CSV",
+      "pending": "Exportando…",
+      "done": "{count, plural, =0 {Sin filas para exportar.} one {# fila exportada.} other {# filas exportadas.}}"
+    },
+    "crmLink": "Ver su facturación"
   }
 }
