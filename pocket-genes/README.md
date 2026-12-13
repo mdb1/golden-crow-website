@@ -133,6 +133,6 @@ seed o la captura queda pendiente).
 
 ## Regla: cada feature lleva su post
 
-Las capturas salen de `scripts/blog-shots.mjs <slug> <dir-raw>` (#582) sobre los PNG de
-`gc-fitness/scripts/marketing-capture.sh`. La regla «cada feature lleva su post», el contrato de
+Las capturas salen de `scripts/blog-shots.mjs --raw <dir-raw>` (#582) sobre los PNG de
+`gc-fitness/scripts/marketing-capture.sh` y de `backoffice/scripts/blog-shots/run.sh`. La regla «cada feature lleva su post», el contrato de
 frontmatter y la convención de slugs están en el `README.md` raíz → "Blog de Corvo".
