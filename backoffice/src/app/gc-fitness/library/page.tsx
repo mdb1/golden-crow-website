@@ -16,8 +16,10 @@ import { getCurrentTrainer } from "@/lib/gc-fitness/auth-helpers";
 import { civilDateToday } from "@/lib/gc-fitness/civil-date";
 import { getTrainerTimezone } from "@/lib/gc-fitness/trainer-timezone";
 import { listClients } from "@/lib/gc-fitness/client-roster";
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { PageHeader } from "@/components/gc-fitness/page-header";
 import { PillTabs } from "@/components/gc-fitness/pill-tabs";
+import type { BlogSlug } from "@/lib/gc-fitness/blog-links";
 
 import { TemplatesQueryProvider } from "../templates/providers";
 import { TemplatesLibraryClient } from "../templates/client";
@@ -35,6 +37,15 @@ export const generateMetadata = () => sectionMetadata("library");
 export const dynamic = "force-dynamic";
 
 type LibraryTab = "workouts" | "exercises" | "habits" | "nutrition";
+
+// #587 — the blog post(s) each tab links from its header («Guía»). Workouts gets both
+// the assign guide and the library + generator one; the rest map one-to-one.
+const LIBRARY_TAB_GUIDES: Record<LibraryTab, BlogSlug[]> = {
+  workouts: ["coaches-asignar-rutinas", "coaches-biblioteca-y-generador"],
+  exercises: ["coaches-biblioteca-y-generador"],
+  habits: ["coaches-habitos"],
+  nutrition: ["coaches-nutricion"],
+};
 
 function resolveTab(raw: string | undefined): LibraryTab {
   if (raw === "exercises" || raw === "habits" || raw === "nutrition") return raw;
@@ -67,6 +78,9 @@ export default async function LibraryPage({ searchParams }: LibraryPageProps) {
       <PageHeader
         title={tNav("library")}
         subtitle={tNav("contentSectionDescription")}
+        actions={LIBRARY_TAB_GUIDES[tab].map((slug) => (
+          <BlogLink key={slug} slug={slug} />
+        ))}
       />
 
       <PillTabs

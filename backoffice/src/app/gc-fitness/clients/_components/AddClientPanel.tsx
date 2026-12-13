@@ -15,6 +15,7 @@ import { UserPlus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { PageHeader } from "@/components/gc-fitness/page-header";
 import { ProvisionClientForm } from "./ProvisionClientForm";
 
@@ -34,14 +35,18 @@ export function AddClientPanel({
         title={title}
         subtitle={subtitle}
         actions={
-          <Button
-            className="gap-2 rounded-full"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-          >
-            {open ? <X className="size-4" /> : <UserPlus className="size-4" />}
-            {t("submitCta")}
-          </Button>
+          <>
+            {/* #587 — how inviting works (same email rule, what the client sees). */}
+            <BlogLink slug="coaches-invitar-clientes" />
+            <Button
+              className="gap-2 rounded-full"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+            >
+              {open ? <X className="size-4" /> : <UserPlus className="size-4" />}
+              {t("submitCta")}
+            </Button>
+          </>
         }
       />
       {open ? <ProvisionClientForm /> : null}

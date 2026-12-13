@@ -29,6 +29,8 @@ import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users } from "lucide-react";
 
+import { BlogLink } from "@/components/gc-fitness/blog-link";
+
 /**
  * Trainer roster empty state. Rendered by RosterTable.tsx when its
  * `rows` prop is empty — short-circuits the TanStack table setup so we
@@ -47,6 +49,8 @@ export function RosterEmptyState() {
         <p className="max-w-md text-center text-sm text-muted-foreground">
           {t("rosterBody")}
         </p>
+        {/* #587 — first client? The invite guide. */}
+        <BlogLink slug="coaches-invitar-clientes" label="howItWorks" className="mt-1" />
       </CardContent>
     </Card>
   );

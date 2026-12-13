@@ -29,6 +29,8 @@ import {
   Users,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
@@ -736,6 +738,8 @@ export function HabitsLibraryClient({
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
             <p className="font-medium">{t("emptyHeadline")}</p>
             <p className="text-sm text-muted-foreground">{t("emptySubtitle")}</p>
+            {/* #587 — the habits guide, for a coach who has none yet. */}
+            <BlogLink slug="coaches-habitos" label="howItWorks" className="mt-1" />
           </CardContent>
         </Card>
       ) : isFilteredEmpty ? (

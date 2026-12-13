@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 
-import { WIKI_COPY, WIKI_LINKS, pick, type WikiLink } from "./wiki-data";
+import { WIKI_COPY, WIKI_LINKS, pick, wikiLinkHref, type WikiLink } from "./wiki-data";
 
 export function WikiLinkCards({ locale }: { locale: string }) {
   return (
@@ -25,11 +25,12 @@ export function WikiLinkCards({ locale }: { locale: string }) {
 
 function WikiLinkCard({ link, locale }: { link: WikiLink; locale: string }) {
   const [copied, setCopied] = useState(false);
-  const showUrl = !link.href.startsWith("mailto:");
+  const href = wikiLinkHref(locale, link);
+  const showUrl = !href.startsWith("mailto:");
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link.href);
+      await navigator.clipboard.writeText(href);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -44,7 +45,7 @@ function WikiLinkCard({ link, locale }: { link: WikiLink; locale: string }) {
     >
       <div className="flex items-start gap-3">
         <a
-          href={link.href}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="min-w-0 flex-1"
@@ -57,7 +58,7 @@ function WikiLinkCard({ link, locale }: { link: WikiLink; locale: string }) {
           </p>
         </a>
         <a
-          href={link.href}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={pick(locale, WIKI_COPY.openLink)}
@@ -71,9 +72,9 @@ function WikiLinkCard({ link, locale }: { link: WikiLink; locale: string }) {
         <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
           <span
             className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
-            title={link.href}
+            title={href}
           >
-            {link.href}
+            {href}
           </span>
           <button
             type="button"

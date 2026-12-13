@@ -36,6 +36,7 @@ import { ArrowLeft } from "lucide-react";
 import { ChatThreadList } from "./_components/ChatThreadList";
 import { ChatConversation } from "./_components/ChatConversation";
 import { Button } from "@/components/ui/button";
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 
 export interface ClientRosterEntry {
   uid: string;
@@ -132,8 +133,10 @@ export function ChatInboxClient({
             />
           </>
         ) : (
-          <div className="flex h-full items-center justify-center p-8 text-center text-base text-muted-foreground">
-            {t("selectThread")}
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-base text-muted-foreground">
+            <p>{t("selectThread")}</p>
+            {/* #587 — the chat guide (quick replies, nudges, what the client sees). */}
+            <BlogLink slug="coaches-chat" label="howItWorks" />
           </div>
         )}
       </div>
