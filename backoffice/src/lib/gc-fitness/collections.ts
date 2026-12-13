@@ -284,6 +284,13 @@ export const FirestoreCollections = {
   coachCrmLeads: "coach_crm_leads",
   /** Subcolección `coach_crm_leads/{id}/activities/{id}`: la línea de tiempo del lead. */
   coachCrmActivities: "activities",
+
+  // ── Facturación de coaches (golden-crow-website#586, gc-fitness #1812) ───
+  // `{coachId}_{YYYY-MM}`. Los números los escribe la function `computeCoachBilling`
+  // (gc-fitness); `status` / `paidAt` / `note` el admin desde
+  // `/gc-fitness/admin/billing`. Reglas: sólo claim `admin`. Campos en
+  // `coach-billing-model.ts`.
+  coachBillingMonths: "coach_billing_months",
 } as const;
 
 /**
