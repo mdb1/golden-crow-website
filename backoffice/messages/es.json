@@ -4783,7 +4783,7 @@
       "email": "Email",
       "website": "Sitio web",
       "clientsEstimate": "Clientes estimados",
-      "clientsEstimateHint": "Cuántos alumnos dice tener; define el USD/mes estimado.",
+      "clientsEstimateHint": "Cuántos clientes dice tener; define el USD/mes estimado.",
       "source": "Fuente",
       "owner": "Owner",
       "ownerHint": "Email del admin que lo sigue.",
