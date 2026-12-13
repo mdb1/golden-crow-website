@@ -10,6 +10,8 @@
 // without a `loomId` renders as a "coming soon" placeholder, so the section
 // structure can ship before every clip is recorded.
 
+import { blogIndexUrl } from "@/lib/gc-fitness/blog-links";
+
 export type Localized = { es: string; en: string };
 
 export type WikiVideo = {
@@ -48,9 +50,17 @@ export type WikiLink = {
   id: string;
   label: Localized;
   description: Localized;
-  /** Absolute URL (http(s) or mailto:). Always opened in a new tab. */
-  href: string;
+  /**
+   * Absolute URL (http(s) or mailto:). Always opened in a new tab. A `Localized`
+   * href is picked by locale (#587 — the public blog has an `/en/` prefix).
+   */
+  href: string | Localized;
 };
+
+/** The href of a link for this locale (a plain string is the same in both). */
+export function wikiLinkHref(locale: string, link: WikiLink): string {
+  return typeof link.href === "string" ? link.href : pick(locale, link.href);
+}
 
 export type WikiFaq = {
   /** Stable anchor id used for the table-of-contents deep links (#id). */
@@ -281,6 +291,21 @@ export const WIKI_GROUPS: WikiGroup[] = [
 
 // Useful links — each opens in a new tab. Order matters (rendered as-is).
 export const WIKI_LINKS: WikiLink[] = [
+  // #587 — the written guides. First on purpose: the wiki is the video side of the help
+  // center, the blog is the text side, and each section's post is also linked from its
+  // own page in the portal.
+  {
+    id: "link-blog",
+    label: { es: "Blog de Corvo: guías para coaches", en: "Corvo blog: coach guides" },
+    description: {
+      es: "Guías escritas, paso a paso, de cada sección del portal, y las novedades de cada versión.",
+      en: "Written step-by-step guides to every section of the portal, plus what changed in each release.",
+    },
+    href: {
+      es: blogIndexUrl("es", "coaches"),
+      en: blogIndexUrl("en", "coaches"),
+    },
+  },
   {
     id: "link-dashboard",
     label: { es: "Dashboard de Corvo", en: "Corvo dashboard" },

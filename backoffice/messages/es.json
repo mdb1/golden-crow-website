@@ -61,6 +61,7 @@
     "chat": "Chat",
     "settings": "Configuración",
     "wiki": "Wiki",
+    "guides": "Guías para coaches",
     "clientsSection": "Clientes",
     "clientsSectionDescription": "Plantel y vista detallada por cliente.",
     "contentSection": "Contenido",
@@ -4684,5 +4685,11 @@
       "week": "S{k}",
       "cellTitle": "{active} de {size}"
     }
+  },
+  "blog": {
+    "guide": "Guía",
+    "howItWorks": "¿Cómo funciona?",
+    "coachGuides": "Guías para coaches",
+    "opensBlog": "Abre el blog de Corvo en una pestaña nueva"
   }
 }

@@ -7,6 +7,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  Compass,
   ClipboardCheck,
   Home,
   Library,
@@ -17,7 +18,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { GOLDENCROW_LOGO_DATA_URI } from "@/components/gc-fitness/goldencrow-logo-data";
 
@@ -42,6 +43,7 @@ import {
   CommandPaletteProvider,
   CommandPaletteTrigger,
 } from "@/components/gc-fitness/command-palette";
+import { blogIndexUrl } from "@/lib/gc-fitness/blog-links";
 import { useTrainerChats } from "@/lib/gc-fitness/chat-listener";
 import { useActiveWorkoutSummaries } from "@/lib/gc-fitness/live-workout-listener";
 import { useNewClientActivationBadges } from "@/lib/gc-fitness/new-client-activation-listener";
@@ -76,6 +78,11 @@ type NavLeaf = {
   matchPaths?: string[];
   /** Renders as an anchor that opens in a new tab (e.g. the public Wiki). */
   external?: boolean;
+  /**
+   * #587 — the href depends on the coach's locale (the public blog has an `/en/`
+   * prefix); resolved in the component, where `useLocale()` is available.
+   */
+  hrefForLocale?: (locale: string) => string;
 };
 type NavSection = { sectionKey: string; items: NavLeaf[] };
 
@@ -121,6 +128,16 @@ const NAV_SECTIONS: NavSection[] = [
         icon: BookOpen,
         external: true,
       },
+      // #587 — «Guías para coaches»: the public Corvo blog, filtered to the coaches
+      // audience. Every section's post is also linked from its own page header
+      // (`BlogLink`); this is the hub.
+      {
+        labelKey: "guides",
+        href: "blog:coaches",
+        icon: Compass,
+        external: true,
+        hrefForLocale: (locale) => blogIndexUrl(locale, "coaches"),
+      },
     ],
   },
 ];
@@ -142,6 +159,7 @@ export function GCFitnessShell({
   openReportsCount?: number;
 }) {
   const pathname = usePathname();
+  const locale = useLocale();
   const t = useTranslations("shell");
   const tNav = useTranslations("nav");
   const shellHidden = HIDDEN_SHELL_PATHS.has(pathname);
@@ -278,7 +296,7 @@ export function GCFitnessShell({
                       {section.items.map((item) => (
                         <SidebarMenuItem key={item.href}>
                           <SidebarNavLink
-                            href={item.href}
+                            href={item.hrefForLocale ? item.hrefForLocale(locale) : item.href}
                             label={tNav(item.labelKey)}
                             isActive={isItemActive(item)}
                             icon={<item.icon className="h-4 w-4" />}

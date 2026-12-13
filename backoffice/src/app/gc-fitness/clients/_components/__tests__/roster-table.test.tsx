@@ -277,7 +277,11 @@ describe("RosterTable — an empty roster", () => {
     // A blank page reads as a loading failure; the empty state tells the coach
     // what to do next.
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    // The only link is the «How does it work?» guide to the blog post on inviting
+    // clients (#587) — no client rows, no pagination.
+    const links = screen.queryAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("data-blog-slug", "coaches-invitar-clientes");
   });
 });
 

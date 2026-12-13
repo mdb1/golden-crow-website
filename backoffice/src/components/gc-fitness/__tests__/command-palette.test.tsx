@@ -137,6 +137,23 @@ describe("CommandPalette (#496)", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/gc-fitness/chat?chatId=c-bruno");
   });
 
+  it("#587 — «Coach guides» opens the public blog in a new tab instead of pushing a route", async () => {
+    const open = jest.spyOn(window, "open").mockImplementation(() => null);
+    renderPalette();
+    pressCtrlK();
+    const input = await screen.findByLabelText("Search the coach portal");
+    fireEvent.change(input, { target: { value: "guides" } });
+    fireEvent.click(await screen.findByText("Coach guides"));
+    expect(open).toHaveBeenCalledWith(
+      "https://goldencrowvs.com/en/gc-fitness/blog/#coaches",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(mockPush).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    open.mockRestore();
+  });
+
   it("still offers the pages when the index fails to load", async () => {
     mockGetIndex.mockResolvedValue({ ok: false, error: "Forbidden" });
     renderPalette();

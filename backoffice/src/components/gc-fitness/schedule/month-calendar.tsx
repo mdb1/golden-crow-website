@@ -43,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { filterClientsByQuery } from "@/lib/gc-fitness/client-name-search";
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { PageHeader } from "@/components/gc-fitness/page-header";
 import { PillTabs } from "@/components/gc-fitness/pill-tabs";
 import { ClientAvatar } from "@/components/gc-fitness/ClientAvatar";
@@ -461,9 +462,13 @@ export function MonthCalendar({
         title={tNav("schedule")}
         subtitle={t("headerSubtitle")}
         actions={
-          isFetching ? (
-            <span className="text-xs text-muted-foreground">{t("loading")}</span>
-          ) : null
+          <>
+            {isFetching ? (
+              <span className="text-xs text-muted-foreground">{t("loading")}</span>
+            ) : null}
+            {/* #587 — assigning from the calendar is the assign guide. */}
+            <BlogLink slug="coaches-asignar-rutinas" />
+          </>
         }
       />
 

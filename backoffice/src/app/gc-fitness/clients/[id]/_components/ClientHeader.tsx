@@ -34,6 +34,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { ClientAvatar } from "@/components/gc-fitness/ClientAvatar";
 
 export interface ClientHeaderProps {
@@ -101,13 +102,17 @@ export function ClientHeader({
       : cleanDisplayName;
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/gc-fitness/clients"
-        className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        {tNav("clients")}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href="/gc-fitness/clients"
+          className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          {tNav("clients")}
+        </Link>
+        {/* #587 — the follow-up guide (what to read on this page, and when to act). */}
+        <BlogLink slug="coaches-seguimiento" />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {/* Issue #193 — iOS-uploaded photos are BARE Storage paths

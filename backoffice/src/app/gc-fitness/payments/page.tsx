@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { BlogLink } from "@/components/gc-fitness/blog-link";
 import { PageHeader } from "@/components/gc-fitness/page-header";
 import { getCurrentTrainer } from "@/lib/gc-fitness/auth-helpers";
 import { status } from "@/lib/gc-fitness/billing";
@@ -70,7 +71,12 @@ export default async function PaymentsPage() {
 
   return (
     <div className="gc-page flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      {/* #587 — the payments guide («Guía»). */}
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={<BlogLink slug="coaches-cobros" />}
+      />
       <PaymentsClient
         rows={rows}
         plans={plans}
