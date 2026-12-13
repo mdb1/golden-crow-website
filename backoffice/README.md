@@ -943,6 +943,43 @@ Admin SDK, same pattern as the rest of the console (server actions +
 - Tests: `src/lib/gc-fitness/__tests__/coach-crm-*.test.ts`,
   `src/app/gc-fitness/admin/__tests__/crm-form-actions.test.ts`.
 
+### Coach billing (`/gc-fitness/admin/billing`, #586)
+
+How much to charge each coach per month and what has been collected, while
+billing is manual (epic #580). Admin-only, Admin SDK, same pattern as the CRM.
+
+- **Data**: `coach_billing_months/{coachId}_{YYYY-MM}` — schema in gc-fitness
+  `.planning/schemas/coach_billing_months.md`; decoder in
+  `src/lib/gc-fitness/coach-billing-model.ts`. **Split of writers, do not break
+  it**: the numbers (`activeClients`, `activeClientIds`, `amountUsd`,
+  `tier1Clients`, `tier2Clients`, `computedAt`) are written ONLY by the gc-fitness
+  function `computeCoachBilling` (#1812); the backoffice writes ONLY `status`
+  (`pendiente | cobrado | exento`), `paidAt` (now on `cobrado`, kept when it was
+  already `cobrado`, null otherwise), `note`, `updatedBy`, `updatedAt`
+  (`setBillingStatus`, + an `admin_operations` row `kind: billing_status`). A
+  recompute never touches the admin's fields.
+- **Month**: Buenos Aires civil month (UTC-3, like the function). `?month=` defaults
+  to the last CLOSED month; future months are refused; the current month is a
+  partial preview. `?coach=<uid>` highlights that row (the CRM lead links here when
+  it has `coachUid`; each row links to `/gc-fitness/admin/coaches/<uid>`).
+- **Computing**: the cron `computeCoachBillingMonthly` closes the previous month on
+  the 1st at 06:00 Buenos Aires. «Recalcular mes» / «Calcular ahora» calls the
+  deployed callable `https://us-central1-<project>.cloudfunctions.net/computeCoachBilling`
+  with `{ month, dryRun: false }` and the **admin's own ID token**
+  (`getCurrentAdminIdToken`; the callable requires the `admin` claim) — the same
+  HTTPS pattern as `coachWeeklySummary` / `analyzeCoachBilling`. Errors come back
+  as a reason (`billingAdmin.recompute.errors.*`). If the function isn't deployed
+  the button says «no respondió»; from a terminal: `cd functions && npm run
+  billing:coaches -- --month YYYY-MM` (gc-fitness).
+- **Reads**: one query (`where month == M`) + one `users/{coachId}` per row in
+  parallel for name/email (no `getAll`, it fails silently on Vercel).
+- **Totals**: MRR = sum of `amountUsd` of the month (every status), split into
+  cobrado / pendiente / exento, plus active clients. The admin home card shows the
+  last closed month's MRR and how many coaches are pending.
+- **CSV**: `exportBillingCsv(month)` (BOM + CRLF, formula-escaped like payments).
+- Tests: `src/lib/gc-fitness/__tests__/coach-billing-*.test.ts`,
+  `src/app/gc-fitness/admin/billing/__tests__/`.
+
 ### Platform health dashboard (`/gc-fitness/admin/health`, #566)
 
 A homemade Datadog: one traffic-light tile per endpoint and per **flow**, over
