@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import {
   listCoachesForAdmin,
@@ -8,6 +8,8 @@ import {
   previewCoachCascade,
 } from "@/lib/gc-fitness/admin-actions";
 import { getCurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
+import { loadBillingHomeSummary, type CoachBillingHomeSummary } from "@/lib/gc-fitness/coach-billing-actions";
+import { monthLabel } from "@/lib/gc-fitness/coach-billing-model";
 import { loadCoachCrmDueToday, type CoachCrmDueToday } from "@/lib/gc-fitness/coach-crm-actions";
 import { countOpenReports } from "@/lib/gc-fitness/moderation-actions";
 import { getTrainerTimezone } from "@/lib/gc-fitness/trainer-timezone";
@@ -80,6 +82,9 @@ export default async function AdminPage({
   // golden-crow-website#584 — CRM de coaches: los seguimientos vencidos/de hoy.
   const timeZone = await getTrainerTimezone();
   const crmDue: CoachCrmDueToday | null = await loadCoachCrmDueToday(timeZone).catch(() => null);
+  // golden-crow-website#586 — facturación de coaches: MRR del último mes cerrado + pendientes.
+  const billing: CoachBillingHomeSummary | null = await loadBillingHomeSummary().catch(() => null);
+  const locale = await getLocale();
   const tCorvo = await getTranslations("corvoAdmin");
   const tUsage = await getTranslations("usageAdmin");
   const t = await getTranslations("admin.home");
@@ -162,6 +167,35 @@ export default async function AdminPage({
           </CardContent>
         </Card>
       </section>
+
+      {/* golden-crow-website#586 — facturación mensual de coaches. */}
+      <Card className={billing && billing.pendientes > 0 ? "border-warning/50" : undefined} data-testid="admin-billing">
+        <CardHeader>
+          <CardTitle className="text-xl">{t("billing.title")}</CardTitle>
+          <CardDescription>{t("billing.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {billing === null ? (
+            <p className="text-sm text-muted-foreground">{t("billing.unavailable")}</p>
+          ) : billing.computed ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <p className="text-2xl font-semibold tabular-nums" data-testid="admin-billing-mrr">
+                {t("billing.mrr", { month: monthLabel(billing.month, locale), amount: billing.mrrUsd })}
+              </p>
+              <p className="text-muted-foreground" data-testid="admin-billing-pending">
+                {t("billing.pending", { count: billing.pendientes, amount: billing.pendienteUsd })}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("billing.notComputed", { month: monthLabel(billing.month, locale) })}</p>
+          )}
+          <Button asChild className="self-start">
+            <Link href={billing ? `/gc-fitness/admin/billing?month=${billing.month}` : "/gc-fitness/admin/billing"} data-testid="admin-billing-open">
+              {t("billing.open")}
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

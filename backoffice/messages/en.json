@@ -83,7 +83,8 @@
     "nutrition": "Nutrition",
     "challenges": "Challenges",
     "payments": "Payments",
-    "crmAdmin": "Coach CRM"
+    "crmAdmin": "Coach CRM",
+    "billingAdmin": "Coach billing"
   },
   "shell": {
     "eyebrow": "Golden Crow",
@@ -3274,6 +3275,15 @@
         "dueDescription": "{count, plural, =0 {No follow-up is due today.} one {# follow-up is due today or overdue.} other {# follow-ups are due today or overdue.}}",
         "dueOpenAll": "See every due follow-up",
         "dueUnavailable": "Follow-ups could not be read."
+      },
+      "billing": {
+        "title": "Coach billing",
+        "description": "What each coach is charged per month (active clients × rate) and what has been collected.",
+        "mrr": "{month} MRR: USD {amount}",
+        "pending": "{count, plural, =0 {Nothing pending collection.} one {# coach pending collection (USD {amount}).} other {# coaches pending collection (USD {amount}).}}",
+        "notComputed": "{month} has not been computed yet: it runs on its own on the 1st at 06:00 (Buenos Aires time).",
+        "unavailable": "Couldn't read billing.",
+        "open": "Open billing"
       }
     },
     "coachDetail": {
@@ -4883,5 +4893,73 @@
     "howItWorks": "How does it work?",
     "coachGuides": "Coach guides",
     "opensBlog": "Opens the Corvo blog in a new tab"
+  },
+  "billingAdmin": {
+    "title": "Coach billing",
+    "subtitle": "Each coach's active clients in the month × rate (USD 2 per client up to 10, USD 1 from the 11th). The numbers come from Corvo's function; here you mark what was collected.",
+    "loadError": "Couldn't read billing: {error}",
+    "partial": "Current month: the numbers are partial until the month closes.",
+    "unknownCoach": "Coach without a profile",
+    "computedAt": "Computed {date}",
+    "month": {
+      "label": "Month",
+      "previous": "Previous month",
+      "next": "Next month"
+    },
+    "columns": {
+      "coach": "Coach",
+      "activeClients": "Active clients",
+      "amount": "Amount",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "tiers": "{tier1} × USD 2 + {tier2} × USD 1",
+    "status": {
+      "pendiente": "Pending",
+      "cobrado": "Collected",
+      "exento": "Exempt"
+    },
+    "actions": {
+      "markPaid": "Mark collected",
+      "exempt": "Exempt",
+      "backToPending": "Back to pending",
+      "noteLabel": "Note",
+      "notePlaceholder": "Note (optional)",
+      "paidOn": "Collected on {date}",
+      "openClients": "View clients",
+      "saving": "Saving…"
+    },
+    "totals": {
+      "label": "Month totals",
+      "mrr": "Month MRR",
+      "cobrado": "Collected",
+      "pendiente": "Pending",
+      "exento": "Exempt",
+      "activeClients": "Active clients",
+      "coaches": "{count, plural, =0 {No coaches with active clients} one {# coach with active clients} other {# coaches with active clients}}"
+    },
+    "empty": {
+      "title": "{month} has not been computed yet",
+      "description": "Billing is computed automatically on the 1st of each month at 06:00 (Buenos Aires time) and closes the previous month. If you don't want to wait — or it's the current month — compute it now."
+    },
+    "recompute": {
+      "button": "Recompute month",
+      "now": "Compute now",
+      "pending": "Computing…",
+      "confirm": "Recompute {month}? Active clients and amounts are updated; collection status and notes are left alone.",
+      "done": "{month} computed: {coaches} coaches, {clients} active clients, USD {amount}.",
+      "errors": {
+        "forbidden": "Only an admin can recompute billing.",
+        "invalid_month": "That month can't be computed (is it in the future?).",
+        "unavailable": "The billing function didn't respond. Try again in a while.",
+        "generic": "Couldn't recompute the month."
+      }
+    },
+    "export": {
+      "button": "Export CSV",
+      "pending": "Exporting…",
+      "done": "{count, plural, =0 {No rows to export.} one {# row exported.} other {# rows exported.}}"
+    },
+    "crmLink": "View their billing"
   }
 }

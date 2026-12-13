@@ -233,6 +233,21 @@ export async function getCurrentTrainerIdToken(): Promise<{
   return { uid: session.uid, idToken: session.idToken };
 }
 
+/**
+ * The ADMIN's own Firebase ID token, for admin-only callables (golden-crow-website#586:
+ * `computeCoachBilling` checks `request.auth.token.admin === true`). Same cookie
+ * session as `getCurrentTrainerIdToken`; throws `Error("Forbidden")` unless the
+ * session holds the `admin` role.
+ */
+export async function getCurrentAdminIdToken(): Promise<{
+  uid: string;
+  idToken: string;
+}> {
+  const session = await readVerifiedSession();
+  if (!session.roles.includes("admin")) throw new Error("Forbidden");
+  return { uid: session.uid, idToken: session.idToken };
+}
+
 export async function getCurrentAdmin(): Promise<CurrentAdmin> {
   const user = await getCurrentGCFitnessUser();
   if (!user.isAdmin) {
