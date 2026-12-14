@@ -5,23 +5,26 @@
 // (`pocket-genes/src/data/coach-pricing-vectors.json`, que leen los tests de los DOS
 // lados). Un cambio acá va al otro archivo en el mismo commit.
 //
-// Decisión del dueño (2026-12-11): USD por mes, por cliente activo, en tramos
-// MARGINALES — USD 2 por cada uno de los primeros 10 clientes y USD 1 por cada
-// cliente desde el 11. Sin cargo fijo ni de alta; los clientes no pagan nada.
-// 10 clientes = USD 20; 11 = USD 21; 25 = USD 35.
+// Decisión del dueño (2026-12-13, reemplaza la de 2026-12-11): USD por mes, por
+// cliente activo — los primeros 3 clientes son GRATIS (una prueba sin límite de
+// tiempo) y cada cliente activo desde el 4.º cuesta USD 1. Sin cargo fijo ni de
+// alta; los clientes no pagan nada. 3 clientes = USD 0; 10 = USD 7; 25 = USD 22.
+//
+// Los 3 gratis son también el cupo inicial de cada coach (`coach_plans`, #650):
+// sin plan cargado, un coach puede tener hasta 3 clientes.
 //
 // «Cliente activo» = vinculado al coach y con al menos un entreno o un hábito
 // registrado en el mes. Contarlos es trabajo del CRM; acá sólo se tarifa el número.
 
-export const COACH_PRICE_TIER1_USD = 2;
-export const COACH_PRICE_TIER2_USD = 1;
-export const COACH_PRICE_TIER1_LIMIT = 10;
+export const FREE_CLIENTS_PER_COACH = 3;
+export const COACH_PRICE_PER_CLIENT_USD = 1;
 
 export interface CoachPricingBreakdown {
-  tier1Clients: number;
-  tier1Usd: number;
-  tier2Clients: number;
-  tier2Usd: number;
+  /** Clientes que entran en los gratis (0 a FREE_CLIENTS_PER_COACH). */
+  freeClients: number;
+  /** Clientes que se cobran (desde el 4.º). */
+  paidClients: number;
+  paidUsd: number;
   totalUsd: number;
   /** Promedio por cliente, redondeado a centavos. 0 sin clientes. */
   averagePerClientUsd: number;
@@ -32,25 +35,21 @@ function normalizeClients(clients: number): number {
   return Math.floor(clients);
 }
 
-/** Importe mensual en USD para `clients` clientes activos. */
+/** Importe mensual en USD para `clients` clientes activos: `max(n − 3, 0) × 1`. */
 export function coachMonthlyPriceUsd(clients: number): number {
   const n = normalizeClients(clients);
-  return (
-    COACH_PRICE_TIER1_USD * Math.min(n, COACH_PRICE_TIER1_LIMIT) +
-    COACH_PRICE_TIER2_USD * Math.max(n - COACH_PRICE_TIER1_LIMIT, 0)
-  );
+  return Math.max(n - FREE_CLIENTS_PER_COACH, 0) * COACH_PRICE_PER_CLIENT_USD;
 }
 
-/** El mismo importe, abierto por tramo, para la calculadora y la tabla de ejemplos. */
+/** El mismo importe, abierto en gratis y pagos, para la calculadora y la tabla de ejemplos. */
 export function coachPricingBreakdown(clients: number): CoachPricingBreakdown {
   const n = normalizeClients(clients);
-  const tier1Clients = Math.min(n, COACH_PRICE_TIER1_LIMIT);
-  const tier2Clients = Math.max(n - COACH_PRICE_TIER1_LIMIT, 0);
-  const tier1Usd = tier1Clients * COACH_PRICE_TIER1_USD;
-  const tier2Usd = tier2Clients * COACH_PRICE_TIER2_USD;
-  const totalUsd = tier1Usd + tier2Usd;
+  const freeClients = Math.min(n, FREE_CLIENTS_PER_COACH);
+  const paidClients = Math.max(n - FREE_CLIENTS_PER_COACH, 0);
+  const paidUsd = paidClients * COACH_PRICE_PER_CLIENT_USD;
+  const totalUsd = paidUsd;
   const averagePerClientUsd = n === 0 ? 0 : Math.round((totalUsd / n) * 100) / 100;
-  return { tier1Clients, tier1Usd, tier2Clients, tier2Usd, totalUsd, averagePerClientUsd };
+  return { freeClients, paidClients, paidUsd, totalUsd, averagePerClientUsd };
 }
 
 /**
