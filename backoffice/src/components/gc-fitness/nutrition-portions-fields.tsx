@@ -25,12 +25,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  MAX_PORTION_COUNT,
   MAX_PORTIONS_NOTE_LENGTH,
   MAX_PORTIONS_PER_MEAL,
   MAX_PORTION_GUIDE_LENGTH,
   NUTRITION_PORTION_GROUPS,
-  PORTION_COUNT_STEP,
   portionGroupLabel,
   type NutritionPortionGroup,
   type PortionDraft,
@@ -101,11 +99,9 @@ export function NutritionPortionsFields({
         >
           <Input
             className="w-20"
-            type="number"
+            // Text + decimal keyboard, not type="number": a coach in es types «0,5», and
+            // `parseDecimalInput` reads both separators (#451). Range/step are the schema's.
             inputMode="decimal"
-            min={PORTION_COUNT_STEP}
-            max={MAX_PORTION_COUNT}
-            step={PORTION_COUNT_STEP}
             aria-label={t("count")}
             value={row.count}
             onChange={(event) => patchRow(row.key, { count: event.target.value })}

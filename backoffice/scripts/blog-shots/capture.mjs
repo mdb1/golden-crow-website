@@ -66,6 +66,23 @@ async function scrollToTop(locator, offset = 24) {
 }
 const dialog = (page) => page.locator("[role=dialog]").last();
 
+/** Agrega filas de porción (`[grupo, cantidad]`) en la sección `<prefix>-portions` (#654). */
+async function fillPortions(page, prefix, rows) {
+  for (const [index, [group, count]] of rows.entries()) {
+    await page.getByTestId(`${prefix}-add-portion`).click();
+    await page.getByTestId(`${prefix}-portion-${index}-count`).fill(LOCALE === "es" ? count.replace(".", ",") : count);
+    if (group !== "protein") {
+      await page.getByTestId(`${prefix}-portion-${index}-group`).click();
+      await page.getByRole("option", { name: portionLabel(group), exact: true }).click();
+    }
+  }
+}
+const PORTION_LABELS = {
+  protein: ["Proteína", "Protein"], carbs: ["Carbohidrato", "Carb"], fat: ["Grasa", "Fat"],
+  dairy: ["Lácteo", "Dairy"], fruit: ["Fruta", "Fruit"], vegetable: ["Verdura", "Vegetable"], other: ["Otro", "Other"],
+};
+const portionLabel = (group) => PORTION_LABELS[group][LOCALE === "en" ? 1 : 0];
+
 // ── las capturas ──────────────────────────────────────────────────────────────────
 // `name` sin el sufijo de idioma; el archivo es `<name>-<locale>.png`.
 const SHOTS = [
@@ -110,6 +127,35 @@ const SHOTS = [
     await go(page, `/gc-fitness/clients/${MARTINA}/nutricion/mkt-plan-nutricion/editar`);
     // Arriba está el «qué querés editar» de la fase; el post muestra el objetivo y las comidas.
     await scrollToTop(page.getByText(t("clients.detail.nutrition.dailyTargets"), { exact: true }), 24);
+  } },
+  // website#654 — porciones por grupo. Arman el estado en el navegador (nada se guarda).
+  { slug: "coaches-nutricion", name: "05-porciones-comida-web", async run(page) {
+    await go(page, "/gc-fitness/library?tab=nutrition");
+    await page.getByTestId("nutrition-library-create").click();
+    await page.getByTestId("nutrition-meal-name").fill(L("Desayuno por porciones", "Breakfast by portions"));
+    await fillPortions(page, "nutrition-meal", [["protein", "1"], ["carbs", "1"], ["fat", "0.5"], ["dairy", "1"]]);
+    await page.getByTestId("nutrition-meal-portions-note").fill(L(
+      "1 proteína = 2 huevos o 150 g de yogur griego\n1 carbohidrato = 40 g de avena, 2 tostadas o 1 batata chica\n1 grasa = 10 almendras o 1/4 de palta",
+      "1 protein = 2 eggs or 150 g of Greek yogurt\n1 carb = 40 g of oats, 2 slices of toast or 1 small sweet potato\n1 fat = 10 almonds or 1/4 avocado",
+    ));
+    // El diálogo scrollea por dentro: centrar la sección de porciones en él.
+    await page.getByTestId("nutrition-meal-portions").evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await page.waitForTimeout(600);
+  } },
+  { slug: "coaches-nutricion", name: "06-porciones-asignar-web", async run(page) {
+    await go(page, `/gc-fitness/clients/${MARTINA}/nutricion/asignar`);
+    await page.getByLabel(t("clients.detail.nutrition.planName")).first().fill(L("Plan por porciones", "Portion plan"));
+    await page.locator("input[id^=meal-name-]").first().fill(L("Desayuno", "Breakfast"));
+    await fillPortions(page, "meal-0", [["protein", "1"], ["carbs", "1"], ["fat", "0.5"]]);
+    await page.getByTestId("meal-0-portions-note").fill(L(
+      "1 proteína = 2 huevos o 150 g de yogur; 1 carbohidrato = avena, arroz, tostadas, batata…",
+      "1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…",
+    ));
+    await page.getByTestId("nutrition-portion-guide").fill(L(
+      "1 proteína = 100 g de pollo, carne o pescado · 1 carbohidrato = ½ taza de arroz o pasta cocidos · 1 grasa = 1 cda de aceite de oliva",
+      "1 protein = 100 g of chicken, beef or fish · 1 carb = ½ cup of cooked rice or pasta · 1 fat = 1 tbsp of olive oil",
+    ));
+    await scrollToTop(page.getByTestId("meal-0-portions"), 160);
   } },
   { slug: "coaches-precios", name: "02-clientes-portal-web", async run(page) {
     await go(page, "/gc-fitness/clients");
