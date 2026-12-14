@@ -13,6 +13,8 @@ faq:
     a: "No. “There can never be two plans in force on the same day.” When you assign a phase that overlaps, the dashboard shows what happens to the previous one: it is trimmed, superseded, or its start moves."
   - q: "Do they get a notification when I assign the plan?"
     a: "No. The plan appears in their app. What they can receive are reminders they set up themselves: “Once a day” or “One per meal”, never both, and only for meals they haven't marked yet."
+  - q: "Can I load portions by food group instead of specific foods?"
+    a: "Yes. Each meal can carry portions (“1 protein · 1 carb · 0.5 fat”) with an equivalences note, and the plan a “Portion guide” for the whole day. They live alongside the options or on their own. Your client sees them behind the meal's ⓘ; they aren't marked and don't change compliance."
   - q: "How is compliance calculated?"
     a: "Per meal and per day. In the grid, rows are meals and columns are days; the bottom row is the day: one cell fails, the day fails. A week with no plan in force is not 0%, it is “nothing planned”."
 related: ["nutricion", "coaches-habitos", "coaches-seguimiento", "coaches-chat", "coaches-precios"]
@@ -30,7 +32,7 @@ Corvo is not a calorie counter. It is a meal-by-meal plan your client marks ever
 The decision that orders everything else: **nobody adds up food**. You declare the targets; your client declares compliance. A plan has:
 
 - **Daily targets**: Calories, Protein, Carbs and Fat. All optional; an empty field shows as “—”, never as 0.
-- **Meals**, each with a **Name**, a **Moment** (Breakfast, Lunch, Snack, Dinner, Other) and **Options**: the alternatives that satisfy that meal (“Chicken 200 g + rice + salad”, “Hake 200 g + pumpkin purée”). Your client sees them behind the ⓘ; any one of them fits the plan.
+- **Meals**, each with a **Name**, a **Moment** (Breakfast, Lunch, Snack, Dinner, Other) and **Options**: the alternatives that satisfy that meal (“Chicken 200 g + rice + salad”, “Hake 200 g + pumpkin purée”). Your client sees them behind the ⓘ; any one of them fits the plan. Instead of options, or alongside them, a meal can carry **Portions** by food group (“1 protein · 1 carb · 1 fat”): more on that below.
 - **Validity**: a **From** date and, optionally, a **To** date. Each assignment is a **phase** with a name (Cut, Maintenance) and the past stays frozen with the targets of its time.
 
 ![Nutrition plan editor in the web dashboard with the daily target and the meals with their options](/gc-fitness/blog/coaches-nutricion/01-editor-plan-web-en.webp)
@@ -51,6 +53,26 @@ On your client's side, nutrition opens from a **Home** card. They see the day's 
 ![Nutrition page of the client's profile with the phases and the current targets](/gc-fitness/blog/coaches-nutricion/02-fases-nutricion-web-en.webp)
 
 From the **coach app** it's the short version: on the client's page, **“Assign plan”** opens **“Assign nutrition plan”** with **Plan**, **Phase name**, the clients and the date; the summary reads “It starts on …” and, if there's an overlap, it warns you: “‘Cut’ is replaced.”.
+
+## Portions by food group instead of (or alongside) options
+
+Some nutritionists don't write menus: they work with exchanges. Breakfast is “1 protein · 1 carb · 1 fat · 1 dairy”, with an equivalences table underneath that says what counts as one protein and what counts as one carb. If you work that way, or with a nutritionist who does, each meal can be loaded as **portions by food group**, and you don't have to invent three menus to make the plan followable.
+
+On every meal, below **Options**, there is **Portions**:
+
+1. Click **“+ Add portion”**. Each row is an **amount**, in steps of 0.5 (1, 1.5, 0.5…), and a **group**: Protein, Carb, Fat, Dairy, Fruit, Vegetable or Other. With **Other** you name the group yourself, say “Nuts”.
+2. Below them, the **Equivalences note** is free text for that meal: “1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…”.
+3. If the equivalences hold for the whole day, don't paste them into every meal. The plan has a single **Portion guide** at the bottom, both under **Library** ▸ **Plans** and in **“Assign plan”**: “Equivalences for the whole plan. The client sees it once instead of in every meal.”
+
+The two coexist: a meal can have only options, only portions, or both, and neither is required. You load them the same way in a **Library** meal and when assigning, where whatever you retouch for this client doesn't change the library. For now portions are loaded from the web dashboard; the coach app's editor doesn't have them yet.
+
+![“New meal” form in the web dashboard's library with portions (1 protein, 1 carb, 0.5 fat, 1 dairy) below the options](/gc-fitness/blog/coaches-nutricion/05-porciones-comida-web-en.webp)
+
+![Assign plan on the web dashboard: breakfast with its portions, the equivalences note and, at the bottom, the plan's portion guide](/gc-fitness/blog/coaches-nutricion/06-porciones-asignar-web-en.webp)
+
+Your client sees it behind the meal's ⓘ, even when the meal has no options: a **Portions** section with one portion per line (“1 protein”, “1 carb”, “0.5 fat”) and your note underneath and, if the plan has one, the **Portion guide**. It is context for building the plate, not something to tick: portions aren't marked and aren't added up. Your client still marks the whole meal “On plan” or “Missed”, and compliance is computed the same way.
+
+![What your client sees behind the meal's ⓘ, on iPhone: the portions, the equivalences note and the portion guide](/gc-fitness/blog/coaches-nutricion/07-porciones-cliente-ios-en.webp)
 
 ## What your client marks
 
@@ -77,7 +99,7 @@ On the **Clients** list, the **Nutrition** column sums up the week (“Worth a c
 
 ## Tips
 
-- **Two or three options per meal.** A single option turns any change of plans into a “Missed”. Options are what make a plan followable.
+- **Two or three options per meal, or portions.** A single option turns any change of plans into a “Missed”. Options are what make a plan followable; if you work with exchanges, portions with their equivalences note give the same freedom without writing three menus. And the equivalence that repeats in every meal goes once, in the **Portion guide**.
 - **Close your phases.** The dashboard says it: “phases are what make the past readable”. A six-week plan with an end date lets you compare phase against phase.
 - **Macros only if you'll use them.** A “3 meals, on plan or not” plan is legitimate and easier to sustain than one with four numbers nobody measures.
 - **Read “Why they miss” before you write.** If Friday dinner fails because of “Ate out”, the problem is Friday dinner, not willpower.
