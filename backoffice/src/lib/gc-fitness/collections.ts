@@ -291,6 +291,13 @@ export const FirestoreCollections = {
   // `/gc-fitness/admin/billing`. Reglas: sólo claim `admin`. Campos en
   // `coach-billing-model.ts`.
   coachBillingMonths: "coach_billing_months",
+
+  // ── Cupo de clientes por coach (golden-crow-website#650) ─────────────────
+  // `coach_plans/{coachId}` `{ maxClients, updatedAt, updatedBy, note? }`. Sin doc =
+  // 3 clientes (los gratis de precios v2, #649). Escribe sólo admin (claim) desde
+  // `/gc-fitness/admin/billing?tab=coaches`; lee el propio coach o admin. Campos y
+  // conteo en `coach-plans-model.ts`.
+  coachPlans: "coach_plans",
 } as const;
 
 /**

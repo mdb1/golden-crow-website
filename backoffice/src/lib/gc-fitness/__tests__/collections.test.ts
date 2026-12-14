@@ -80,4 +80,7 @@ describe("FirestoreCollections — literal-string contract with Swift twin", () 
     expect(FirestoreCollections.clientBilling).toBe("client_billing");
     expect(FirestoreCollections.clientPayments).toBe("client_payments");
   });
+  it("coachPlans is 'coach_plans' (#650 — gc-fitness rules + backfill twin, no Swift twin)", () => {
+    expect(FirestoreCollections.coachPlans).toBe("coach_plans");
+  });
 });
