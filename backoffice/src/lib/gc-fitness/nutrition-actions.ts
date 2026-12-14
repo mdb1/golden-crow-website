@@ -40,6 +40,7 @@ import {
 } from "./nutrition-plan-form";
 import { decodeNutritionPlan, normalizeNutritionTargets } from "./nutrition-decode";
 import { nutritionPlanOverlapEdits } from "./nutrition-plan-resolution";
+import { mealPortionWireFields, portionGuideForWire } from "./nutrition-portions";
 import {
   parseNutritionMealStatus,
   type NutritionLog,
@@ -225,8 +226,13 @@ export async function assignNutritionPlan(
         text: option.text,
         targets: normalizeNutritionTargets(option.targets ?? {}),
       })),
+      // #654 — absent when empty: never `portions: []`, `""` or `undefined`.
+      ...mealPortionWireFields(meal),
       order: index,
     })),
+    ...(portionGuideForWire(data.portionGuide)
+      ? { portionGuide: portionGuideForWire(data.portionGuide) }
+      : {}),
     ...(data.reminders ? { reminders: data.reminders } : {}),
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
@@ -336,8 +342,15 @@ export async function updateNutritionPlan(
         text: option.text,
         targets: normalizeNutritionTargets(option.targets ?? {}),
       })),
+      ...mealPortionWireFields(meal),
       order: index,
     })),
+    // Cleared ⇒ DELETED: an update that omitted the key would keep the old guide.
+    ...(portionGuideForWire(data.portionGuide)
+      ? { portionGuide: portionGuideForWire(data.portionGuide) }
+      : current.portionGuide
+        ? { portionGuide: FieldValue.delete() }
+        : {}),
     ...(data.reminders ? { reminders: data.reminders } : {}),
     updatedAt: FieldValue.serverTimestamp(),
   });

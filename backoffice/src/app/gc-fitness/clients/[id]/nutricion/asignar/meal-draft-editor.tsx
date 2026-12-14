@@ -23,6 +23,8 @@ import {
   type NutritionMealMoment,
 } from "@/lib/gc-fitness/nutrition-schema";
 
+import { NutritionPortionsFields } from "@/components/gc-fitness/nutrition-portions-fields";
+
 import { momentKey, nextKey, type DraftMeal } from "./nutrition-form-model";
 import { MacroInput, MacroKcalHint } from "./nutrition-form-parts";
 
@@ -225,6 +227,14 @@ export function MealDraftEditor({
         </div>
       ))}
     </div>
+
+    {/* #654 — portions per group + equivalences note, under the options. */}
+    <NutritionPortionsFields
+      value={meal}
+      onChange={(patch) => onPatch(patch)}
+      showTranslation={showTranslation}
+      testIdPrefix={`meal-${mealIndex}`}
+    />
   </div>
   );
 }

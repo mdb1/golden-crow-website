@@ -163,3 +163,51 @@ describe("decodeNutritionPlan", () => {
     expect(decoded?.targets).toEqual({ proteinG: 150 });
   });
 });
+
+describe("decodeNutritionPlan — #654 portions", () => {
+  const base = {
+    clientId: "c",
+    trainerId: "t",
+    startsOn: "2026-12-01",
+    endsOn: null,
+    targets: {},
+  };
+
+  it("decodes portions forgivingly and keeps the guide", () => {
+    const plan = decodeNutritionPlan("p", {
+      ...base,
+      portionGuide: { es: "Guía", en: "Guide" },
+      meals: [
+        {
+          mealId: "m1",
+          name: { es: "Desayuno", en: "Breakfast" },
+          moment: "breakfast",
+          options: [],
+          order: 0,
+          portions: [
+            { group: "protein", count: 1 },
+            { group: "unknown", count: 1.5 },
+            { group: "fat", count: Number.POSITIVE_INFINITY },
+          ],
+          portionsNote: { es: "1 proteína = 2 huevos", en: "" },
+        },
+      ],
+    })!;
+    expect(plan.portionGuide).toEqual({ es: "Guía", en: "Guide" });
+    expect(plan.meals[0]!.portions).toEqual([
+      { group: "protein", count: 1 },
+      { group: "other", count: 1.5 },
+    ]);
+    expect(plan.meals[0]!.portionsNote).toEqual({ es: "1 proteína = 2 huevos", en: "" });
+  });
+
+  it("a legacy plan has neither key", () => {
+    const plan = decodeNutritionPlan("p", {
+      ...base,
+      meals: [{ mealId: "m1", name: { es: "D", en: "B" }, moment: "breakfast", options: [], order: 0 }],
+    })!;
+    expect(plan).not.toHaveProperty("portionGuide");
+    expect(plan.meals[0]).not.toHaveProperty("portions");
+    expect(plan.meals[0]).not.toHaveProperty("portionsNote");
+  });
+});

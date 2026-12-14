@@ -22,6 +22,11 @@ import {
   NUTRITION_TIME_PATTERN,
   type NutritionPlan,
 } from "./nutrition-schema";
+import {
+  nutritionPortionsSchema,
+  portionGuideSchema,
+  portionsNoteSchema,
+} from "./nutrition-portions";
 
 // ── Zod ─────────────────────────────────────────────────────────────────────────────
 
@@ -66,6 +71,9 @@ const planMealSchema = z.object({
   moment: z.enum(NUTRITION_MEAL_MOMENTS),
   targets: macroTargetsSchema.optional(),
   options: z.array(mealOptionSchema).max(12).default([]),
+  // #654 — portions per group + equivalences note. Optional; coexist with options.
+  portions: nutritionPortionsSchema,
+  portionsNote: portionsNoteSchema,
 });
 
 const remindersSchema = z.object({
@@ -92,6 +100,8 @@ const nutritionPlanBodySchema = z.object({
   endsOn: civilDateSchema.nullable(),
   targets: macroTargetsSchema,
   meals: z.array(planMealSchema).min(1, "Un plan necesita al menos una comida").max(12),
+  /** #654 — one equivalences guide for the whole plan. */
+  portionGuide: portionGuideSchema,
   reminders: remindersSchema.optional(),
 });
 

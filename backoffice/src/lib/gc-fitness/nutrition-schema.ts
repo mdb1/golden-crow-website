@@ -24,6 +24,21 @@
 
 // ── Shared value types ──────────────────────────────────────────────────────────────
 
+import type { NutritionPortion, NutritionPortionGroup } from "./nutrition-portions";
+
+export type { NutritionPortion, NutritionPortionGroup };
+
+/**
+ * «Porciones por grupo» (website#654 / gc-fitness#1839) — optional on every meal (library
+ * and frozen copy). Absent or `[]` ⇒ no portions; writers OMIT the key when empty. Helpers,
+ * labels and the count formatter live in `nutrition-portions.ts`.
+ */
+interface NutritionMealPortionFields {
+  portions?: NutritionPortion[] | null;
+  /** Free equivalences text for THIS meal («1 proteína = 2 huevos o 150 g de yogur…»). */
+  portionsNote?: LocalizedText | null;
+}
+
 /**
  * Macro targets. Wire: `{ kcal, proteinG, carbsG, fatG }`; grams carry the unit in the
  * field name so no surface has to guess.
@@ -90,7 +105,7 @@ export interface NutritionMealOption {
  * twenty times and correct it twenty times. Meals get COPIED into a plan when assigned:
  * editing the library does NOT rewrite what is already assigned.
  */
-export interface NutritionMeal {
+export interface NutritionMeal extends NutritionMealPortionFields {
   id?: string;
   name: LocalizedText;
   moment: NutritionMealMoment;
@@ -121,7 +136,7 @@ export function isStandardNutritionEntry(entry: {
  * rationale as `templateSnapshot` on `workout_assignments`: the client's plan must not
  * change under them because the coach was tidying the library.
  */
-export interface NutritionPlanMeal {
+export interface NutritionPlanMeal extends NutritionMealPortionFields {
   /**
    * FK back to `nutrition_meals` for provenance — AND the key this meal takes in the
    * daily log's `meals` map, so it must be unique within a plan.
@@ -142,6 +157,8 @@ export interface NutritionTemplate {
   ownerId: string | null;
   targets: MacroTargets;
   meals: NutritionPlanMeal[];
+  /** Equivalences guide for the WHOLE plan (shown once). Omitted when empty. */
+  portionGuide?: LocalizedText | null;
   deleted?: boolean | null;
 }
 
@@ -230,6 +247,8 @@ export interface NutritionPlan {
   endsOn: string | null;
   targets: MacroTargets;
   meals: NutritionPlanMeal[];
+  /** Equivalences guide for the WHOLE plan (shown once). Omitted when empty. */
+  portionGuide?: LocalizedText | null;
   reminders?: NutritionReminders | null;
   deleted?: boolean | null;
 }

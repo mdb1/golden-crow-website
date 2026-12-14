@@ -253,3 +253,48 @@ describe("the template list", () => {
     expect(within(row).getByText("assigned 4 times")).toBeInTheDocument();
   });
 });
+
+describe("#654 — portions in the meal editor", () => {
+  it("sends portions + the equivalences note next to the options", async () => {
+    const user = userEvent.setup();
+    renderLibrary();
+    await screen.findByTestId("nutrition-meal-row-meal-own");
+
+    await user.click(screen.getByTestId("nutrition-library-create"));
+    await user.type(screen.getByTestId("nutrition-meal-name"), "Desayuno");
+    expect(screen.getByText("Portions")).toBeInTheDocument();
+    await user.click(screen.getByTestId("nutrition-meal-add-portion"));
+    const count = screen.getByTestId("nutrition-meal-portion-0-count");
+    await user.clear(count);
+    await user.type(count, "1.5");
+    await user.type(
+      screen.getByTestId("nutrition-meal-portions-note"),
+      "1 carbohidrato = avena o tostadas",
+    );
+    await user.click(screen.getByTestId("nutrition-meal-save"));
+
+    await waitFor(() => expect(mockCreateMeal).toHaveBeenCalledTimes(1));
+    expect(mockCreateMeal.mock.calls[0]![0]).toMatchObject({
+      portions: [{ group: "protein", count: 1.5 }],
+      portionsNote: {
+        es: "1 carbohidrato = avena o tostadas",
+        en: "1 carbohidrato = avena o tostadas",
+      },
+    });
+  });
+
+  it("a meal without portions posts no portion keys", async () => {
+    const user = userEvent.setup();
+    renderLibrary();
+    await screen.findByTestId("nutrition-meal-row-meal-own");
+
+    await user.click(screen.getByTestId("nutrition-library-create"));
+    await user.type(screen.getByTestId("nutrition-meal-name"), "Desayuno");
+    await user.click(screen.getByTestId("nutrition-meal-save"));
+
+    await waitFor(() => expect(mockCreateMeal).toHaveBeenCalledTimes(1));
+    const payload = mockCreateMeal.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty("portions");
+    expect(payload).not.toHaveProperty("portionsNote");
+  });
+});

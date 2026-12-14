@@ -11,7 +11,26 @@
 // blank a coach's whole phase strip. A doc that cannot be decoded is skipped, and the rest
 // of the screen still answers the question.
 
-import type { NutritionPlan } from "./nutrition-schema";
+import { decodeMealPortionFields, decodePortionText } from "./nutrition-portions";
+import type { NutritionPlan, NutritionPlanMeal } from "./nutrition-schema";
+
+/**
+ * The frozen meals of a plan/template. Everything is passed through as before; only the
+ * portion keys (#654) are re-decoded forgivingly — unknown group ⇒ `other`, unusable count
+ * ⇒ portion dropped, empty ⇒ key absent — so the editors and the client view can trust them.
+ */
+export function decodeFrozenNutritionMeals(raw: unknown): NutritionPlanMeal[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((meal): meal is Record<string, unknown> => !!meal && typeof meal === "object")
+    .map((meal) => {
+      const { portions: _portions, portionsNote: _note, ...rest } = meal;
+      return {
+        ...(rest as unknown as NutritionPlanMeal),
+        ...decodeMealPortionFields(meal),
+      };
+    });
+}
 
 /** Drops anything that is not a finite number, so a stray string never lands as a target. */
 export function normalizeNutritionTargets(
@@ -61,7 +80,10 @@ export function decodeNutritionPlan(id: string, raw: unknown): NutritionPlan | n
     targets: (data.targets && typeof data.targets === "object"
       ? normalizeNutritionTargets(data.targets as Record<string, unknown>)
       : {}) as NutritionPlan["targets"],
-    meals: Array.isArray(data.meals) ? (data.meals as NutritionPlan["meals"]) : [],
+    meals: decodeFrozenNutritionMeals(data.meals),
+    ...(decodePortionText(data.portionGuide)
+      ? { portionGuide: decodePortionText(data.portionGuide) }
+      : {}),
     reminders: (data.reminders ?? null) as NutritionPlan["reminders"],
     deleted: data.deleted === true,
   };

@@ -78,6 +78,8 @@ import {
 } from "@/lib/gc-fitness/stale-deployment";
 import type { NutritionOverlapNotice } from "@/lib/gc-fitness/nutrition-plan-form";
 
+import { NutritionPortionGuideField } from "@/components/gc-fitness/nutrition-portions-fields";
+
 import { MealDraftEditor } from "./meal-draft-editor";
 import {
   buildNutritionPayload,
@@ -88,6 +90,7 @@ import {
   initialName,
   macroText,
   nutritionFormDeviations,
+  portionGuideText,
   rekeyDraftMeals,
   type DraftMeal,
   type EditScope,
@@ -152,6 +155,13 @@ export function AssignNutritionForm({
   const [meals, setMeals] = useState<DraftMeal[]>(() =>
     editing === null ? [emptyMeal("breakfast")] : draftMealsFromPlan(editing.plan),
   );
+  // #654 — the plan-level «Guía de porciones».
+  const [portionGuide, setPortionGuide] = useState(() =>
+    portionGuideText(editing?.plan.portionGuide, "es"),
+  );
+  const [portionGuideEn, setPortionGuideEn] = useState(() =>
+    portionGuideText(editing?.plan.portionGuide, "en"),
+  );
   const [overlap, setOverlap] = useState<NutritionOverlapNotice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The template this draft came from, kept so the form can diff against it. */
@@ -177,8 +187,25 @@ export function AssignNutritionForm({
       fatG,
       meals,
       sourceTemplate,
+      portionGuide,
+      portionGuideEn,
     }),
-    [scope, name, nameEn, startsOn, openEnded, endsOn, kcal, proteinG, carbsG, fatG, meals, sourceTemplate],
+    [
+      scope,
+      name,
+      nameEn,
+      startsOn,
+      openEnded,
+      endsOn,
+      kcal,
+      proteinG,
+      carbsG,
+      fatG,
+      meals,
+      sourceTemplate,
+      portionGuide,
+      portionGuideEn,
+    ],
   );
   /** What the screen opened with — a draft identical to it is no draft. */
   const initialSnapshotRef = useRef<FormSnapshot>(snapshot);
@@ -200,6 +227,9 @@ export function AssignNutritionForm({
     setFatG(next.fatG);
     setMeals(next.meals);
     setSourceTemplate(next.sourceTemplate);
+    // A draft saved before #654 has no guide: it reads as empty, not as "keep".
+    setPortionGuide(next.portionGuide ?? "");
+    setPortionGuideEn(next.portionGuideEn ?? "");
   }, []);
 
   useEffect(() => {
@@ -288,6 +318,8 @@ export function AssignNutritionForm({
     setCarbsG(template.targets?.carbsG == null ? "" : String(template.targets.carbsG));
     setFatG(template.targets?.fatG == null ? "" : String(template.targets.fatG));
     setMeals(draftMealsFromTemplate(template));
+    setPortionGuide(portionGuideText(template.portionGuide, "es"));
+    setPortionGuideEn(portionGuideText(template.portionGuide, "en"));
   }, []);
 
   /**
@@ -346,6 +378,8 @@ export function AssignNutritionForm({
       carbsG,
       fatG,
       meals,
+      portionGuide,
+      portionGuideEn,
     });
   }, [
     clientId,
@@ -359,6 +393,8 @@ export function AssignNutritionForm({
     carbsG,
     fatG,
     meals,
+    portionGuide,
+    portionGuideEn,
   ]);
 
   function onSubmit() {
@@ -669,6 +705,14 @@ export function AssignNutritionForm({
           <MealRollupPanel
             meals={meals}
             targets={{ kcal, proteinG, carbsG, fatG }}
+          />
+          <NutritionPortionGuideField
+            value={portionGuide}
+            valueEn={portionGuideEn}
+            onChange={setPortionGuide}
+            onChangeEn={setPortionGuideEn}
+            showTranslation={showTranslation}
+            testId="nutrition-portion-guide"
           />
         </CardContent>
       </Card>

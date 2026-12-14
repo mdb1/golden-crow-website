@@ -225,3 +225,109 @@ describe("buildNutritionPayload", () => {
     expect(payload.meals[0]).not.toHaveProperty("mealId");
   });
 });
+
+describe("#654 — portions travel through every draft conversion", () => {
+  const withPortions = plan({
+    portionGuide: { es: "Guía", en: "Guide" },
+    meals: [
+      {
+        mealId: "m1",
+        order: 0,
+        name: { es: "Desayuno", en: "Breakfast" },
+        moment: "breakfast",
+        options: [],
+        portions: [
+          { group: "protein", count: 1 },
+          { group: "other", count: 0.5, label: { es: "Frutos secos", en: "Nuts" } },
+        ],
+        portionsNote: { es: "nota", en: "note" },
+      },
+    ],
+  });
+
+  it("draftMealsFromPlan → buildNutritionPayload keeps portions and note", () => {
+    const meals = draftMealsFromPlan(withPortions);
+    expect(meals[0]!.portions!.map((p) => [p.group, p.count])).toEqual([
+      ["protein", "1"],
+      ["other", "0.5"],
+    ]);
+    const payload = buildNutritionPayload({
+      clientId: "c",
+      sourceTemplate: null,
+      name: "Plan",
+      nameEn: "",
+      startsOn: "2026-12-15",
+      effectiveEndsOn: null,
+      kcal: "",
+      proteinG: "",
+      carbsG: "",
+      fatG: "",
+      meals,
+      portionGuide: "Guía",
+      portionGuideEn: "Guide",
+    });
+    expect(payload.meals[0]).toMatchObject({
+      portions: [
+        { group: "protein", count: 1 },
+        { group: "other", count: 0.5, label: { es: "Frutos secos", en: "Nuts" } },
+      ],
+      portionsNote: { es: "nota", en: "note" },
+    });
+    expect(payload.portionGuide).toEqual({ es: "Guía", en: "Guide" });
+  });
+
+  it("draftMealsFromTemplate keeps them too", () => {
+    const meals = draftMealsFromTemplate({ ...withPortions, id: "tpl", ownerId: "t" } as never);
+    expect(meals[0]!.portions).toHaveLength(2);
+    expect(meals[0]!.portionsNote).toBe("nota");
+    expect(meals[0]!.portionsNoteEn).toBe("note");
+  });
+
+  it("rekeyDraftMeals re-keys portion rows and tolerates a pre-#654 draft", () => {
+    const [meal] = draftMealsFromPlan(withPortions);
+    const [rekeyed] = rekeyDraftMeals([meal!]);
+    expect(rekeyed!.portions![0]!.key).not.toBe(meal!.portions![0]!.key);
+    expect(rekeyed!.portions![0]!.group).toBe("protein");
+
+    const legacy = { ...emptyMeal("lunch") } as Record<string, unknown>;
+    delete legacy.portions;
+    delete legacy.portionsNote;
+    delete legacy.portionsNoteEn;
+    const [restored] = rekeyDraftMeals([legacy as never]);
+    expect(restored!.portions).toEqual([]);
+    expect(restored!.portionsNote).toBe("");
+  });
+
+  it("a meal without portions posts no portion keys", () => {
+    const payload = buildNutritionPayload({
+      clientId: "c",
+      sourceTemplate: null,
+      name: "Plan",
+      nameEn: "",
+      startsOn: "2026-12-15",
+      effectiveEndsOn: null,
+      kcal: "",
+      proteinG: "",
+      carbsG: "",
+      fatG: "",
+      meals: [{ ...emptyMeal("lunch"), name: "Almuerzo" }],
+    });
+    expect(payload).not.toHaveProperty("portionGuide");
+    expect(payload.meals[0]).not.toHaveProperty("portions");
+    expect(payload.meals[0]).not.toHaveProperty("portionsNote");
+  });
+
+  it("changing the portions marks the meal as retouched against its template", () => {
+    const template = { ...withPortions, id: "tpl", ownerId: "t" } as never;
+    const meals = draftMealsFromTemplate(template);
+    meals[0]!.portions = meals[0]!.portions!.slice(0, 1);
+    const deviations = nutritionFormDeviations(template, {
+      kcal: "2000",
+      proteinG: "150",
+      carbsG: "",
+      fatG: "60",
+      meals,
+    });
+    expect(deviations).toContainEqual({ scope: { mealIndex: 0 }, field: "portions" });
+  });
+});

@@ -61,7 +61,7 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
 }));
 
 jest.mock("firebase-admin/firestore", () => ({
-  FieldValue: { serverTimestamp: () => "__serverTimestamp__" },
+  FieldValue: { serverTimestamp: () => "__serverTimestamp__", delete: () => "__delete__" },
 }));
 
 jest.mock("@/lib/gc-fitness/auth-helpers", () => ({

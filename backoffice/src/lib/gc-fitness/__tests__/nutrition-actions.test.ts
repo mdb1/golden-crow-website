@@ -50,7 +50,7 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
 }));
 
 jest.mock("firebase-admin/firestore", () => ({
-  FieldValue: { serverTimestamp: () => "__serverTimestamp__" },
+  FieldValue: { serverTimestamp: () => "__serverTimestamp__", delete: () => "__delete__" },
 }));
 
 jest.mock("@/lib/gc-fitness/auth-helpers", () => ({
@@ -360,5 +360,48 @@ describe("softDeleteNutritionPlan", () => {
     await expect(softDeleteNutritionPlan("p1")).rejects.toThrow("Not your client.");
     expect(planDocUpdate).not.toHaveBeenCalled();
     expect(recordCoachActivityEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("#654 — portions per group on the assigned plan", () => {
+  it("freezes portions + note into the meal and writes the plan's guide", async () => {
+    await assignNutritionPlan(
+      validInput({
+        portionGuide: { es: "1 proteína = 2 huevos", en: "1 protein = 2 eggs" },
+        meals: [
+          {
+            name: { en: "Breakfast", es: "Desayuno" },
+            moment: "breakfast",
+            options: [],
+            portions: [
+              { group: "protein", count: 1 },
+              { group: "fat", count: 0.5 },
+            ],
+            portionsNote: { es: "Avena o tostadas", en: "" },
+          },
+        ],
+      }),
+    );
+    const [, payload] = batchSet.mock.calls[0]!;
+    const typed = payload as { meals: Array<Record<string, unknown>>; portionGuide: unknown };
+    expect(typed.portionGuide).toEqual({ es: "1 proteína = 2 huevos", en: "1 protein = 2 eggs" });
+    expect(typed.meals[0]).toMatchObject({
+      portions: [
+        { group: "protein", count: 1 },
+        { group: "fat", count: 0.5 },
+      ],
+      portionsNote: { es: "Avena o tostadas", en: "Avena o tostadas" },
+    });
+  });
+
+  it("omits portions, portionsNote and portionGuide entirely when empty", async () => {
+    await assignNutritionPlan(validInput({ portionGuide: { es: "", en: "" } }));
+    const [, payload] = batchSet.mock.calls[0]!;
+    expect(payload).not.toHaveProperty("portionGuide");
+    const meal = (payload as { meals: Array<Record<string, unknown>> }).meals[0]!;
+    expect(meal).not.toHaveProperty("portions");
+    expect(meal).not.toHaveProperty("portionsNote");
+    const serialized = JSON.stringify(payload, (_k, v) => (v === undefined ? "__U__" : v));
+    expect(serialized).not.toContain("__U__");
   });
 });

@@ -50,7 +50,7 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
 }));
 
 jest.mock("firebase-admin/firestore", () => ({
-  FieldValue: { serverTimestamp: () => "__serverTimestamp__" },
+  FieldValue: { serverTimestamp: () => "__serverTimestamp__", delete: () => "__delete__" },
 }));
 
 jest.mock("@/lib/gc-fitness/auth-helpers", () => ({
@@ -329,5 +329,117 @@ describe("countNutritionLibraryUsage", () => {
 
     expect(usage.mealsInPlans).toEqual({ m1: 1, m2: 1 });
     expect(usage.templatesInPlans).toEqual({ t1: 1 });
+  });
+});
+
+describe("#654 — portions per group", () => {
+  const portions = [
+    { group: "protein", count: 1 },
+    { group: "other", count: 0.5, label: { es: "Frutos secos", en: "" } },
+  ];
+
+  it("createNutritionMeal persists portions + note next to the options", async () => {
+    await createNutritionMeal(
+      validMeal({ portions, portionsNote: { es: "1 proteína = 2 huevos", en: "" } }),
+    );
+    const [payload] = mockDocSet.mock.calls[0]!;
+    expect(payload).toMatchObject({
+      options: [expect.objectContaining({ text: { en: "Oats", es: "Avena" } })],
+      portions: [
+        { group: "protein", count: 1 },
+        { group: "other", count: 0.5, label: { es: "Frutos secos", en: "Frutos secos" } },
+      ],
+      portionsNote: { es: "1 proteína = 2 huevos", en: "1 proteína = 2 huevos" },
+    });
+  });
+
+  it("OMITS portions/portionsNote when empty — never [] or \"\"", async () => {
+    await createNutritionMeal(validMeal({ portions: [], portionsNote: { es: "", en: "" } }));
+    const [payload] = mockDocSet.mock.calls[0]!;
+    expect(payload).not.toHaveProperty("portions");
+    expect(payload).not.toHaveProperty("portionsNote");
+  });
+
+  it("updateNutritionMeal DELETES portions the coach cleared (an omitted key would survive)", async () => {
+    mockDocGet.mockResolvedValue({
+      exists: true,
+      data: () => ({
+        ...storedMeal(TRAINER).data(),
+        portions: [{ group: "fat", count: 1 }],
+        portionsNote: { es: "x", en: "x" },
+      }),
+    });
+    await updateNutritionMeal("meal-1", validMeal());
+    const [patch] = mockDocUpdate.mock.calls[0]!;
+    expect(patch).toMatchObject({ portions: "__delete__", portionsNote: "__delete__" });
+  });
+
+  it("rejects a count off the 0.5 step", async () => {
+    await expect(
+      createNutritionMeal(validMeal({ portions: [{ group: "protein", count: 0.3 }] })),
+    ).rejects.toThrow();
+    expect(mockDocSet).not.toHaveBeenCalled();
+  });
+
+  it("updateNutritionTemplate writes the guide and the frozen meal's portions", async () => {
+    mockDocGet.mockResolvedValue({
+      exists: true,
+      data: () => ({ name: { en: "Cut", es: "Definición" }, ownerId: TRAINER, targets: {}, meals: [] }),
+    });
+    await updateNutritionTemplate("tpl-1", {
+      name: { en: "Cut", es: "Definición" },
+      targets: { kcal: 1900 },
+      portionGuide: { es: "1 proteína = 100 g de pollo", en: "" },
+      meals: [
+        {
+          mealId: "m1",
+          name: { en: "Breakfast", es: "Desayuno" },
+          moment: "breakfast",
+          options: [],
+          portions: [{ group: "dairy", count: 1 }],
+        },
+        { mealId: "m2", name: { en: "Lunch", es: "Almuerzo" }, moment: "lunch", options: [] },
+      ],
+    });
+    const [patch] = mockDocUpdate.mock.calls[0]!;
+    const typed = patch as { meals: Array<Record<string, unknown>>; portionGuide: unknown };
+    expect(typed.portionGuide).toEqual({
+      es: "1 proteína = 100 g de pollo",
+      en: "1 proteína = 100 g de pollo",
+    });
+    expect(typed.meals[0]).toMatchObject({ portions: [{ group: "dairy", count: 1 }] });
+    expect(typed.meals[1]).not.toHaveProperty("portions");
+    expect(typed.meals[1]).not.toHaveProperty("portionsNote");
+  });
+
+  it("updateNutritionTemplate leaves portionGuide out when it never had one", async () => {
+    mockDocGet.mockResolvedValue({
+      exists: true,
+      data: () => ({ name: { en: "Cut", es: "Definición" }, ownerId: TRAINER, targets: {}, meals: [] }),
+    });
+    await updateNutritionTemplate("tpl-1", {
+      name: { en: "Cut", es: "Definición" },
+      targets: {},
+      meals: [{ name: { en: "B", es: "D" }, moment: "breakfast", options: [] }],
+    });
+    const [patch] = mockDocUpdate.mock.calls[0]!;
+    expect(patch).not.toHaveProperty("portionGuide");
+  });
+
+  it("listNutritionMeals decodes portions forgivingly", async () => {
+    queryResults.nutrition_meals = [
+      {
+        id: "m1",
+        data: {
+          name: { en: "B", es: "D" },
+          moment: "breakfast",
+          ownerId: TRAINER,
+          options: [],
+          portions: [{ group: "legumes", count: 1 }, { group: "fat", count: "x" }],
+        },
+      },
+    ];
+    const meals = await listNutritionMeals();
+    expect(meals[0]!.portions).toEqual([{ group: "other", count: 1 }]);
   });
 });

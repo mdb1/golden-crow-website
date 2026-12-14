@@ -4997,5 +4997,22 @@
       "save": "Save",
       "saving": "Saving…"
     }
+  },
+  "nutritionPortions": {
+    "portions": "Portions",
+    "portionsHelp": "Amount per food group (“1 protein · 1 carb · 0.5 fat”). They can live alongside the options; neither is required.",
+    "addPortion": "+ Add portion",
+    "removePortion": "Remove portion",
+    "count": "Amount",
+    "group": "Group",
+    "otherLabel": "Group name",
+    "otherLabelPlaceholder": "E.g. Nuts",
+    "englishSuffix": "(EN)",
+    "portionsNote": "Equivalences note",
+    "portionsNotePlaceholder": "1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…",
+    "portionGuide": "Portion guide",
+    "portionGuideHelp": "Equivalences for the whole plan. The client sees it once instead of in every meal.",
+    "portionGuidePlaceholder": "1 protein = 100 g of chicken, 2 eggs or 150 g of yogurt…",
+    "viewTitle": "Plan portions"
   }
 }

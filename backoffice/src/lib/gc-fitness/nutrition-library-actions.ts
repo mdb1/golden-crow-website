@@ -46,6 +46,13 @@ import {
   type NutritionMealRow,
   type NutritionTemplateRow,
 } from "./nutrition-library-model";
+import { decodeFrozenNutritionMeals } from "./nutrition-decode";
+import {
+  decodeMealPortionFields,
+  decodePortionText,
+  mealPortionWireFields,
+  portionGuideForWire,
+} from "./nutrition-portions";
 import {
   isStandardNutritionEntry,
   type LocalizedText,
@@ -190,6 +197,8 @@ export async function createNutritionMeal(
         text: option.text,
         targets: normalizeTargets(option.targets ?? {}),
       })),
+      // #654 — absent when empty: never `portions: []`, `""` or `undefined`.
+      ...mealPortionWireFields(data),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -234,6 +243,9 @@ export async function updateNutritionMeal(
       text: option.text,
       targets: normalizeTargets(option.targets ?? {}),
     })),
+    // #654 — cleared ⇒ the key is DELETED (an update cannot "omit" a stored value), never
+    // rewritten as `[]` / `""`.
+    ...portionUpdateFields(mealPortionWireFields(data), existing),
     updatedAt: FieldValue.serverTimestamp(),
   });
 
@@ -293,6 +305,7 @@ export async function duplicateNutritionMeal(mealId: string): Promise<{ id: stri
         text: option.text,
         targets: normalizeTargets(option.targets ?? {}),
       })),
+      ...mealPortionWireFields(source),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -329,6 +342,7 @@ export async function createNutritionTemplate(
       ownerId: trainer.uid,
       targets: normalizeTargets(data.targets),
       meals: freezeMeals(data.meals),
+      ...guideCreateField(data.portionGuide),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -367,6 +381,7 @@ export async function updateNutritionTemplate(
     name: data.name,
     targets: normalizeTargets(data.targets),
     meals: freezeMeals(data.meals),
+    ...guideUpdateField(data.portionGuide, existing.portionGuide),
     updatedAt: FieldValue.serverTimestamp(),
   });
 
@@ -416,6 +431,7 @@ export async function duplicateNutritionTemplate(
       // pill counts by. A fresh id here would silently zero the "in N templates" number of
       // every meal in the copy.
       meals: freezeMeals(source.meals ?? []),
+      ...guideCreateField(source.portionGuide),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -486,6 +502,8 @@ function freezeMeals(
       } | null;
     }> | null;
     order?: number;
+    portions?: NutritionPlanMeal["portions"];
+    portionsNote?: LocalizedText | null;
   }>,
 ): NutritionPlanMeal[] {
   return meals.map((meal, index) => ({
@@ -498,8 +516,51 @@ function freezeMeals(
       text: option.text,
       targets: normalizeTargets(option.targets ?? {}),
     })),
+    ...mealPortionWireFields(meal),
     order: index,
   }));
+}
+
+/** `portionGuide` on a NEW doc: present only with text. */
+function guideCreateField(
+  guide: { en: string; es: string } | null | undefined,
+): { portionGuide?: LocalizedText } {
+  const value = portionGuideForWire(guide);
+  return value ? { portionGuide: value } : {};
+}
+
+/**
+ * Portion keys for an `update()`: what has a value is written; what the coach CLEARED is
+ * deleted (an update that merely omitted the key would keep the old portions). A key that
+ * is empty now AND was absent before is left out, so an update of a meal without portions
+ * touches exactly the keys it touched before #654.
+ */
+function portionUpdateFields(
+  fields: { portions?: unknown; portionsNote?: unknown },
+  existing: { portions?: unknown; portionsNote?: unknown },
+): Record<string, unknown> {
+  return {
+    ...(fields.portions !== undefined
+      ? { portions: fields.portions }
+      : existing.portions != null
+        ? { portions: FieldValue.delete() }
+        : {}),
+    ...(fields.portionsNote !== undefined
+      ? { portionsNote: fields.portionsNote }
+      : existing.portionsNote != null
+        ? { portionsNote: FieldValue.delete() }
+        : {}),
+  };
+}
+
+/** `portionGuide` for an `update()` — same write / delete / leave-out rule. */
+function guideUpdateField(
+  guide: { en: string; es: string } | null | undefined,
+  existing: LocalizedText | null | undefined,
+): Record<string, unknown> {
+  const value = portionGuideForWire(guide);
+  if (value) return { portionGuide: value };
+  return existing ? { portionGuide: FieldValue.delete() } : {};
 }
 
 /**
@@ -537,6 +598,7 @@ function decodeMeal(id: string, raw: unknown): NutritionMealRow | null {
     options: Array.isArray(data.options)
       ? (data.options as NutritionMealRow["options"])
       : [],
+    ...decodeMealPortionFields(data),
     deleted: data.deleted === true,
   };
 }
@@ -546,14 +608,14 @@ function decodeTemplate(id: string, raw: unknown): NutritionTemplateRow | null {
   const data = raw as Record<string, unknown>;
   const name = localized(data.name);
   if (!name) return null;
+  const portionGuide = decodePortionText(data.portionGuide);
   return {
     id,
     name,
     ownerId: typeof data.ownerId === "string" ? data.ownerId : null,
     targets: (data.targets ?? {}) as MacroTargets,
-    meals: Array.isArray(data.meals)
-      ? (data.meals as NutritionTemplateRow["meals"])
-      : [],
+    meals: decodeFrozenNutritionMeals(data.meals),
+    ...(portionGuide ? { portionGuide } : {}),
     deleted: data.deleted === true,
   };
 }

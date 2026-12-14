@@ -150,3 +150,37 @@ describe("nutritionPlanBodyFromTemplate", () => {
     expect(body.endsOn).toBeNull();
   });
 });
+
+describe("nutritionPlanBodyFromTemplate — #654 portions", () => {
+  it("carries portions, note and guide; absent stays absent", () => {
+    const body = nutritionPlanBodyFromTemplate(
+      {
+        id: "tpl",
+        name: { es: "Plan", en: "Plan" },
+        ownerId: "t",
+        targets: {},
+        portionGuide: { es: "Guía", en: "Guide" },
+        meals: [
+          {
+            mealId: "m1",
+            name: { es: "D", en: "B" },
+            moment: "breakfast",
+            options: [],
+            order: 0,
+            portions: [{ group: "other", count: 1, label: { es: "Frutos secos", en: "Nuts" } }],
+            portionsNote: { es: "nota", en: "note" },
+          },
+          { mealId: "m2", name: { es: "A", en: "L" }, moment: "lunch", options: [], order: 1 },
+        ],
+      } as NutritionTemplateRow,
+      { startsOn: "2026-12-15", endsOn: null },
+    );
+    expect(body.portionGuide).toEqual({ es: "Guía", en: "Guide" });
+    expect(body.meals[0]).toMatchObject({
+      portions: [{ group: "other", count: 1, label: { es: "Frutos secos", en: "Nuts" } }],
+      portionsNote: { es: "nota", en: "note" },
+    });
+    expect(body.meals[1]).not.toHaveProperty("portions");
+    expect(body.meals[1]).not.toHaveProperty("portionsNote");
+  });
+});
