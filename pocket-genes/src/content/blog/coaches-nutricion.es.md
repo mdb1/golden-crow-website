@@ -70,7 +70,9 @@ Las dos formas conviven: una comida puede tener sólo opciones, sólo porciones 
 
 ![Asignar plan en el panel web: el desayuno con sus porciones, la nota de equivalencias y, al pie, la guía de porciones del plan](/gc-fitness/blog/coaches-nutricion/06-porciones-asignar-web-es.webp)
 
-Tu cliente lo ve detrás de la ⓘ de la comida, aunque no tenga opciones: una sección **Porciones** con la lista («1 proteína · 1 carbohidrato · 0,5 grasa») y tu nota debajo y, si el plan tiene guía, la **Guía de porciones**. Es contexto para armar el plato, no algo que se tilda: las porciones no se marcan ni se suman. Tu cliente sigue marcando la comida entera con «Cumplí» o «No cumplí», y el cumplimiento se calcula igual.
+Tu cliente lo ve detrás de la ⓘ de la comida, aunque no tenga opciones: una sección **Porciones** con una porción por renglón («1 proteína», «1 carbohidrato», «0,5 grasa») y tu nota debajo y, si el plan tiene guía, la **Guía de porciones**. Es contexto para armar el plato, no algo que se tilda: las porciones no se marcan ni se suman. Tu cliente sigue marcando la comida entera con «Cumplí» o «No cumplí», y el cumplimiento se calcula igual.
+
+![Lo que ve tu cliente en la ⓘ de la comida, en iPhone: las porciones, la nota de equivalencias y la guía de porciones](/gc-fitness/blog/coaches-nutricion/07-porciones-cliente-ios-es.webp)
 
 ## Lo que marca tu cliente
 

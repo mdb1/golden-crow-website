@@ -70,7 +70,9 @@ The two coexist: a meal can have only options, only portions, or both, and neith
 
 ![Assign plan on the web dashboard: breakfast with its portions, the equivalences note and, at the bottom, the plan's portion guide](/gc-fitness/blog/coaches-nutricion/06-porciones-asignar-web-en.webp)
 
-Your client sees it behind the meal's ⓘ, even when the meal has no options: a **Portions** section with the list (“1 protein · 1 carb · 0.5 fat”) and your note underneath and, if the plan has one, the **Portion guide**. It is context for building the plate, not something to tick: portions aren't marked and aren't added up. Your client still marks the whole meal “On plan” or “Missed”, and compliance is computed the same way.
+Your client sees it behind the meal's ⓘ, even when the meal has no options: a **Portions** section with one portion per line (“1 protein”, “1 carb”, “0.5 fat”) and your note underneath and, if the plan has one, the **Portion guide**. It is context for building the plate, not something to tick: portions aren't marked and aren't added up. Your client still marks the whole meal “On plan” or “Missed”, and compliance is computed the same way.
+
+![What your client sees behind the meal's ⓘ, on iPhone: the portions, the equivalences note and the portion guide](/gc-fitness/blog/coaches-nutricion/07-porciones-cliente-ios-en.webp)
 
 ## What your client marks
 

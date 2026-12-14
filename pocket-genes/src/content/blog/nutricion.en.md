@@ -40,11 +40,13 @@ Each meal shows its kcal and macros if the plan has them, or «No macros set» i
 
 ## When your coach loads portions
 
-Some coaches, or the nutritionist they work with, don't give you menu options but **portions by food group**. In that case the meal's ⓘ adds a **Portions** section with the list, for example «1 protein · 1 carb · 0.5 fat», and below it the equivalences note your coach wrote («1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…»). If the plan comes with equivalences for the whole day, they show up as the **Portion guide**: the same one on every meal, so you don't have to go looking for it.
+Some coaches, or the nutritionist they work with, don't give you menu options but **portions by food group**. In that case the meal's ⓘ adds a **Portions** section with one portion per line, for example «1 protein», «1 carb», «1 vegetable» and «0.5 fat», and below it the equivalences note your coach wrote («1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…»). If the plan comes with equivalences for the whole day, they show up as the **Portion guide**: the same one on every meal, so you don't have to go looking for it.
+
+![Lunch ⓘ sheet on iPhone: the meal's targets, portions (1 protein, 1 carb, 1 vegetable, 0.5 fat), the equivalences note and the portion guide](/gc-fitness/blog/nutricion/06-porciones-ios-en.webp)
 
 Portions are context for building your plate, not something to tick: they aren't marked, aren't added up and don't change your compliance. The meal is still marked as a whole, «On plan» or «Missed». A meal can come with options, portions or both. Your coach loads them; the editor for your own plan doesn't have them.
 
-<!-- TODO 1840 capture -->
+![The same sheet on Android, over the Nutrition screen](/gc-fitness/blog/nutricion/06-porciones-android-en.webp)
 
 ## How a meal gets marked
 

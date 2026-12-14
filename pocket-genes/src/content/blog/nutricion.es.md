@@ -40,11 +40,13 @@ Cada comida muestra sus kcal y macros si el plan los tiene, o «Sin macros defin
 
 ## Cuando tu coach carga porciones
 
-Algunos coaches, o la nutricionista con la que trabajan, no te dan opciones de menú sino **porciones por grupo**. En ese caso el ⓘ de la comida suma una sección **Porciones** con la lista, por ejemplo «1 proteína · 1 carbohidrato · 0,5 grasa», y debajo la nota de equivalencias que escribió tu coach («1 proteína = 2 huevos o 150 g de yogur; 1 carbohidrato = avena, arroz, tostadas, batata…»). Si el plan trae equivalencias para todo el día, aparecen como **Guía de porciones**: la misma en cada comida, para que no tengas que buscarla.
+Algunos coaches, o la nutricionista con la que trabajan, no te dan opciones de menú sino **porciones por grupo**. En ese caso el ⓘ de la comida suma una sección **Porciones** con una porción por renglón, por ejemplo «1 proteína», «1 carbohidrato», «1 verdura» y «0,5 grasa», y debajo la nota de equivalencias que escribió tu coach («1 proteína = 2 huevos o 150 g de yogur; 1 carbohidrato = avena, arroz, tostadas, batata…»). Si el plan trae equivalencias para todo el día, aparecen como **Guía de porciones**: la misma en cada comida, para que no tengas que buscarla.
+
+![Hoja ⓘ del almuerzo en iPhone: objetivo de la comida, porciones (1 proteína, 1 carbohidrato, 1 verdura, 0,5 grasa), la nota de equivalencias y la guía de porciones](/gc-fitness/blog/nutricion/06-porciones-ios-es.webp)
 
 Las porciones son contexto para armar el plato, no algo que tildar: no se marcan, no se suman y no cambian tu cumplimiento. La comida se marca igual, entera, con «Cumplí» o «No cumplí». Una comida puede traer opciones, porciones o las dos. Las carga tu coach; el editor de tu plan propio no las tiene.
 
-<!-- TODO 1840 capture -->
+![La misma hoja en Android, sobre la pantalla Nutrición](/gc-fitness/blog/nutricion/06-porciones-android-es.webp)
 
 ## Cómo se marca una comida
 
