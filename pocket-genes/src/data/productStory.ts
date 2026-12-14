@@ -78,7 +78,7 @@ export interface StoryLink {
   href: string;
 }
 
-/** Un importe de ejemplo del bloque de precios («10 clientes» → «USD 20»). */
+/** Un importe de ejemplo del bloque de precios («10 clientes» → «USD 7»). */
 export interface StoryPriceExample {
   label: string;
   amount: string;

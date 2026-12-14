@@ -10,11 +10,15 @@
 // - La comparación con otras plataformas también se calcula (`coachPricingBreakEven`):
 //   dice con cuántos clientes Corvo sale menos, con cuántos empata y que con más
 //   pagás más en total. Las dos mitades, no una.
+// - Regla vigente (decisión del dueño 2026-12-13, #649): los primeros 3 clientes
+//   son gratis y sin plazo — es la forma de probar Corvo — y cada cliente activo
+//   desde el 4.º cuesta USD 1 por mes. Los 3 gratis son también el cupo inicial de
+//   la cuenta (#650): para sumar más, el coach nos escribe y se lo ampliamos.
 import type { Lang } from '../i18n/ui';
 import {
-  COACH_PRICE_TIER1_LIMIT,
-  COACH_PRICE_TIER1_USD,
-  COACH_PRICE_TIER2_USD,
+  COACH_PRICE_PER_CLIENT_USD,
+  FREE_CLIENTS_PER_COACH,
+  coachMonthlyPriceUsd,
   coachPricingBreakEven,
   coachPricingBreakdown,
 } from '../utils/coachPricing';
@@ -24,7 +28,7 @@ import { formatUsd } from '../utils/formatUsd';
 export const MARKET_FIXED_FEE_USD = 25;
 
 /** Cantidades de clientes de la tabla «Ejemplos». */
-export const PRICING_EXAMPLE_CLIENTS = [5, 10, 15, 25, 50] as const;
+export const PRICING_EXAMPLE_CLIENTS = [3, 5, 10, 25, 50] as const;
 
 /** Estado inicial de la calculadora (y lo que ve quien navega sin JavaScript). */
 export const PRICING_CALCULATOR_DEFAULT_CLIENTS = 10;
@@ -67,10 +71,12 @@ export interface GCFitnessPricingPageData {
     perMonth: string;
     averageLabel: string;
     breakdownLabel: string;
-    /** `{n}` clientes, `{price}` precio unitario, `{total}` subtotal. */
-    tier1Line: string;
-    tier2Line: string;
-    tier2Empty: string;
+    /** `{n}` clientes gratis, `{total}` subtotal (siempre USD 0). */
+    freeLine: string;
+    /** `{n}` clientes que se cobran, `{price}` precio unitario, `{total}` subtotal. */
+    paidLine: string;
+    /** Lo que se muestra cuando todavía no hay clientes que se cobren. */
+    paidEmpty: string;
   };
 
   examples: {
@@ -120,9 +126,9 @@ export interface GCFitnessPricingPageData {
   ctaSecondaryHref: string;
 }
 
-const T1 = COACH_PRICE_TIER1_USD;
-const T2 = COACH_PRICE_TIER2_USD;
-const LIMIT = COACH_PRICE_TIER1_LIMIT;
+const FREE = FREE_CLIENTS_PER_COACH;
+const PRICE = COACH_PRICE_PER_CLIENT_USD;
+const FIRST_PAID = FREE + 1;
 const breakEven = coachPricingBreakEven(MARKET_FIXED_FEE_USD);
 if (breakEven.tieClients === null) {
   // La comparación está escrita para una tarifa con empate exacto. Si cambia la
@@ -146,26 +152,25 @@ function exampleRows(lang: Lang, clientsWord: (n: number) => string): PricingExa
 
 const usdEs = (n: number) => formatUsd(n, 'es');
 const usdEn = (n: number) => formatUsd(n, 'en');
-/** 11 → «11th», 21 → «21st»: el tramo arranca «desde el cliente N+1» y N podría cambiar. */
+/** 4 → «4th», 21 → «21st»: el cobro arranca «desde el cliente N+1» y N podría cambiar. */
 function ordinalEn(n: number): string {
   const mod100 = n % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
   const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th';
   return `${n}${suffix}`;
 }
-const NEXT_EN = ordinalEn(LIMIT + 1);
+const FIRST_PAID_EN = ordinalEn(FIRST_PAID);
 
 const pages: Record<Lang, GCFitnessPricingPageData> = {
   es: {
-    title: 'Precios de Corvo para coaches — USD 2 por cliente por mes',
-    description: `Corvo para coaches cuesta ${usdEs(T1)} por cliente activo por mes hasta ${LIMIT} clientes y ${usdEs(T2)} por cada cliente desde el ${LIMIT + 1}. Sin cargo fijo, sin alta, y tus clientes no pagan nada. Calculá lo tuyo.`,
+    title: `Precios de Corvo para coaches — ${usdEs(PRICE)} por cliente, los primeros ${FREE} gratis`,
+    description: `Corvo para coaches cuesta ${usdEs(PRICE)} por cliente activo por mes, y tus primeros ${FREE} clientes son gratis, sin plazo. Sin cargo fijo, sin alta, y tus clientes no pagan nada. Calculá lo tuyo.`,
     eyebrow: 'Precios para coaches',
-    heroTitle: `${usdEs(T1)} por cliente por mes. Desde el cliente ${LIMIT + 1}, ${usdEs(T2)}.`,
-    heroLead:
-      'Eso es todo el precio. No hay cargo fijo, no hay costo de alta y no hay planes con funciones recortadas: pagás por los clientes que entrenaron con vos ese mes, y nada más.',
+    heroTitle: `${usdEs(PRICE)} por cliente activo por mes. Los primeros ${FREE}, gratis.`,
+    heroLead: `Eso es todo el precio. Tus primeros ${FREE} clientes no se cobran nunca: es la forma de probar Corvo con gente real, sin plazo. No hay cargo fijo, no hay costo de alta y no hay planes con funciones recortadas: desde el cliente ${FIRST_PAID}, pagás por los que entrenaron con vos ese mes, y nada más.`,
     heroFacts: [
-      `${usdEs(T1)} por cada uno de tus primeros ${LIMIT} clientes activos`,
-      `${usdEs(T2)} por cada cliente activo desde el ${LIMIT + 1}`,
+      `Tus primeros ${FREE} clientes, gratis y sin plazo: así probás Corvo`,
+      `${usdEs(PRICE)} por cada cliente activo desde el ${FIRST_PAID}.º`,
       'Tus clientes no pagan nada: tienen Premium incluido',
     ],
     primaryActionLabel: 'Hablemos',
@@ -183,15 +188,15 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
       perMonth: 'por mes',
       averageLabel: 'Promedio por cliente',
       breakdownLabel: 'Cómo se arma',
-      tier1Line: '{n} × {price} = {total}',
-      tier2Line: '{n} × {price} = {total}',
-      tier2Empty: `Desde el cliente ${LIMIT + 1}, cada uno suma ${usdEs(T2)}.`,
+      freeLine: '{n} gratis = {total}',
+      paidLine: '{n} × {price} = {total}',
+      paidEmpty: `Desde el cliente ${FIRST_PAID}, cada uno suma ${usdEs(PRICE)}.`,
     },
 
     examples: {
       eyebrow: 'Ejemplos',
       title: 'Cinco carteras, cinco cuentas',
-      body: `La regla es la misma siempre: ${usdEs(T1)} por los primeros ${LIMIT}, ${usdEs(T2)} por cada uno de los demás. Cuanto más crecés, más baja el promedio.`,
+      body: `La regla es la misma siempre: los primeros ${FREE} no se cobran y cada uno de los demás suma ${usdEs(PRICE)}. Con ${FREE} clientes o menos no pagás nada.`,
       columns: ['Clientes activos', 'Por mes', 'Promedio por cliente'],
       rows: exampleRows('es', (n) => `${n} clientes`),
     },
@@ -199,7 +204,7 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
     included: {
       eyebrow: 'Qué incluye',
       title: 'Todo. No hay un plan de arriba.',
-      body: 'Con 3 clientes o con 60 tenés exactamente el mismo Corvo. El precio cambia con tus clientes, no con las funciones.',
+      body: `Con tus ${FREE} clientes gratis o con 60 tenés exactamente el mismo Corvo. El precio cambia con tus clientes, no con las funciones.`,
       items: [
         { title: 'Panel web', body: 'Tus clientes, rutinas, hábitos y planes de nutrición, desde la compu.' },
         { title: 'App de coach', body: 'El modo coach en iPhone y Android: tu panel en el bolsillo.' },
@@ -226,18 +231,19 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
       title: 'Mensual, en dólares, a mes vencido',
       items: [
         { title: 'Mensual', body: 'Un cargo por mes calendario, con tus clientes activos de ese mes.' },
-        { title: 'En USD', body: `Siempre en dólares: ${usdEs(T1)} y ${usdEs(T2)}, los mismos números para todos.` },
+        { title: 'En USD', body: `Siempre en dólares: ${usdEs(PRICE)} por cliente desde el ${FIRST_PAID}.º, el mismo número para todos.` },
         { title: 'A mes vencido', body: 'Se cuenta cuando el mes terminó, con los clientes que de verdad entrenaron. Nunca por adelantado ni por estimación.' },
-        { title: 'Sin tarjeta para empezar', body: 'La puesta en marcha, el primer mes y el medio de pago los conversamos en la demo. Hoy la factura la mandamos nosotros, a fin de mes.' },
+        { title: 'Sin tarjeta para empezar', body: `Con hasta ${FREE} clientes no hay nada que pagar ni tarjeta que cargar. El medio de pago lo conversamos cuando quieras sumar más. Hoy la factura la mandamos nosotros, a fin de mes.` },
+        { title: 'Tu cupo de clientes', body: `Tu cuenta arranca con lugar para ${FREE} clientes. Para sumar más, escribinos: acordamos el pago y te ampliamos el cupo. Lo ves en tu panel, como «X de Y clientes».` },
       ],
     },
 
     comparison: {
       eyebrow: 'Comparado con una tarifa fija',
-      title: 'Pagás por lo que usás, nunca por un cupo',
+      title: 'Pagás por lo que usás, no una tarifa fija',
       body: [
         `Otras plataformas para coaches cobran una tarifa fija desde unos ${usdEs(MARKET_FIXED_FEE_USD)} por mes, tengas 3 clientes o 30.`,
-        `Con Corvo, hasta ${LAST_CHEAPER} clientes activos pagás menos que eso; con ${TIE} pagás lo mismo (${usdEs(MARKET_FIXED_FEE_USD)}); con más, pagás más en total, pero cada cliente nuevo te cuesta ${usdEs(T2)}. Si un mes tenés menos clientes, pagás menos ese mes. Sin cupos, sin planes y sin cambiar de plan.`,
+        `Con Corvo, con ${FREE} clientes activos o menos no pagás nada; hasta ${LAST_CHEAPER} pagás menos que esa tarifa; con ${TIE} pagás lo mismo (${usdEs(MARKET_FIXED_FEE_USD)}); con más, pagás más en total, pero cada cliente nuevo te cuesta ${usdEs(PRICE)}. Si un mes tenés menos clientes, pagás menos ese mes. Sin planes ni funciones recortadas.`,
       ],
     },
 
@@ -251,8 +257,12 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
             'Si en un mes no registra ni un entrenamiento ni un hábito, ese mes no cuenta y no lo pagás. Puede seguir vinculado a tu cuenta, con su historial intacto, por si vuelve.',
         },
         {
-          question: `¿Y si bajo de ${LIMIT} clientes?`,
-          answer: `Pagás ${usdEs(T1)} por cada uno de los que quedan. Con 4 clientes son ${usdEs(T1 * 4)}; con 1, ${usdEs(T1)}; con 0, nada. No hay mínimo mensual.`,
+          question: '¿Cómo pruebo Corvo antes de pagar?',
+          answer: `Con tus primeros ${FREE} clientes, que son gratis y sin plazo. Los invitás, trabajás con ellos como con cualquier cliente y, si te sirve, nos escribís para ampliar el cupo y sumar al resto.`,
+        },
+        {
+          question: `¿Y si bajo de ${FREE} clientes?`,
+          answer: `No pagás nada. Con ${FREE} clientes activos o menos el mes sale ${usdEs(0)}, y no hay mínimo mensual. Con ${FIRST_PAID} son ${usdEs(coachMonthlyPriceUsd(FIRST_PAID))}; con 10, ${usdEs(coachMonthlyPriceUsd(10))}.`,
         },
         {
           question: '¿En qué moneda se paga y recibo factura?',
@@ -266,14 +276,13 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
         },
         {
           question: `¿Y si tengo más de ${PRICING_CALCULATOR_MAX_CLIENTS} clientes?`,
-          answer: `La regla es la misma: ${usdEs(T1)} por los primeros ${LIMIT} y ${usdEs(T2)} por cada uno de los demás. ${PRICING_CALCULATOR_MAX_CLIENTS} clientes son ${usdEs(coachPricingBreakdown(PRICING_CALCULATOR_MAX_CLIENTS).totalUsd)}; 150 son ${usdEs(coachPricingBreakdown(150).totalUsd)}. La calculadora llega a ${PRICING_CALCULATOR_MAX_CLIENTS} por comodidad, no porque haya un tope.`,
+          answer: `La regla es la misma: los primeros ${FREE} gratis y ${usdEs(PRICE)} por cada uno de los demás. ${PRICING_CALCULATOR_MAX_CLIENTS} clientes son ${usdEs(coachPricingBreakdown(PRICING_CALCULATOR_MAX_CLIENTS).totalUsd)}; 150 son ${usdEs(coachPricingBreakdown(150).totalUsd)}. La calculadora llega a ${PRICING_CALCULATOR_MAX_CLIENTS} por comodidad; el cupo de tu cuenta lo ampliamos a lo que necesites.`,
         },
       ],
     },
 
     ctaTitle: 'Contanos cuántos clientes tenés',
-    ctaBody:
-      'Te mostramos el panel, armamos juntos la puesta en marcha y acordamos el primer mes. Sin tarjeta, sin compromiso.',
+    ctaBody: `Te mostramos el panel y armamos juntos la puesta en marcha. Tus primeros ${FREE} clientes son gratis: sin tarjeta, sin compromiso.`,
     ctaPrimaryLabel: 'Hablemos',
     ctaPrimaryHref: '/gc-fitness/coaches/#contacto',
     ctaSecondaryLabel: 'Guías para coaches',
@@ -281,15 +290,14 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
   },
 
   en: {
-    title: 'Corvo pricing for coaches — USD 2 per client per month',
-    description: `Corvo for coaches costs ${usdEn(T1)} per active client per month for your first ${LIMIT} clients and ${usdEn(T2)} per client from the ${NEXT_EN} on. No fixed fee, no setup fee, and your clients pay nothing. Work out yours.`,
+    title: `Corvo pricing for coaches — ${usdEn(PRICE)} per client, first ${FREE} free`,
+    description: `Corvo for coaches costs ${usdEn(PRICE)} per active client per month, and your first ${FREE} clients are free, with no time limit. No fixed fee, no setup fee, and your clients pay nothing. Work out yours.`,
     eyebrow: 'Pricing for coaches',
-    heroTitle: `${usdEn(T1)} per client per month. From the ${NEXT_EN} client on, ${usdEn(T2)}.`,
-    heroLead:
-      'That is the whole price. No fixed fee, no setup fee and no plans with features cut out: you pay for the clients who trained with you that month, and nothing else.',
+    heroTitle: `${usdEn(PRICE)} per active client per month. The first ${FREE} are free.`,
+    heroLead: `That is the whole price. Your first ${FREE} clients are never charged: it is how you try Corvo with real people, with no time limit. No fixed fee, no setup fee and no plans with features cut out: from the ${FIRST_PAID_EN} client on, you pay for the ones who trained with you that month, and nothing else.`,
     heroFacts: [
-      `${usdEn(T1)} for each of your first ${LIMIT} active clients`,
-      `${usdEn(T2)} for each active client from the ${NEXT_EN} on`,
+      `Your first ${FREE} clients, free with no time limit: that is your trial`,
+      `${usdEn(PRICE)} for each active client from the ${FIRST_PAID_EN} on`,
       'Your clients pay nothing: Premium is included',
     ],
     primaryActionLabel: 'Let’s talk',
@@ -307,15 +315,15 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
       perMonth: 'per month',
       averageLabel: 'Average per client',
       breakdownLabel: 'How it adds up',
-      tier1Line: '{n} × {price} = {total}',
-      tier2Line: '{n} × {price} = {total}',
-      tier2Empty: `From the ${NEXT_EN} client on, each one adds ${usdEn(T2)}.`,
+      freeLine: '{n} free = {total}',
+      paidLine: '{n} × {price} = {total}',
+      paidEmpty: `From the ${FIRST_PAID_EN} client on, each one adds ${usdEn(PRICE)}.`,
     },
 
     examples: {
       eyebrow: 'Examples',
       title: 'Five rosters, five bills',
-      body: `The rule never changes: ${usdEn(T1)} for the first ${LIMIT}, ${usdEn(T2)} for each of the rest. The more you grow, the lower the average.`,
+      body: `The rule never changes: the first ${FREE} are not charged and each of the rest adds ${usdEn(PRICE)}. With ${FREE} clients or fewer you pay nothing.`,
       columns: ['Active clients', 'Per month', 'Average per client'],
       rows: exampleRows('en', (n) => `${n} clients`),
     },
@@ -323,7 +331,7 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
     included: {
       eyebrow: 'What’s included',
       title: 'Everything. There is no higher plan.',
-      body: 'With 3 clients or with 60 you get exactly the same Corvo. The price moves with your clients, not with the features.',
+      body: `With your ${FREE} free clients or with 60 you get exactly the same Corvo. The price moves with your clients, not with the features.`,
       items: [
         { title: 'Web dashboard', body: 'Your clients, routines, habits and nutrition plans, from your computer.' },
         { title: 'Coach app', body: 'Coach mode on iPhone and Android: your dashboard in your pocket.' },
@@ -350,18 +358,19 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
       title: 'Monthly, in US dollars, in arrears',
       items: [
         { title: 'Monthly', body: 'One charge per calendar month, for your active clients that month.' },
-        { title: 'In USD', body: `Always in dollars: ${usdEn(T1)} and ${usdEn(T2)}, the same numbers for everyone.` },
+        { title: 'In USD', body: `Always in dollars: ${usdEn(PRICE)} per client from the ${FIRST_PAID_EN} on, the same number for everyone.` },
         { title: 'In arrears', body: 'Counted once the month is over, with the clients who actually trained. Never up front, never estimated.' },
-        { title: 'No card to start', body: 'Rollout, the first month and the payment method are agreed on the demo call. Today we send the invoice ourselves at the end of the month.' },
+        { title: 'No card to start', body: `With up to ${FREE} clients there is nothing to pay and no card to enter. We agree on the payment method when you want to add more. Today we send the invoice ourselves at the end of the month.` },
+        { title: 'Your client cap', body: `Your account starts with room for ${FREE} clients. To add more, write to us: we agree on payment and raise your cap. You see it on your dashboard, as “X of Y clients”.` },
       ],
     },
 
     comparison: {
       eyebrow: 'Compared with a flat fee',
-      title: 'You pay for what you use, never for a seat count',
+      title: 'You pay for what you use, not a flat fee',
       body: [
         `Other coaching platforms charge a flat fee from around ${usdEn(MARKET_FIXED_FEE_USD)} per month, whether you have 3 clients or 30.`,
-        `With Corvo, up to ${LAST_CHEAPER} active clients costs you less than that; ${TIE} costs the same (${usdEn(MARKET_FIXED_FEE_USD)}); more than that costs more in total, but each new client costs you ${usdEn(T2)}. A slower month is a cheaper month. No seat caps, no plans, no upgrades.`,
+        `With Corvo, ${FREE} active clients or fewer costs nothing; up to ${LAST_CHEAPER} costs you less than that flat fee; ${TIE} costs the same (${usdEn(MARKET_FIXED_FEE_USD)}); more than that costs more in total, but each new client costs you ${usdEn(PRICE)}. A slower month is a cheaper month. No plans, no features cut out.`,
       ],
     },
 
@@ -375,8 +384,12 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
             'If they log neither a workout nor a habit in a month, that month they don’t count and you don’t pay for them. They can stay linked to your account, history intact, in case they come back.',
         },
         {
-          question: `What if I drop below ${LIMIT} clients?`,
-          answer: `You pay ${usdEn(T1)} for each client you have left. 4 clients is ${usdEn(T1 * 4)}; 1 is ${usdEn(T1)}; 0 is nothing. There is no monthly minimum.`,
+          question: 'How do I try Corvo before paying?',
+          answer: `With your first ${FREE} clients, which are free with no time limit. Invite them, work with them like any other client and, if it works for you, write to us to raise your cap and bring in the rest.`,
+        },
+        {
+          question: `What if I drop below ${FREE} clients?`,
+          answer: `You pay nothing. With ${FREE} active clients or fewer the month costs ${usdEn(0)}, and there is no monthly minimum. ${FIRST_PAID} clients is ${usdEn(coachMonthlyPriceUsd(FIRST_PAID))}; 10 is ${usdEn(coachMonthlyPriceUsd(10))}.`,
         },
         {
           question: 'What currency do I pay in, and do I get an invoice?',
@@ -390,14 +403,13 @@ const pages: Record<Lang, GCFitnessPricingPageData> = {
         },
         {
           question: `What if I have more than ${PRICING_CALCULATOR_MAX_CLIENTS} clients?`,
-          answer: `Same rule: ${usdEn(T1)} for the first ${LIMIT} and ${usdEn(T2)} for each of the rest. ${PRICING_CALCULATOR_MAX_CLIENTS} clients is ${usdEn(coachPricingBreakdown(PRICING_CALCULATOR_MAX_CLIENTS).totalUsd)}; 150 is ${usdEn(coachPricingBreakdown(150).totalUsd)}. The calculator stops at ${PRICING_CALCULATOR_MAX_CLIENTS} for convenience, not because there is a cap.`,
+          answer: `Same rule: the first ${FREE} free and ${usdEn(PRICE)} for each of the rest. ${PRICING_CALCULATOR_MAX_CLIENTS} clients is ${usdEn(coachPricingBreakdown(PRICING_CALCULATOR_MAX_CLIENTS).totalUsd)}; 150 is ${usdEn(coachPricingBreakdown(150).totalUsd)}. The calculator stops at ${PRICING_CALCULATOR_MAX_CLIENTS} for convenience; we raise your account’s cap to whatever you need.`,
         },
       ],
     },
 
     ctaTitle: 'Tell us how many clients you have',
-    ctaBody:
-      'We show you the dashboard, plan the rollout together and agree on the first month. No card, no commitment.',
+    ctaBody: `We show you the dashboard and plan the rollout together. Your first ${FREE} clients are free: no card, no commitment.`,
     ctaPrimaryLabel: 'Let’s talk',
     ctaPrimaryHref: '/gc-fitness/coaches/#contacto',
     ctaSecondaryLabel: 'Guides for coaches',

@@ -12,9 +12,10 @@ test('pricing pages exist in both locales and state the rule', () => {
   for (const { page } of pricingPages) {
     assert.ok(resolvesInDist(`/${page}`), `${page} is missing from dist`);
     const { html, root } = loadPage(page);
-    assert.match(html, /USD 2/, `${page} must state the USD 2 tier`);
-    assert.match(root.querySelector('h1')?.text ?? '', /USD 2/, `${page} h1 must carry the rule`);
-    assert.match(html, /USD 20/, `${page} must show the 10-client example (2×10)`);
+    const h1 = root.querySelector('h1')?.text ?? '';
+    assert.match(h1, /USD 1\b/, `${page} h1 must carry the USD 1 rule`);
+    assert.match(h1, /\b3\b/, `${page} h1 must carry the 3 free clients`);
+    assert.match(html, /USD 7\b/, `${page} must show the 10-client example (10 − 3 free = USD 7)`);
   }
 });
 

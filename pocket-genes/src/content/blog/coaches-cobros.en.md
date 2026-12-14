@@ -87,6 +87,6 @@ That status shows on the client's row in **Clients**, as the **"Payment overdue"
 - **Use "Covers" deliberately.** If someone pays two months at once, enter 2 months: the due date jumps on its own and you don't have to remember.
 - **The notice is the reminder; don't send two.** One notice when it is due soon and, if needed, the **"Remind to pay"** text a week later.
 - **Don't tell the client in the chat what the dashboard tells you.** Dropped clients and the projection are for your decisions, not for pressuring anyone.
-- **Keep what you charge apart from what you pay.** Collections is your billing with your clients. What Corvo costs you is USD 2 per active client per month for the first 10 and USD 1 from the 11th, and it is invoiced separately.
+- **Keep what you charge apart from what you pay.** Collections is your billing with your clients. What Corvo costs you is USD 1 per active client per month, with the first 3 free, and it is invoiced separately.
 
 When the payment status sits on the same row as the last workout, you stop chasing money and go back to talking about training. Plans and prices for coaches are on [the pricing page](/en/gc-fitness/pricing/).

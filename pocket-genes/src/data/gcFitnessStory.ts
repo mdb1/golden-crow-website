@@ -188,7 +188,7 @@ const copy: Record<Lang, StoryCopy> = {
             },
           ],
           // #583 — el precio para coaches, a un click desde la página de producto.
-          link: { label: 'Para coaches cuesta USD 2 por cliente por mes. Ver precios →', href: '/gc-fitness/precios' },
+          link: { label: 'Para coaches: USD 1 por cliente por mes, los primeros 3 gratis. Ver precios →', href: '/gc-fitness/precios' },
         },
       ],
 
@@ -369,7 +369,7 @@ const copy: Record<Lang, StoryCopy> = {
             },
           ],
           // #583 — coach pricing, one click away from the product page.
-          link: { label: 'For coaches it costs USD 2 per client per month. See pricing →', href: '/gc-fitness/pricing' },
+          link: { label: 'For coaches: USD 1 per client per month, the first 3 free. See pricing →', href: '/gc-fitness/pricing' },
         },
       ],
 
