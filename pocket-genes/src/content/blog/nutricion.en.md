@@ -38,6 +38,14 @@ The plan can come from two places:
 
 Each meal shows its kcal and macros if the plan has them, or «No macros set» if not. They are a reference, not a progress bar: nothing adds up during the day. If your coach loaded options for a meal, the ⓘ opens «Coach's options», listed as A, B, C, with a note at the bottom: «Any one of these fits the plan».
 
+## When your coach loads portions
+
+Some coaches, or the nutritionist they work with, don't give you menu options but **portions by food group**. In that case the meal's ⓘ adds a **Portions** section with the list, for example «1 protein · 1 carb · 0.5 fat», and below it the equivalences note your coach wrote («1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…»). If the plan comes with equivalences for the whole day, they show up as the **Portion guide**: the same one on every meal, so you don't have to go looking for it.
+
+Portions are context for building your plate, not something to tick: they aren't marked, aren't added up and don't change your compliance. The meal is still marked as a whole, «On plan» or «Missed». A meal can come with options, portions or both. Your coach loads them; the editor for your own plan doesn't have them.
+
+<!-- TODO 1840 capture -->
+
 ## How a meal gets marked
 
 «On plan» saves in one tap and opens nothing. «Missed» opens a sheet titled with the meal's name and one question: «Why?». There are four ready-made reasons, «Ate out», «Smaller portion», «Didn't have the ingredients» and «No time», plus a «Note» field for your own. Tap a reason and it saves by itself.

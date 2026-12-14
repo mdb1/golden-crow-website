@@ -13,6 +13,8 @@ faq:
     a: "No. «Nunca puede haber dos planes vigentes el mismo día.» Al asignar una fase que se solapa, el panel te muestra qué pasa con la anterior: se recorta, se reemplaza o se corre su inicio."
   - q: "¿Le llega una notificación cuando le asigno el plan?"
     a: "No. El plan aparece en su app. Lo que sí puede recibir son recordatorios que él configura: «Una vez por día» o «Uno por comida», nunca los dos, y sólo de las comidas que todavía no marcó."
+  - q: "¿Puedo cargar porciones por grupo en vez de alimentos concretos?"
+    a: "Sí. Cada comida puede llevar porciones («1 proteína · 1 carbohidrato · 0,5 grasa») con una nota de equivalencias, y el plan una «Guía de porciones» para todo el día. Conviven con las opciones o van solas. Tu cliente las ve en la ⓘ de la comida; no se marcan ni cambian el cumplimiento."
   - q: "¿Cómo se calcula el cumplimiento?"
     a: "Por comida y por día. En la cuadrícula las filas son comidas y las columnas días; la última fila es el día: si falla una celda, falla el día. Una semana sin plan vigente no es 0 %, es «nada planificado»."
 related: ["nutricion", "coaches-habitos", "coaches-seguimiento", "coaches-chat", "coaches-precios"]
@@ -30,7 +32,7 @@ Corvo no es un contador de calorías. Es un plan por comidas que tu cliente marc
 La decisión que ordena todo lo demás: **nadie suma comida**. Los objetivos los declarás vos; el cumplimiento lo declara tu cliente. Un plan tiene:
 
 - **Objetivo diario**: Calorías, Proteína, Carbos y Grasas. Todos opcionales; un campo vacío se muestra como «—», nunca como 0.
-- **Comidas**, cada una con **Nombre**, **Momento** (Desayuno, Almuerzo, Merienda, Cena, Otro) y **Opciones**: las alternativas que cumplen esa comida («Pollo 200 g + arroz + ensalada», «Merluza 200 g + puré de calabaza»). Tu cliente las ve detrás de la ⓘ; cualquiera de ellas cumple el plan.
+- **Comidas**, cada una con **Nombre**, **Momento** (Desayuno, Almuerzo, Merienda, Cena, Otro) y **Opciones**: las alternativas que cumplen esa comida («Pollo 200 g + arroz + ensalada», «Merluza 200 g + puré de calabaza»). Tu cliente las ve detrás de la ⓘ; cualquiera de ellas cumple el plan. En vez de opciones, o además, una comida puede llevar **Porciones** por grupo de alimentos («1 proteína · 1 carbohidrato · 1 grasa»): lo vemos más abajo.
 - **Vigencia**: una fecha **Desde** y, opcionalmente, **Hasta**. Cada asignación es una **fase** con nombre (Definición, Mantenimiento) y el pasado queda congelado con los objetivos de su momento.
 
 ![Editor de plan de nutrición del panel web con el objetivo diario y las comidas con sus opciones](/gc-fitness/blog/coaches-nutricion/01-editor-plan-web-es.webp)
@@ -51,6 +53,24 @@ Del lado de tu cliente, la nutrición abre desde una tarjeta de **Inicio**. Ve e
 ![Página Nutrición de la ficha del cliente con las fases y el objetivo vigente](/gc-fitness/blog/coaches-nutricion/02-fases-nutricion-web-es.webp)
 
 Desde la **app de coach** es lo mismo en corto: en la ficha, **«Asignar plan»** abre **«Asignar plan de nutrición»** con **Plan**, **Nombre de la fase**, los clientes y la fecha; el resumen dice «Arranca el …» y, si hay solapamiento, te lo anticipa: «“Definición” se reemplaza.».
+
+## Porciones por grupo, en vez de (o además de) opciones
+
+Hay nutricionistas que no escriben menús: trabajan con intercambios. El desayuno es «1 proteína · 1 carbohidrato · 1 grasa · 1 lácteo» y abajo va una tabla de equivalencias que dice qué cuenta como una proteína y qué como un carbohidrato. Si trabajás así, o con una nutricionista que trabaja así, cada comida se carga como **porciones por grupo** y no hace falta inventar tres menús para que el plan sea cumplible.
+
+En cada comida, debajo de **Opciones**, está **Porciones**:
+
+1. Tocá **«+ Agregar porción»**. Cada fila es una **cantidad**, en pasos de 0,5 (1, 1,5, 0,5…), y un **grupo**: Proteína, Carbohidrato, Grasa, Lácteo, Fruta, Verdura u Otro. Con **Otro** le ponés nombre al grupo, por ejemplo «Frutos secos».
+2. Debajo, la **Nota de equivalencias** es texto libre para esa comida: «1 proteína = 2 huevos o 150 g de yogur; 1 carbohidrato = avena, arroz, tostadas, batata…».
+3. Si las equivalencias valen para todo el día, no las pegues en cada comida. El plan tiene una sola **Guía de porciones**, al pie, tanto en **Biblioteca** ▸ **Planes** como en **«Asignar plan»**: «Equivalencias para todo el plan. El cliente la ve una sola vez, sin repetirla en cada comida.»
+
+Las dos formas conviven: una comida puede tener sólo opciones, sólo porciones o las dos, y ninguna es obligatoria. Lo cargás igual en una comida de la **Biblioteca** que al asignar, donde lo que retoques para este cliente no cambia la biblioteca. Por ahora las porciones se cargan desde el panel web; el editor de la app de coach todavía no las tiene.
+
+![Formulario «Nueva comida» de la biblioteca del panel web con cuatro porciones (1 proteína, 1 carbohidrato, 0,5 grasa y 1 lácteo) debajo de las opciones](/gc-fitness/blog/coaches-nutricion/05-porciones-comida-web-es.webp)
+
+![Asignar plan en el panel web: el desayuno con sus porciones, la nota de equivalencias y, al pie, la guía de porciones del plan](/gc-fitness/blog/coaches-nutricion/06-porciones-asignar-web-es.webp)
+
+Tu cliente lo ve detrás de la ⓘ de la comida, aunque no tenga opciones: una sección **Porciones** con la lista («1 proteína · 1 carbohidrato · 0,5 grasa») y tu nota debajo y, si el plan tiene guía, la **Guía de porciones**. Es contexto para armar el plato, no algo que se tilda: las porciones no se marcan ni se suman. Tu cliente sigue marcando la comida entera con «Cumplí» o «No cumplí», y el cumplimiento se calcula igual.
 
 ## Lo que marca tu cliente
 
@@ -77,7 +97,7 @@ En la lista de **Clientes**, la columna **Nutrición** resume la semana («Convi
 
 ## Recomendaciones
 
-- **Dos o tres opciones por comida.** Una sola opción convierte cualquier cambio de plan en un «No cumplí». Las opciones son lo que hace cumplible el plan.
+- **Dos o tres opciones por comida, o porciones.** Una sola opción convierte cualquier cambio de plan en un «No cumplí». Las opciones son lo que hace cumplible el plan; si trabajás con intercambios, las porciones con su nota de equivalencias dan la misma libertad sin escribir tres menús. Y la equivalencia que se repite en todas las comidas va una sola vez, en la **Guía de porciones**.
 - **Cerrá las fases.** El panel lo dice: «las fases son lo que hace legible el pasado». Un plan de seis semanas con fecha de fin te deja comparar fase contra fase.
 - **Macros sólo si los vas a usar.** Un plan de «3 comidas, cumplí o no» es legítimo y más fácil de sostener que uno con cuatro números que nadie mide.
 - **Leé «Por qué falla» antes de escribirle.** Si la cena del viernes falla por «Comí afuera», el problema es la cena del viernes, no la voluntad.
