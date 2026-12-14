@@ -662,4 +662,53 @@ describe("AssignNutritionForm — draft survives a reload", () => {
 
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
   });
+
+  // #654 — portions per group + equivalences note + plan-level guide.
+  it("sends the portions, the meal's note and the plan's guide the coach loaded", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText("Phase name"), "Definición");
+    await user.type(screen.getByLabelText("Name"), "Desayuno");
+    await user.click(screen.getByTestId("meal-0-add-portion"));
+    await user.click(screen.getByTestId("meal-0-add-portion"));
+    const second = screen.getByTestId("meal-0-portion-1-count");
+    await user.clear(second);
+    await user.type(second, "0.5");
+    await user.type(screen.getByTestId("meal-0-portions-note"), "1 proteína = 2 huevos");
+    await user.type(screen.getByTestId("nutrition-portion-guide"), "Guía del plan");
+
+    await user.click(screen.getByTestId("nutrition-save"));
+
+    await waitFor(() => expect(assignNutritionPlan).toHaveBeenCalledTimes(1));
+    const payload = assignNutritionPlan.mock.calls[0]![0] as {
+      meals: Array<Record<string, unknown>>;
+      portionGuide: unknown;
+    };
+    expect(payload.meals[0]).toMatchObject({
+      portions: [
+        { group: "protein", count: 1 },
+        { group: "protein", count: 0.5 },
+      ],
+      portionsNote: { es: "1 proteína = 2 huevos", en: "1 proteína = 2 huevos" },
+    });
+    expect(payload.portionGuide).toEqual({ es: "Guía del plan", en: "Guía del plan" });
+  });
+
+  it("an untouched portions section posts no portion keys at all", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText("Phase name"), "Definición");
+    await user.type(screen.getByLabelText("Name"), "Desayuno");
+    await user.click(screen.getByTestId("nutrition-save"));
+
+    await waitFor(() => expect(assignNutritionPlan).toHaveBeenCalledTimes(1));
+    const payload = assignNutritionPlan.mock.calls[0]![0] as {
+      meals: Array<Record<string, unknown>>;
+    };
+    expect(payload).not.toHaveProperty("portionGuide");
+    expect(payload.meals[0]).not.toHaveProperty("portions");
+    expect(payload.meals[0]).not.toHaveProperty("portionsNote");
+  });
 });

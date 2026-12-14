@@ -34,6 +34,12 @@ import {
   type NutritionMealMoment,
   type NutritionTemplate,
 } from "./nutrition-schema";
+import {
+  portionsSignature,
+  nutritionPortionsSchema,
+  portionGuideSchema,
+  portionsNoteSchema,
+} from "./nutrition-portions";
 
 // ── Zod ─────────────────────────────────────────────────────────────────────────────
 
@@ -68,6 +74,9 @@ export const nutritionMealFormSchema = z.object({
   moment: z.enum(NUTRITION_MEAL_MOMENTS),
   targets: macroTargetsSchema.optional(),
   options: z.array(mealOptionSchema).max(12).default([]),
+  // #654 — portions per group + equivalences note. Optional; coexist with options.
+  portions: nutritionPortionsSchema,
+  portionsNote: portionsNoteSchema,
 });
 
 export type NutritionMealFormInput = z.input<typeof nutritionMealFormSchema>;
@@ -84,6 +93,8 @@ const templateMealSchema = z.object({
   moment: z.enum(NUTRITION_MEAL_MOMENTS),
   targets: macroTargetsSchema.optional(),
   options: z.array(mealOptionSchema).max(12).default([]),
+  portions: nutritionPortionsSchema,
+  portionsNote: portionsNoteSchema,
 });
 
 /** What the template editor submits. */
@@ -95,6 +106,8 @@ export const nutritionTemplateFormSchema = z
       .array(templateMealSchema)
       .min(1, "Una plantilla necesita al menos una comida")
       .max(12),
+    /** #654 — one equivalences guide for the whole plan. */
+    portionGuide: portionGuideSchema,
   })
   .superRefine((value, ctx) => {
     // A meal id repeated inside one template would collapse two rows into one key in the
@@ -239,7 +252,15 @@ export function libraryUsageFor(
 export interface TemplateDeviation {
   /** `daily` for the plan's own targets, or the meal's index in display order. */
   scope: "daily" | { mealIndex: number };
-  field: "kcal" | "proteinG" | "carbsG" | "fatG" | "name" | "moment" | "options";
+  field:
+    | "kcal"
+    | "proteinG"
+    | "carbsG"
+    | "fatG"
+    | "name"
+    | "moment"
+    | "options"
+    | "portions";
 }
 
 interface MacroLike {
@@ -254,6 +275,7 @@ interface MealLike {
   moment: NutritionMealMoment;
   targets?: MacroLike | null;
   options?: Array<{ text: LocalizedText }> | null;
+  portions?: Array<{ group: string; count: number }> | null;
 }
 
 const MACRO_FIELDS = ["kcal", "proteinG", "carbsG", "fatG"] as const;
@@ -296,6 +318,9 @@ export function templateDeviations(
     const afterOptions = (after.options ?? []).map((o) => o.text.es).join("␟");
     if (beforeOptions !== afterOptions) {
       found.push({ scope: { mealIndex: index }, field: "options" });
+    }
+    if (portionsSignature(before.portions) !== portionsSignature(after.portions)) {
+      found.push({ scope: { mealIndex: index }, field: "portions" });
     }
   }
 

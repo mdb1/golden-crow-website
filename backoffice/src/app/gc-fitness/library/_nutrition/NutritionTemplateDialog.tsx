@@ -60,6 +60,16 @@ import {
 import { noteIfStaleDeployment } from "@/lib/gc-fitness/stale-deployment";
 import { formDraftKey, useFormDraft } from "@/lib/gc-fitness/use-form-draft";
 import { FormDraftRestoredNotice } from "@/components/gc-fitness/form-draft-restored-notice";
+import {
+  NutritionPortionGuideField,
+  NutritionPortionsFields,
+} from "@/components/gc-fitness/nutrition-portions-fields";
+import {
+  localizedFromDraft,
+  mealPortionPayload,
+  portionDraftsFromWire,
+  type PortionDraft,
+} from "@/lib/gc-fitness/nutrition-portions";
 
 interface MealDraft {
   key: string;
@@ -70,6 +80,10 @@ interface MealDraft {
   moment: NutritionMealMoment;
   macros: MacroDraft;
   options: Array<{ id?: string; text: string; textEn: string; kcal: string }>;
+  /** #654 — optional so a draft autosaved before portions existed still restores. */
+  portions?: PortionDraft[];
+  portionsNote?: string;
+  portionsNoteEn?: string;
 }
 
 let seq = 0;
@@ -86,6 +100,9 @@ function blankMeal(): MealDraft {
     moment: "breakfast",
     macros: { ...EMPTY_MACROS },
     options: [],
+    portions: [],
+    portionsNote: "",
+    portionsNoteEn: "",
   };
 }
 
@@ -128,9 +145,15 @@ export function NutritionTemplateDialog({
               textEn: option.text.en,
               kcal: option.targets?.kcal == null ? "" : String(option.targets.kcal),
             })),
+            portions: portionDraftsFromWire(meal.portions, nextKey),
+            portionsNote: meal.portionsNote?.es ?? "",
+            portionsNoteEn: meal.portionsNote?.en ?? "",
           }))
       : [blankMeal()],
   );
+  // #654 — one equivalences guide for the whole plan.
+  const [portionGuide, setPortionGuide] = useState(template?.portionGuide?.es ?? "");
+  const [portionGuideEn, setPortionGuideEn] = useState(template?.portionGuide?.en ?? "");
 
   // #382 — a reload (stale deployment, F5) brings what the coach typed back.
   // Row keys are minted per page load, so they stay out of the draft: a
@@ -141,7 +164,12 @@ export function NutritionTemplateDialog({
     nameEn,
     showTranslation,
     macros,
-    meals: meals.map(({ key: _key, ...meal }) => meal),
+    meals: meals.map(({ key: _key, ...meal }) => ({
+      ...meal,
+      portions: (meal.portions ?? []).map(({ key: _portionKey, ...portion }) => portion),
+    })),
+    portionGuide,
+    portionGuideEn,
   };
   type TemplateDraft = typeof snapshot;
   const [initial] = useState<TemplateDraft>(snapshot);
@@ -151,8 +179,16 @@ export function NutritionTemplateDialog({
     if (saved.showTranslation !== undefined) setShowTranslation(saved.showTranslation);
     if (saved.macros !== undefined) setMacros(saved.macros);
     if (saved.meals !== undefined) {
-      setMeals(saved.meals.map((meal) => ({ ...meal, key: nextKey() })));
+      setMeals(
+        saved.meals.map((meal) => ({
+          ...meal,
+          key: nextKey(),
+          portions: (meal.portions ?? []).map((portion) => ({ ...portion, key: nextKey() })),
+        })),
+      );
     }
+    if (saved.portionGuide !== undefined) setPortionGuide(saved.portionGuide);
+    if (saved.portionGuideEn !== undefined) setPortionGuideEn(saved.portionGuideEn);
   };
   const draft = useFormDraft<TemplateDraft>({
     key: formDraftKey("nutrition-template", template?.id),
@@ -189,10 +225,15 @@ export function NutritionTemplateDialog({
         textEn: option.text.en || option.text.es,
         kcal: option.targets?.kcal == null ? "" : String(option.targets.kcal),
       })),
+      // #654 — the copy carries the meal's portions and note too.
+      portions: portionDraftsFromWire(source.portions, nextKey),
+      portionsNote: source.portionsNote ? source.portionsNote.es || source.portionsNote.en : "",
+      portionsNoteEn: source.portionsNote ? source.portionsNote.en || source.portionsNote.es : "",
     });
   }
 
   function buildPayload() {
+    const guide = localizedFromDraft(portionGuide, showTranslation ? portionGuideEn : "");
     return {
       name: { es: name.trim(), en: (showTranslation ? nameEn : name).trim() },
       targets: {
@@ -226,7 +267,16 @@ export function NutritionTemplateDialog({
               },
               targets: { kcal: numberOrNull(option.kcal) },
             })),
+          // #654 — present only when loaded.
+          ...mealPortionPayload({
+            portions: showTranslation
+              ? meal.portions
+              : (meal.portions ?? []).map((portion) => ({ ...portion, labelEn: "" })),
+            portionsNote: meal.portionsNote,
+            portionsNoteEn: showTranslation ? meal.portionsNoteEn : "",
+          }),
         })),
+      ...(guide ? { portionGuide: guide } : {}),
     };
   }
 
@@ -402,6 +452,13 @@ export function NutritionTemplateDialog({
                     onChange={(next) => patchMeal(meal.key, { macros: next })}
                     testIdPrefix={`nutrition-template-meal-${index}-macro`}
                   />
+
+                  <NutritionPortionsFields
+                    value={meal}
+                    onChange={(patch) => patchMeal(meal.key, patch)}
+                    showTranslation={showTranslation}
+                    testIdPrefix={`nutrition-template-meal-${index}`}
+                  />
                 </CardContent>
               </Card>
             ))}
@@ -415,6 +472,15 @@ export function NutritionTemplateDialog({
               {t("addMeal")}
             </Button>
           </div>
+
+          <NutritionPortionGuideField
+            value={portionGuide}
+            valueEn={portionGuideEn}
+            onChange={setPortionGuide}
+            onChangeEn={setPortionGuideEn}
+            showTranslation={showTranslation}
+            testId="nutrition-template-portion-guide"
+          />
 
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>

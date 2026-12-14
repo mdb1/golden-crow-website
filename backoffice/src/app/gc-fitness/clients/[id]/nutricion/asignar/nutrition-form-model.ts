@@ -13,6 +13,14 @@ import type { NutritionTemplateRow } from "@/lib/gc-fitness/nutrition-library-mo
 import type { NutritionPhaseState } from "@/lib/gc-fitness/nutrition-plan-form";
 import type { NutritionMealMoment, NutritionPlan } from "@/lib/gc-fitness/nutrition-schema";
 import { parseDecimalInput } from "@/lib/gc-fitness/decimal-input";
+import {
+  localizedFromDraft,
+  mealPortionPayload,
+  portionDraftsFromWire,
+  portionsFromDrafts,
+  type PortionDraft,
+} from "@/lib/gc-fitness/nutrition-portions";
+import type { LocalizedText } from "@/lib/gc-fitness/nutrition-schema";
 
 export interface DraftOption {
   key: string;
@@ -38,6 +46,13 @@ export interface DraftMeal {
   carbsG: string;
   fatG: string;
   options: DraftOption[];
+  /**
+   * #654 — portions per group + the meal's equivalences note. Optional in the TYPE because
+   * a draft autosaved before #654 has neither; every reader goes through `?? []` / `?? ""`.
+   */
+  portions?: PortionDraft[];
+  portionsNote?: string;
+  portionsNoteEn?: string;
 }
 
 /**
@@ -57,6 +72,9 @@ export interface FormSnapshot {
   fatG: string;
   meals: DraftMeal[];
   sourceTemplate: NutritionTemplateRow | null;
+  /** #654 — the plan-level «Guía de porciones». Absent in drafts saved before it. */
+  portionGuide?: string;
+  portionGuideEn?: string;
 }
 
 let seq = 0;
@@ -76,7 +94,31 @@ export function emptyMeal(moment: NutritionMealMoment): DraftMeal {
     carbsG: "",
     fatG: "",
     options: [],
+    portions: [],
+    portionsNote: "",
+    portionsNoteEn: "",
   };
+}
+
+/** Frozen meal → the three portion fields of a draft. */
+function portionDraftFields(meal: {
+  portions?: NutritionPlan["meals"][number]["portions"];
+  portionsNote?: LocalizedText | null;
+}): Pick<DraftMeal, "portions" | "portionsNote" | "portionsNoteEn"> {
+  return {
+    portions: portionDraftsFromWire(meal.portions, () => nextKey("portion")),
+    portionsNote: meal.portionsNote ? meal.portionsNote.es || meal.portionsNote.en : "",
+    portionsNoteEn: meal.portionsNote ? meal.portionsNote.en || meal.portionsNote.es : "",
+  };
+}
+
+/** A plan's / template's guide → the two text fields of the form. */
+export function portionGuideText(
+  guide: LocalizedText | null | undefined,
+  locale: "es" | "en",
+): string {
+  if (!guide) return "";
+  return locale === "es" ? guide.es || guide.en : guide.en || guide.es;
 }
 
 /**
@@ -137,6 +179,7 @@ export function draftMealsFromPlan(plan: NutritionPlan): DraftMeal[] {
         textEn: option.text.en || option.text.es,
         kcal: macroText(option.targets?.kcal),
       })),
+      ...portionDraftFields(meal),
     }));
   return meals.length > 0 ? meals : [emptyMeal("breakfast")];
 }
@@ -198,6 +241,7 @@ export function draftMealsFromTemplate(template: NutritionTemplateRow): DraftMea
         textEn: option.text.en || option.text.es,
         kcal: option.targets?.kcal == null ? "" : String(option.targets.kcal),
       })),
+      ...portionDraftFields(meal),
     }))
   );
 }
@@ -212,6 +256,9 @@ export function rekeyDraftMeals(meals: DraftMeal[]): DraftMeal[] {
     ...meal,
     key: nextKey("meal"),
     options: (meal.options ?? []).map((option) => ({ ...option, key: nextKey("option") })),
+    portions: (meal.portions ?? []).map((portion) => ({ ...portion, key: nextKey("portion") })),
+    portionsNote: meal.portionsNote ?? "",
+    portionsNoteEn: meal.portionsNoteEn ?? "",
   }));
 }
 
@@ -245,6 +292,7 @@ export function nutritionFormDeviations(
           moment: meal.moment,
           targets: meal.targets ?? {},
           options: meal.options ?? [],
+          portions: meal.portions ?? [],
         })),
     },
     {
@@ -266,6 +314,7 @@ export function nutritionFormDeviations(
         options: meal.options.map((option) => ({
           text: { es: option.text.trim(), en: englishOr(option.textEn, option.text) },
         })),
+        portions: portionsFromDrafts(meal.portions),
       })),
     },
   );
@@ -284,7 +333,11 @@ export function buildNutritionPayload({
   carbsG,
   fatG,
   meals,
+  portionGuide = "",
+  portionGuideEn = "",
 }: NutritionFormValues & {
+  portionGuide?: string;
+  portionGuideEn?: string;
   clientId: string;
   sourceTemplate: NutritionTemplateRow | null;
   name: string;
@@ -292,6 +345,7 @@ export function buildNutritionPayload({
   startsOn: string;
   effectiveEndsOn: string | null;
 }) {
+  const guide = localizedFromDraft(portionGuide, portionGuideEn);
   return {
     clientId,
     // Provenance. The library's "asignada N veces" pill counts exactly this field, and it
@@ -328,7 +382,10 @@ export function buildNutritionPayload({
         text: { es: option.text.trim(), en: englishOr(option.textEn, option.text) },
         targets: { kcal: numberOrNull(option.kcal) },
       })),
+      // #654 — keys present only when the coach loaded something.
+      ...mealPortionPayload(meal),
     })),
+    ...(guide ? { portionGuide: guide } : {}),
   };
 }
 

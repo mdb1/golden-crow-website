@@ -4997,5 +4997,22 @@
       "save": "Guardar",
       "saving": "Guardando…"
     }
+  },
+  "nutritionPortions": {
+    "portions": "Porciones",
+    "portionsHelp": "Cantidad por grupo de alimentos («1 proteína · 1 carbohidrato · 0,5 grasa»). Pueden convivir con las opciones; ninguna es obligatoria.",
+    "addPortion": "+ Agregar porción",
+    "removePortion": "Quitar porción",
+    "count": "Cantidad",
+    "group": "Grupo",
+    "otherLabel": "Nombre del grupo",
+    "otherLabelPlaceholder": "Ej.: Frutos secos",
+    "englishSuffix": "(EN)",
+    "portionsNote": "Nota de equivalencias",
+    "portionsNotePlaceholder": "1 proteína = 2 huevos o 150 g de yogur; 1 carbohidrato = avena, arroz, tostadas, batata…",
+    "portionGuide": "Guía de porciones",
+    "portionGuideHelp": "Equivalencias para todo el plan. El cliente la ve una sola vez, sin repetirla en cada comida.",
+    "portionGuidePlaceholder": "1 proteína = 100 g de pollo, 2 huevos o 150 g de yogur…",
+    "viewTitle": "Porciones del plan"
   }
 }

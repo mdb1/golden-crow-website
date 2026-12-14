@@ -180,6 +180,18 @@ export function nutritionPlanBodyFromTemplate(
           text: { es: option.text.es || option.text.en, en: option.text.en || option.text.es },
           targets: { kcal: option.targets?.kcal ?? null },
         })),
+        // #654 — portions travel with the copy; absent stays absent.
+        ...(meal.portions && meal.portions.length > 0
+          ? {
+              portions: meal.portions.map((portion) => ({
+                group: portion.group,
+                count: portion.count,
+                ...(portion.label ? { label: portion.label } : {}),
+              })),
+            }
+          : {}),
+        ...(meal.portionsNote ? { portionsNote: meal.portionsNote } : {}),
       })),
+    ...(template.portionGuide ? { portionGuide: template.portionGuide } : {}),
   };
 }

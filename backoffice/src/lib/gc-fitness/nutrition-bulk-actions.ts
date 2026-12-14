@@ -47,6 +47,7 @@ import {
   type NutritionBulkSummary,
 } from "./nutrition-bulk-assign";
 import { decodeNutritionPlan, normalizeNutritionTargets } from "./nutrition-decode";
+import { mealPortionWireFields, portionGuideForWire } from "./nutrition-portions";
 import {
   describeNutritionOverlap,
   nutritionBulkAssignSchema,
@@ -240,8 +241,13 @@ export async function assignNutritionTemplateToClients(
           text: option.text,
           targets: normalizeNutritionTargets(option.targets ?? {}),
         })),
+        // #654 — absent when empty: never `portions: []`, `""` or `undefined`.
+        ...mealPortionWireFields(meal),
         order: index,
       })),
+      ...(portionGuideForWire(data.portionGuide)
+        ? { portionGuide: portionGuideForWire(data.portionGuide) }
+        : {}),
       ...(data.reminders ? { reminders: data.reminders } : {}),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

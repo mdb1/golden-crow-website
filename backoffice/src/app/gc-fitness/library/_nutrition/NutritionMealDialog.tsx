@@ -55,6 +55,12 @@ import { MacroFields, numberOrNull, type MacroDraft, toMacroDraft } from "./macr
 import { noteIfStaleDeployment } from "@/lib/gc-fitness/stale-deployment";
 import { formDraftKey, useFormDraft } from "@/lib/gc-fitness/use-form-draft";
 import { FormDraftRestoredNotice } from "@/components/gc-fitness/form-draft-restored-notice";
+import { NutritionPortionsFields } from "@/components/gc-fitness/nutrition-portions-fields";
+import {
+  mealPortionPayload,
+  portionDraftsFromWire,
+  type PortionDraft,
+} from "@/lib/gc-fitness/nutrition-portions";
 
 interface OptionDraft {
   key: string;
@@ -103,6 +109,13 @@ export function NutritionMealDialog({
     })),
   );
 
+  // #654 — portions per group + equivalences note. Coexist with the options.
+  const [portions, setPortions] = useState<PortionDraft[]>(() =>
+    portionDraftsFromWire(meal?.portions, nextKey),
+  );
+  const [portionsNote, setPortionsNote] = useState(meal?.portionsNote?.es ?? "");
+  const [portionsNoteEn, setPortionsNoteEn] = useState(meal?.portionsNote?.en ?? "");
+
   // #382 — a reload (stale deployment, F5) brings what the coach typed back.
   // Row keys are minted per page load, so they stay out of the draft: a
   // restored row gets a fresh one (an old key could collide with the next
@@ -114,6 +127,9 @@ export function NutritionMealDialog({
     moment,
     macros,
     options: options.map(({ key: _key, ...option }) => option),
+    portions: portions.map(({ key: _key, ...portion }) => portion),
+    portionsNote,
+    portionsNoteEn,
   };
   type MealDraft = typeof snapshot;
   const [initial] = useState<MealDraft>(snapshot);
@@ -126,6 +142,11 @@ export function NutritionMealDialog({
     if (saved.options !== undefined) {
       setOptions(saved.options.map((option) => ({ ...option, key: nextKey() })));
     }
+    if (saved.portions !== undefined) {
+      setPortions(saved.portions.map((portion) => ({ ...portion, key: nextKey() })));
+    }
+    if (saved.portionsNote !== undefined) setPortionsNote(saved.portionsNote);
+    if (saved.portionsNoteEn !== undefined) setPortionsNoteEn(saved.portionsNoteEn);
   };
   const draft = useFormDraft<MealDraft>({
     key: formDraftKey("nutrition-meal", meal?.id),
@@ -163,6 +184,14 @@ export function NutritionMealDialog({
           },
           targets: { kcal: numberOrNull(option.kcal) },
         })),
+      // #654 — present only when loaded; an untouched meal posts what it did before.
+      ...mealPortionPayload({
+        portions: showTranslation
+          ? portions
+          : portions.map((portion) => ({ ...portion, labelEn: "" })),
+        portionsNote,
+        portionsNoteEn: showTranslation ? portionsNoteEn : "",
+      }),
     };
   }
 
@@ -341,6 +370,17 @@ export function NutritionMealDialog({
               {t("addOption")}
             </Button>
           </div>
+
+          <NutritionPortionsFields
+            value={{ portions, portionsNote, portionsNoteEn }}
+            onChange={(patch) => {
+              if (patch.portions !== undefined) setPortions(patch.portions);
+              if (patch.portionsNote !== undefined) setPortionsNote(patch.portionsNote);
+              if (patch.portionsNoteEn !== undefined) setPortionsNoteEn(patch.portionsNoteEn);
+            }}
+            showTranslation={showTranslation}
+            testIdPrefix="nutrition-meal"
+          />
 
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>
