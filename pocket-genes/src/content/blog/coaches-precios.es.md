@@ -60,7 +60,7 @@ Los clientes que tenés en tu plantel pero que ese mes no abrieron la app no se 
 
 ### Tu cupo de clientes
 
-Tu cuenta arranca con lugar para **3 clientes**, los 3 gratis. Cuentan los vinculados y las invitaciones pendientes. Lo ves en el panel web, en **Clientes**, como **«X de Y clientes»**; al llegar al tope, el botón **«Agregar cliente»** queda deshabilitado y el aviso te lleva al formulario de [la página de precios](/gc-fitness/precios/#quiero-corvo). Escribinos, acordamos el pago y te ampliamos el cupo. El detalle está en [Invitar clientes](/gc-fitness/blog/coaches-invitar-clientes/).
+Tu cuenta arranca con lugar para **3 clientes**, los 3 gratis. Cuentan los vinculados y las invitaciones pendientes. Lo ves en **Clientes**, en la app de coach y en el panel web, como **«X de Y clientes»**; al llegar al tope aparece el aviso «Llegaste a tu cupo de Y clientes. Para ampliarlo escribinos.», que te lleva al formulario de [la página de precios](/gc-fitness/precios/#quiero-corvo). Escribinos, acordamos el pago y te ampliamos el cupo. El detalle está en [Invitar clientes](/gc-fitness/blog/coaches-invitar-clientes/).
 
 ### Qué incluye
 

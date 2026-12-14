@@ -331,7 +331,7 @@
       "selfError": "You cannot add yourself as a client.",
       "trainerTargetError": "The email {email} belongs to a coach account and cannot be added as a client.",
       "alreadyLinked": "This client is already in your list.",
-      "capReachedError": "You've reached your cap of {max} clients (linked + pending invitations). To raise it, write to us from the pricing page.",
+      "capReachedError": "You've reached your cap of {max} clients. To raise it, write to us.",
       "successBannerTitle": "Client ready",
       "errorBannerTitle": "Add client failed"
     },

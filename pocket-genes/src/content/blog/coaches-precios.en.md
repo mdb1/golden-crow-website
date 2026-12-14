@@ -60,7 +60,7 @@ Clients on your roster who did not open the app that month are not charged. Noth
 
 ### Your client cap
 
-Your account starts with room for **3 clients**, the 3 free ones. Linked clients and pending invitations count. You see it on the web dashboard, in **Clients**, as **"X of Y clients"**; when you reach it, the **"Add client"** button is disabled and the notice takes you to the form on [the pricing page](/en/gc-fitness/pricing/#get-corvo). Write to us, we agree on payment and raise your cap. The details are in [Inviting clients](/en/gc-fitness/blog/coaches-invitar-clientes/).
+Your account starts with room for **3 clients**, the 3 free ones. Linked clients and pending invitations count. You see it in **Clients**, in the coach app and on the web dashboard, as **"X of Y clients"**; when you reach it a notice says "You've reached your cap of Y clients. To raise it, write to us." and takes you to the form on [the pricing page](/en/gc-fitness/pricing/#get-corvo). Write to us, we agree on payment and raise your cap. The details are in [Inviting clients](/en/gc-fitness/blog/coaches-invitar-clientes/).
 
 ### What's included
 

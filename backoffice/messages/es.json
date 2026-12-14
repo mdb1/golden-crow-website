@@ -331,7 +331,7 @@
       "selfError": "No podés agregarte a vos mismo como cliente.",
       "trainerTargetError": "El email {email} pertenece a una cuenta de coach y no puede agregarse como cliente.",
       "alreadyLinked": "Este cliente ya está en tu lista.",
-      "capReachedError": "Llegaste a tu cupo de {max} clientes (vinculados + invitaciones pendientes). Para ampliarlo escribinos desde la página de precios.",
+      "capReachedError": "Llegaste a tu cupo de {max} clientes. Para ampliarlo escribinos.",
       "successBannerTitle": "Cliente listo",
       "errorBannerTitle": "Falló al agregar cliente"
     },

@@ -74,7 +74,7 @@ An email invitee without an account yet is not half a client. In **Clients**, th
 
 Every coach account has a cap: how many clients you can have at once. **It starts at 3**, which are the 3 free clients you try Corvo with, no time limit. Linked clients **and** pending ones count: an email invitation that hasn't been activated yet already takes its slot.
 
-On the web dashboard, in **Clients**, you see it at the top right as **“X of Y clients”**. When you reach it, the **“Add client”** button is disabled and a notice says “You've reached your cap of Y clients. To raise it, write to us.”, with a link to the form on [the pricing page](/en/gc-fitness/pricing/#get-corvo). To add someone without raising it, remove a pending invite that is not going to sign in.
+In **Clients** you see it as **“X of Y clients”**, both in the coach app and on the web dashboard. When you reach it you can't add anyone else: on the dashboard the **“Add client”** button is disabled, and both show a notice saying “You've reached your cap of Y clients. To raise it, write to us.”, with a link to the form on [the pricing page](/en/gc-fitness/pricing/#get-corvo). To add someone without raising it, remove a pending invite that is not going to sign in.
 
 To grow, write to us: once we agree on payment we raise your cap and the button works again. If your cap ever ends up below the clients you already have, nobody is unlinked: you just can't add more. How your bill is computed is in [Corvo pricing for coaches](/en/gc-fitness/blog/coaches-precios/).
 
