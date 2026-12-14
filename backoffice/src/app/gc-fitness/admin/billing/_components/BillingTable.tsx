@@ -122,7 +122,9 @@ export function BillingTable({
                   <TableCell className="text-right tabular-nums">
                     <div className="font-medium">{row.activeClients}</div>
                     <div className="text-xs text-muted-foreground">
-                      {t("split", { free: row.freeClients, paid: row.paidClients })}
+                      {row.freeClients === null || row.paidClients === null
+                        ? "—"
+                        : t("split", { free: row.freeClients, paid: row.paidClients })}
                     </div>
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{crmUsd(row.amountUsd)}</TableCell>

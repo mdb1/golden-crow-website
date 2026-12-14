@@ -95,6 +95,13 @@ describe("BillingTable — rows", () => {
     expect(within(screen.getByTestId("billing-row-coach-c")).getByText("Coach without a profile")).toBeInTheDocument();
   });
 
+  it("a pre-v2 doc without freeClients/paidClients shows «—» instead of a split", () => {
+    renderTable([row({ id: "old_2026-10", coachId: "old", activeClients: 12, amountUsd: 22, freeClients: null, paidClients: null })]);
+    const r = within(screen.getByTestId("billing-row-old"));
+    expect(r.getByText("—")).toBeInTheDocument();
+    expect(r.queryByText(/free \+/)).toBeNull();
+  });
+
   it("links each row to the coach's clients page and anchors it by coach", () => {
     renderTable();
     expect(screen.getByTestId("billing-coach-link-coach-a")).toHaveAttribute("href", "/gc-fitness/admin/coaches/coach-a");

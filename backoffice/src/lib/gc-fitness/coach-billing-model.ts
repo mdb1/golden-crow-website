@@ -7,7 +7,9 @@
 // escritura — no lo rompas:
 //
 //   - los NÚMEROS (`coachId, month, activeClients, activeClientIds, amountUsd,
-//     freeClients, paidClients, computedAt`) los escribe SÓLO la function
+//     freeClients, paidClients, paidUsd, totalUsd, computedAt`) los escribe SÓLO
+//     la function (precios v2, gc-fitness #1832; un recálculo borra los viejos
+//     `tier1Clients`/`tier2Clients`)
 //     (el cron `computeCoachBillingMonthly` el 1.º a las 06:00 de Buenos Aires, o
 //     el callable `computeCoachBilling` que dispara «Recalcular mes»);
 //   - `status` / `paidAt` / `note` (+ `updatedBy` / `updatedAt`) los escribe SÓLO
@@ -19,7 +21,7 @@
 
 import { z } from "zod";
 
-import { coachMonthlyPriceUsd, coachPricingBreakdown } from "./coach-pricing";
+import { coachMonthlyPriceUsd } from "./coach-pricing";
 import { csvCell } from "./payments-model";
 
 export const COACH_BILLING_FUNCTION = "computeCoachBilling";
@@ -142,9 +144,10 @@ export const coachBillingDocSchema = z.object({
     z.array(z.string()),
   ),
   amountUsd: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined), z.number().optional()),
-  // Precios v2 (#649, 2026-12-13): los 3 primeros gratis + USD 1 desde el 4.º. Los
-  // docs de antes traían `tier1Clients`/`tier2Clients` (la regla vieja de tramos);
-  // ese reparto ya no significa nada y se ignora: se recalcula desde `activeClients`.
+  // Precios v2 (#649, 2026-12-13; function en gc-fitness #1832): los 3 primeros
+  // gratis + USD 1 desde el 4.º. Los docs de antes traían `tier1Clients`/
+  // `tier2Clients` (la regla vieja de tramos): se ignoran y el reparto queda null
+  // (la tabla muestra «—») hasta que un recálculo escriba los campos nuevos.
   freeClients: count,
   paidClients: count,
   computedAt: z.unknown().optional(),
@@ -161,10 +164,10 @@ export interface CoachBillingRow {
   activeClients: number;
   activeClientIds: string[];
   amountUsd: number;
-  /** Clientes activos que entran en los gratis (0–3). */
-  freeClients: number;
-  /** Clientes activos que se cobran (desde el 4.º). */
-  paidClients: number;
+  /** Clientes activos que entran en los gratis (0–3). null = doc anterior a v2. */
+  freeClients: number | null;
+  /** Clientes activos que se cobran (desde el 4.º). null = doc anterior a v2. */
+  paidClients: number | null;
   computedAtISO: string | null;
   status: CoachBillingStatus;
   paidAtISO: string | null;
@@ -188,9 +191,8 @@ export function decodeCoachBillingRow(id: string, data: Record<string, unknown>)
   if (!parsed.success) return null;
   const d = parsed.data;
   const activeClients = d.activeClients ?? d.activeClientIds.length;
-  const fallback = coachPricingBreakdown(activeClients);
-  const freeClients = d.freeClients ?? fallback.freeClients;
-  const paidClients = d.paidClients ?? fallback.paidClients;
+  const freeClients = d.freeClients ?? null;
+  const paidClients = d.paidClients ?? null;
   return {
     id,
     coachId: d.coachId,
@@ -313,8 +315,8 @@ export function buildCoachBillingCsv(rows: CoachBillingListRow[]): string {
         r.coachName,
         r.coachEmail,
         r.activeClients,
-        r.freeClients,
-        r.paidClients,
+        r.freeClients ?? "",
+        r.paidClients ?? "",
         r.amountUsd,
         r.status,
         r.paidAtISO ?? "",

@@ -136,8 +136,8 @@ describe("decodeCoachBillingRow", () => {
       month: "2026-11",
       activeClients: 11,
       amountUsd: 8,
-      freeClients: 3,
-      paidClients: 8,
+      freeClients: null,
+      paidClients: null,
       status: "pendiente",
       note: null,
       paidAtISO: null,
@@ -145,15 +145,15 @@ describe("decodeCoachBillingRow", () => {
     });
   });
 
-  it("ignores the legacy tier split of a pre-v2 doc and derives free/paid from activeClients", () => {
+  it("ignores the legacy tier split of a pre-v2 doc: free/paid stay null (the table shows «—»)", () => {
     const row = decodeCoachBillingRow("coach-c_2026-10", {
       activeClients: 12,
       amountUsd: 22,
       tier1Clients: 10,
       tier2Clients: 2,
     });
-    // El importe guardado manda (es lo que se facturó); el reparto se recalcula.
-    expect(row).toMatchObject({ activeClients: 12, amountUsd: 22, freeClients: 3, paidClients: 9 });
+    // El importe guardado manda (es lo que se facturó); el reparto viejo no se traduce.
+    expect(row).toMatchObject({ activeClients: 12, amountUsd: 22, freeClients: null, paidClients: null });
     expect(row).not.toHaveProperty("tier1Clients");
   });
 
