@@ -70,6 +70,14 @@ Un invitado por email que todavía no tiene cuenta no es un cliente a medias. En
 
 ![Segmento Pendientes de la app de coach con un invitado y las acciones Reenviar y Quitar](/gc-fitness/blog/coaches-invitar-clientes/05-pendientes-app-coach-ios-es.webp)
 
+## Tu cupo de clientes
+
+Cada cuenta de coach tiene un cupo: cuántos clientes podés tener a la vez. **Arranca en 3**, que son los 3 clientes gratis con los que probás Corvo sin plazo. Cuentan los clientes vinculados **y** los pendientes: una invitación por email que todavía no se activó ya ocupa su lugar.
+
+En el panel web, en **Clientes**, lo ves arriba a la derecha como **«X de Y clientes»**. Cuando llegás al tope, el botón **«Agregar cliente»** queda deshabilitado y aparece el aviso «Llegaste a tu cupo de Y clientes. Para ampliarlo escribinos.», con el link al formulario de [la página de precios](/gc-fitness/precios/#quiero-corvo). Si querés sumar a alguien sin ampliar, quitá un pendiente que ya no va a entrar.
+
+Para crecer, escribinos: cuando acordamos el pago te subimos el cupo y el botón vuelve a funcionar. Si alguna vez el cupo queda por debajo de los clientes que ya tenés, nadie se desvincula: sólo no podés sumar más. Cómo se calcula lo que pagás está en [Precios de Corvo para coaches](/gc-fitness/blog/coaches-precios/).
+
 ## Desvincular
 
 Desde la ficha, **«Desvincular»** pregunta «¿Desvincular a este cliente?» y explica lo que pasa: «Conserva su cuenta y su historial, pero dejás de ser su coach y se borra lo que le agendaste de hoy en adelante.». Los entrenamientos futuros que no empezó se borran; los hábitos y el plan de nutrición que le asignaste terminan ayer; lo que ya registró queda. Si después lo toma otro coach, ese coach ve una sección **«Plan del coach anterior»** y puede terminarlo cuando quiera.
