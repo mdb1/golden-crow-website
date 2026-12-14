@@ -86,7 +86,7 @@ export default async function CoachBillingPage({
             tab === key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted",
           )}
         >
-          {t(`tabs.${key}`)}
+          {key === "coaches" ? t("tabs.coaches") : t("tabs.billing")}
         </Link>
       ))}
     </nav>
