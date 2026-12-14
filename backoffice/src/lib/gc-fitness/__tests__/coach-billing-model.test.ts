@@ -99,9 +99,9 @@ describe("decodeCoachBillingRow", () => {
       month: "2026-11",
       activeClients: 12,
       activeClientIds: ["c1", "c2"],
-      amountUsd: 22,
-      tier1Clients: 10,
-      tier2Clients: 2,
+      amountUsd: 9,
+      freeClients: 3,
+      paidClients: 9,
       computedAt: ts("2026-12-01T09:00:00.000Z"),
       status: "cobrado",
       paidAt: ts("2026-12-05T12:00:00.000Z"),
@@ -113,9 +113,9 @@ describe("decodeCoachBillingRow", () => {
       month: "2026-11",
       activeClients: 12,
       activeClientIds: ["c1", "c2"],
-      amountUsd: 22,
-      tier1Clients: 10,
-      tier2Clients: 2,
+      amountUsd: 9,
+      freeClients: 3,
+      paidClients: 9,
       computedAtISO: "2026-12-01T09:00:00.000Z",
       status: "cobrado",
       paidAtISO: "2026-12-05T12:00:00.000Z",
@@ -135,14 +135,26 @@ describe("decodeCoachBillingRow", () => {
       coachId: "coach-b",
       month: "2026-11",
       activeClients: 11,
-      amountUsd: 21,
-      tier1Clients: 10,
-      tier2Clients: 1,
+      amountUsd: 8,
+      freeClients: null,
+      paidClients: null,
       status: "pendiente",
       note: null,
       paidAtISO: null,
       computedAtISO: null,
     });
+  });
+
+  it("ignores the legacy tier split of a pre-v2 doc: free/paid stay null (the table shows «—»)", () => {
+    const row = decodeCoachBillingRow("coach-c_2026-10", {
+      activeClients: 12,
+      amountUsd: 22,
+      tier1Clients: 10,
+      tier2Clients: 2,
+    });
+    // El importe guardado manda (es lo que se facturó); el reparto viejo no se traduce.
+    expect(row).toMatchObject({ activeClients: 12, amountUsd: 22, freeClients: null, paidClients: null });
+    expect(row).not.toHaveProperty("tier1Clients");
   });
 
   it("returns null when coach/month can't be known", () => {
@@ -186,8 +198,8 @@ const listRow = (over: Partial<CoachBillingListRow>): CoachBillingListRow => ({
   activeClients: 0,
   activeClientIds: [],
   amountUsd: 0,
-  tier1Clients: 0,
-  tier2Clients: 0,
+  freeClients: 0,
+  paidClients: 0,
   computedAtISO: null,
   status: "pendiente",
   paidAtISO: null,
@@ -243,9 +255,9 @@ describe("buildCoachBillingCsv", () => {
         coachName: "Ana, Studio",
         coachEmail: "ana@example.com",
         activeClients: 12,
-        tier1Clients: 10,
-        tier2Clients: 2,
-        amountUsd: 22,
+        freeClients: 3,
+        paidClients: 9,
+        amountUsd: 9,
         status: "cobrado",
         paidAtISO: "2026-12-05T12:00:00.000Z",
         note: '=HYPERLINK("x")',
@@ -255,10 +267,10 @@ describe("buildCoachBillingCsv", () => {
     expect(csv.startsWith("﻿")).toBe(true);
     const lines = csv.slice(1).split("\r\n");
     expect(lines[0]).toBe(
-      "month,coach_id,coach_name,coach_email,active_clients,tier1_clients,tier2_clients,amount_usd,status,paid_at,note,computed_at",
+      "month,coach_id,coach_name,coach_email,active_clients,free_clients,paid_clients,amount_usd,status,paid_at,note,computed_at",
     );
     expect(lines[1]).toBe(
-      '2026-11,coach-a,"Ana, Studio",ana@example.com,12,10,2,22,cobrado,2026-12-05T12:00:00.000Z,"\'=HYPERLINK(""x"")",2026-12-01T09:00:00.000Z',
+      '2026-11,coach-a,"Ana, Studio",ana@example.com,12,3,9,9,cobrado,2026-12-05T12:00:00.000Z,"\'=HYPERLINK(""x"")",2026-12-01T09:00:00.000Z',
     );
     expect(lines[2]).toBe("");
   });

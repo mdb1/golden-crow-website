@@ -84,7 +84,8 @@
     "challenges": "Desafíos",
     "payments": "Pagos",
     "crmAdmin": "CRM de coaches",
-    "billingAdmin": "Facturación de coaches"
+    "billingAdmin": "Facturación de coaches",
+    "coachPlansAdmin": "Cupos de coaches"
   },
   "shell": {
     "eyebrow": "Golden Crow",
@@ -309,6 +310,12 @@
       "rosterTitle": "Aún no tenés clientes asignados",
       "rosterBody": "Cuando un cliente te sea asignado en la consola de Firebase, aparecerá acá con su última actividad y adherencia a hábitos."
     },
+    "cap": {
+      "usage": "{used} de {max} clientes",
+      "atCapTitle": "Llegaste a tu cupo",
+      "atCapBody": "Llegaste a tu cupo de {max} clientes. Para ampliarlo escribinos.",
+      "contactLink": "Escribinos"
+    },
     "provisionForm": {
       "cardTitle": "Agregar cliente",
       "cardDescription": "Vinculá un usuario existente de la app o pre-creá el acceso para un email nuevo.",
@@ -324,6 +331,7 @@
       "selfError": "No podés agregarte a vos mismo como cliente.",
       "trainerTargetError": "El email {email} pertenece a una cuenta de coach y no puede agregarse como cliente.",
       "alreadyLinked": "Este cliente ya está en tu lista.",
+      "capReachedError": "Llegaste a tu cupo de {max} clientes. Para ampliarlo escribinos.",
       "successBannerTitle": "Cliente listo",
       "errorBannerTitle": "Falló al agregar cliente"
     },
@@ -4819,7 +4827,7 @@
       "whatsapp": "WhatsApp",
       "email": "Email",
       "website": "Sitio",
-      "pricingHint": "USD 2 por cliente hasta 10, USD 1 desde el 11.",
+      "pricingHint": "USD 1 por cliente activo por mes, los primeros 3 gratis.",
       "dueBadge": "Vencido / hoy",
       "statusTitle": "Estado",
       "statusDescription": "Un click cambia el estado y queda en la línea de tiempo. «Activo» sólo con «Convertir en coach».",
@@ -4896,7 +4904,7 @@
   },
   "billingAdmin": {
     "title": "Facturación de coaches",
-    "subtitle": "Clientes activos de cada coach en el mes × tarifa (USD 2 por cliente hasta 10, USD 1 desde el 11). Los números los calcula la function de Corvo; acá se marca qué se cobró.",
+    "subtitle": "Clientes activos de cada coach en el mes × tarifa (los primeros 3 gratis, USD 1 por cliente desde el 4.º). Los números los calcula la function de Corvo; acá se marca qué se cobró.",
     "loadError": "No se pudo leer la facturación: {error}",
     "partial": "Mes en curso: los números son parciales hasta que cierre el mes.",
     "unknownCoach": "Coach sin perfil",
@@ -4913,7 +4921,7 @@
       "status": "Estado",
       "actions": "Acciones"
     },
-    "tiers": "{tier1} × USD 2 + {tier2} × USD 1",
+    "split": "{free} gratis + {paid} × USD 1",
     "status": {
       "pendiente": "Pendiente",
       "cobrado": "Cobrado",
@@ -4960,6 +4968,34 @@
       "pending": "Exportando…",
       "done": "{count, plural, =0 {Sin filas para exportar.} one {# fila exportada.} other {# filas exportadas.}}"
     },
-    "crmLink": "Ver su facturación"
+    "crmLink": "Ver su facturación",
+    "crmPlanLink": "Ver su cupo",
+    "tabs": {
+      "label": "Secciones de facturación",
+      "billing": "Facturación",
+      "coaches": "Cupos de coaches"
+    },
+    "coaches": {
+      "title": "Cupos de coaches",
+      "description": "Cuántos clientes puede tener cada coach: vinculados hoy + invitaciones pendientes. Sin cupo cargado rigen los 3 gratis; subilo cuando el coach paga.",
+      "loadError": "No se pudieron leer los cupos: {error}",
+      "empty": "Todavía no hay coaches.",
+      "columns": {
+        "coach": "Coach",
+        "linked": "Vinculados",
+        "pending": "Invitaciones pendientes",
+        "cap": "En uso / cupo",
+        "edit": "Editar cupo"
+      },
+      "usage": "{used} de {max}",
+      "default": "Por defecto",
+      "atCap": "En el tope",
+      "updatedAt": "Cambiado el {date}",
+      "maxLabel": "Cupo de clientes",
+      "noteLabel": "Nota",
+      "notePlaceholder": "Nota (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…"
+    }
   }
 }

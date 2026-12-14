@@ -58,8 +58,14 @@ export function ProvisionClientForm() {
                       ? t("conflictError", { email })
                       : result.mode === "trainer-target"
                         ? t("trainerTargetError", { email })
-                        : t("selfError"),
+                        : result.mode === "cap-reached"
+                          ? // #650 — the server refused above the cap (another tab, or the
+                            // count moved since the page loaded). Refresh so the header
+                            // shows the cap and disables the button.
+                            t("capReachedError", { max: result.max ?? 0 })
+                          : t("selfError"),
                   );
+                  if (result.mode === "cap-reached") router.refresh();
                   return;
                 }
                 setEmail("");

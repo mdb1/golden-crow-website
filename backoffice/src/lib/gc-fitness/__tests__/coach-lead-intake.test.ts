@@ -53,7 +53,7 @@ it("creates a new lead: formulario / nuevo / follow-up tomorrow (noon UTC) + the
     instagram: "laura.fit",
     city: "Rosario",
     clientsEstimate: 14,
-    estimatedMonthlyUsd: 24,
+    estimatedMonthlyUsd: 11,
     source: "formulario",
     status: "nuevo",
     owner: "crm@example.com",

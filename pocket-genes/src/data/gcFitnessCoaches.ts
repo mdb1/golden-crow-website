@@ -14,12 +14,12 @@
 //   con el fixture de marketing, y viven en `public/gc-fitness/screenshots/coach/<lang>/`.
 import type { Lang } from '../i18n/ui';
 import type { ProductStoryPageData, StoryPriceExample, StoryShot } from './productStory';
-import { COACH_PRICE_TIER1_LIMIT, COACH_PRICE_TIER1_USD, COACH_PRICE_TIER2_USD, coachMonthlyPriceUsd } from '../utils/coachPricing';
+import { COACH_PRICE_PER_CLIENT_USD, FREE_CLIENTS_PER_COACH, coachMonthlyPriceUsd } from '../utils/coachPricing';
 import { formatUsd } from '../utils/formatUsd';
 
 // #583 — los tres importes de la sección «Precios» salen de la regla, no se tipean.
 // La página completa (calculadora, ejemplos, FAQ) es /gc-fitness/precios.
-const PRICING_EXAMPLE_CLIENTS = [5, 10, 25] as const;
+const PRICING_EXAMPLE_CLIENTS = [3, 10, 25] as const;
 function priceExamples(lang: Lang, clientsWord: (n: number) => string): StoryPriceExample[] {
   return PRICING_EXAMPLE_CLIENTS.map((n) => ({ label: clientsWord(n), amount: formatUsd(coachMonthlyPriceUsd(n), lang) }));
 }
@@ -394,8 +394,8 @@ const pages: Record<Lang, ProductStoryPageData> = {
     pricing: {
       id: 'precios',
       eyebrow: 'Precios',
-      title: `${formatUsd(COACH_PRICE_TIER1_USD, 'es')} por cliente por mes. Desde el cliente ${COACH_PRICE_TIER1_LIMIT + 1}, ${formatUsd(COACH_PRICE_TIER2_USD, 'es')}.`,
-      body: 'Sin cargo fijo ni costo de alta, y todo incluido: pagás por los clientes que entrenaron con vos ese mes. Tus clientes no pagan nada.',
+      title: `${formatUsd(COACH_PRICE_PER_CLIENT_USD, 'es')} por cliente activo por mes. Los primeros ${FREE_CLIENTS_PER_COACH}, gratis.`,
+      body: `Tus primeros ${FREE_CLIENTS_PER_COACH} clientes son gratis y sin plazo: así probás Corvo. Sin cargo fijo ni costo de alta, y todo incluido: desde el cliente ${FREE_CLIENTS_PER_COACH + 1}, pagás por los que entrenaron con vos ese mes. Tus clientes no pagan nada.`,
       examples: priceExamples('es', (n) => `${n} clientes activos`),
       note: 'Por mes, en USD, a mes vencido. Un cliente activo es uno que registró al menos un entreno o un hábito en el mes.',
       actionLabel: 'Ver precios y calcular lo tuyo',
@@ -768,8 +768,8 @@ const pages: Record<Lang, ProductStoryPageData> = {
     pricing: {
       id: 'pricing',
       eyebrow: 'Pricing',
-      title: `${formatUsd(COACH_PRICE_TIER1_USD, 'en')} per client per month. From the ${COACH_PRICE_TIER1_LIMIT + 1}th client on, ${formatUsd(COACH_PRICE_TIER2_USD, 'en')}.`,
-      body: 'No fixed fee, no setup fee, everything included: you pay for the clients who trained with you that month. Your clients pay nothing.',
+      title: `${formatUsd(COACH_PRICE_PER_CLIENT_USD, 'en')} per active client per month. The first ${FREE_CLIENTS_PER_COACH} are free.`,
+      body: `Your first ${FREE_CLIENTS_PER_COACH} clients are free with no time limit: that is your trial. No fixed fee, no setup fee, everything included: from the ${FREE_CLIENTS_PER_COACH + 1}th client on, you pay for the ones who trained with you that month. Your clients pay nothing.`,
       examples: priceExamples('en', (n) => `${n} active clients`),
       note: 'Per month, in USD, in arrears. An active client is one who logged at least one workout or habit in the month.',
       actionLabel: 'See pricing and work out yours',

@@ -72,6 +72,7 @@ import {
   type LinkRefusalMode,
 } from "./coach-link";
 import { planChatCoachRepoint } from "./chat-coach-repoint";
+import { readCoachClientUsage } from "./coach-plans";
 import { revokeSessionsIfBackofficeRoleLost } from "./session-revocation";
 import { FirestoreCollections } from "./collections";
 import { normalizeMirrorEmail } from "./email-normalization";
@@ -415,6 +416,21 @@ export async function updateClientNickname(
 }
 
 /**
+ * #650 — the client cap. Runs INSIDE the link transactions, only once the outcome is
+ * a real new link (a re-add of your own client or a refusal never gets here), and
+ * aborts with the `cap-reached` sentinel before any write. The count is the same one
+ * the roster header shows («X de Y clientes»): linked clients + pending invitations.
+ * Non-transactional reads inside the tx body are fine — they precede every write.
+ */
+async function assertCoachHasRoom(
+  db: FirebaseFirestore.Firestore,
+  coachId: string,
+): Promise<void> {
+  const usage = await readCoachClientUsage(coachId, db);
+  if (usage.atCap) throw new LinkRefusedError("cap-reached", usage.max);
+}
+
+/**
  * Server Action: attach a client email to the current trainer.
  *
  * If the email already has a Firebase Auth user, this creates/updates
@@ -435,7 +451,7 @@ export async function provisionClient(input: unknown): Promise<
       ok: true;
       mode: "attached-existing-user" | "precreated-mirror" | "already-linked";
     }
-  | { ok: false; mode: LinkRefusalMode }
+  | { ok: false; mode: LinkRefusalMode; max?: number }
 > {
   const session = await getCurrentTrainer();
   const parsed = provisionClientSchema.parse(input);
@@ -512,6 +528,7 @@ export async function provisionClient(input: unknown): Promise<
         if (outcome.kind === "alreadyYours") {
           return "alreadyYours"; // no write — friendly no-op surfaced below
         }
+        await assertCoachHasRoom(db, session.uid);
         tx.set(
           mirrorRef,
           {
@@ -538,7 +555,7 @@ export async function provisionClient(input: unknown): Promise<
       );
     } catch (err) {
       if (err instanceof LinkRefusedError) {
-        return { ok: false, mode: err.mode };
+        return { ok: false, mode: err.mode, ...(err.max === undefined ? {} : { max: err.max }) };
       }
       throw err;
     }
@@ -636,6 +653,7 @@ export async function provisionClient(input: unknown): Promise<
         // prior post-commit claims failure when the trainer resubmits.
         return "alreadyYours";
       }
+      await assertCoachHasRoom(db, session.uid);
       // WR-02: read the chat doc INSIDE the tx (all tx reads must precede
       // writes) so createdAt can be create-only below — re-linking an
       // existing user must not reset the chat's original creation timestamp.
@@ -721,7 +739,7 @@ export async function provisionClient(input: unknown): Promise<
     );
   } catch (err) {
     if (err instanceof LinkRefusedError) {
-      return { ok: false, mode: err.mode };
+      return { ok: false, mode: err.mode, ...(err.max === undefined ? {} : { max: err.max }) };
     }
     throw err;
   }

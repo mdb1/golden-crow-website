@@ -3,7 +3,7 @@
  */
 
 // billing-table.test.tsx — la tabla de `/gc-fitness/admin/billing` (#586) con RTL.
-// Pinned: una fila por coach con el desglose por tramo y el importe, el badge de
+// Pinned: una fila por coach con el desglose gratis/pagos y el importe, el badge de
 // estado, los verbos que ofrece cada estado (con la nota precargada), el link a los
 // clientes del coach, el resaltado de `?coach=`, el pie de totales (MRR, cobrado,
 // pendiente, exento, clientes activos), el estado vacío con el cron del 1.º +
@@ -45,8 +45,8 @@ const row = (over: Partial<CoachBillingListRow>): CoachBillingListRow => ({
   activeClients: 0,
   activeClientIds: [],
   amountUsd: 0,
-  tier1Clients: 0,
-  tier2Clients: 0,
+  freeClients: 0,
+  paidClients: 0,
   computedAtISO: "2026-12-01T09:00:00.000Z",
   status: "pendiente",
   paidAtISO: null,
@@ -58,9 +58,9 @@ const row = (over: Partial<CoachBillingListRow>): CoachBillingListRow => ({
 });
 
 const ROWS: CoachBillingListRow[] = [
-  row({ id: "coach-a_2026-11", coachId: "coach-a", coachName: "Ana Pérez", coachEmail: "ana@example.com", activeClients: 12, tier1Clients: 10, tier2Clients: 2, amountUsd: 22, status: "pendiente", note: "le escribí" }),
-  row({ id: "coach-c_2026-11", coachId: "coach-c", activeClients: 5, tier1Clients: 5, amountUsd: 10, status: "exento" }),
-  row({ id: "coach-b_2026-11", coachId: "coach-b", coachEmail: "bruno@example.com", activeClients: 3, tier1Clients: 3, amountUsd: 6, status: "cobrado", paidAtISO: "2026-12-05T15:00:00.000Z" }),
+  row({ id: "coach-a_2026-11", coachId: "coach-a", coachName: "Ana Pérez", coachEmail: "ana@example.com", activeClients: 12, freeClients: 3, paidClients: 9, amountUsd: 9, status: "pendiente", note: "le escribí" }),
+  row({ id: "coach-c_2026-11", coachId: "coach-c", activeClients: 5, freeClients: 3, paidClients: 2, amountUsd: 2, status: "exento" }),
+  row({ id: "coach-b_2026-11", coachId: "coach-b", coachEmail: "bruno@example.com", activeClients: 8, freeClients: 3, paidClients: 5, amountUsd: 5, status: "cobrado", paidAtISO: "2026-12-05T15:00:00.000Z" }),
 ];
 
 function renderTable(rows = ROWS, extra: Partial<React.ComponentProps<typeof BillingTable>> = {}) {
@@ -80,19 +80,26 @@ function renderTable(rows = ROWS, extra: Partial<React.ComponentProps<typeof Bil
 beforeEach(() => jest.clearAllMocks());
 
 describe("BillingTable — rows", () => {
-  it("renders one row per coach with identity, tier breakdown, amount and status", () => {
+  it("renders one row per coach with identity, free/paid breakdown, amount and status", () => {
     renderTable();
     const a = screen.getByTestId("billing-row-coach-a");
     expect(within(a).getByText("Ana Pérez")).toBeInTheDocument();
     expect(within(a).getByText("ana@example.com")).toBeInTheDocument();
     expect(within(a).getByText("12")).toBeInTheDocument();
-    expect(within(a).getByText("10 × USD 2 + 2 × USD 1")).toBeInTheDocument();
-    expect(within(a).getByText("USD 22")).toBeInTheDocument();
+    expect(within(a).getByText("3 free + 9 × USD 1")).toBeInTheDocument();
+    expect(within(a).getByText("USD 9")).toBeInTheDocument();
     expect(within(a).getByTestId("billing-status-pendiente")).toHaveTextContent("Pending");
 
     // Sin /users: cae al email y, sin email, al rótulo genérico.
     expect(within(screen.getByTestId("billing-row-coach-b")).getByText("bruno@example.com")).toBeInTheDocument();
     expect(within(screen.getByTestId("billing-row-coach-c")).getByText("Coach without a profile")).toBeInTheDocument();
+  });
+
+  it("a pre-v2 doc without freeClients/paidClients shows «—» instead of a split", () => {
+    renderTable([row({ id: "old_2026-10", coachId: "old", activeClients: 12, amountUsd: 22, freeClients: null, paidClients: null })]);
+    const r = within(screen.getByTestId("billing-row-old"));
+    expect(r.getByText("—")).toBeInTheDocument();
+    expect(r.queryByText(/free \+/)).toBeNull();
   });
 
   it("links each row to the coach's clients page and anchors it by coach", () => {
@@ -146,17 +153,17 @@ describe("BillingTable — totals footer", () => {
     renderTable();
     const footer = within(screen.getByTestId("billing-totals"));
     expect(footer.getByText("3 coaches with active clients")).toBeInTheDocument();
-    expect(screen.getByTestId("billing-total-mrr")).toHaveTextContent("USD 38");
-    expect(screen.getByTestId("billing-total-clients")).toHaveTextContent("20");
-    expect(screen.getByTestId("billing-total-cobrado")).toHaveTextContent("Collected: USD 6");
-    expect(screen.getByTestId("billing-total-pendiente")).toHaveTextContent("Pending: USD 22");
-    expect(screen.getByTestId("billing-total-exento")).toHaveTextContent("Exempt: USD 10");
+    expect(screen.getByTestId("billing-total-mrr")).toHaveTextContent("USD 16");
+    expect(screen.getByTestId("billing-total-clients")).toHaveTextContent("25");
+    expect(screen.getByTestId("billing-total-cobrado")).toHaveTextContent("Collected: USD 5");
+    expect(screen.getByTestId("billing-total-pendiente")).toHaveTextContent("Pending: USD 9");
+    expect(screen.getByTestId("billing-total-exento")).toHaveTextContent("Exempt: USD 2");
   });
 
   it("hides the exempt line when nothing is exempt", () => {
     renderTable([ROWS[0]]);
     expect(screen.queryByTestId("billing-total-exento")).toBeNull();
-    expect(screen.getByTestId("billing-total-mrr")).toHaveTextContent("USD 22");
+    expect(screen.getByTestId("billing-total-mrr")).toHaveTextContent("USD 9");
   });
 });
 

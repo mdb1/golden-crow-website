@@ -70,6 +70,14 @@ An email invitee without an account yet is not half a client. In **Clients**, th
 
 ![Pending segment of the coach app with one invitee and the Resend and Remove actions](/gc-fitness/blog/coaches-invitar-clientes/05-pendientes-app-coach-ios-en.webp)
 
+## Your client cap
+
+Every coach account has a cap: how many clients you can have at once. **It starts at 3**, which are the 3 free clients you try Corvo with, no time limit. Linked clients **and** pending ones count: an email invitation that hasn't been activated yet already takes its slot.
+
+In **Clients** you see it as **“X of Y clients”**, both in the coach app and on the web dashboard. When you reach it you can't add anyone else: on the dashboard the **“Add client”** button is disabled, and both show a notice saying “You've reached your cap of Y clients. To raise it, write to us.”, with a link to the form on [the pricing page](/en/gc-fitness/pricing/#get-corvo). To add someone without raising it, remove a pending invite that is not going to sign in.
+
+To grow, write to us: once we agree on payment we raise your cap and the button works again. If your cap ever ends up below the clients you already have, nobody is unlinked: you just can't add more. How your bill is computed is in [Corvo pricing for coaches](/en/gc-fitness/blog/coaches-precios/).
+
 ## Unlinking
 
 From the client's page, **“Unlink”** asks “Unlink this client?” and explains what happens: “They keep their account and history, but you'll no longer be their coach and what you scheduled for them from today on is removed.”. Future workouts they never started are deleted; the habits and nutrition plan you assigned end yesterday; everything they already logged stays. If another coach takes them on later, that coach sees a **“Former coach's plan”** section and can end it whenever they want.

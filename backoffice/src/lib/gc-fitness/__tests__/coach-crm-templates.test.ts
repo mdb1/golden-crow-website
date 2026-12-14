@@ -12,11 +12,11 @@ import {
 } from "@/lib/gc-fitness/coach-crm-templates";
 
 describe("pricingRuleSentence", () => {
-  it("states the tiered rule in both languages, derived from coach-pricing", () => {
-    expect(pricingRuleSentence("es")).toBe("USD 2 por cliente hasta 10, USD 1 desde el 11");
-    expect(pricingRuleSentence("en")).toBe("USD 2 per client up to 10, USD 1 from the 11th on");
-    expect(coachMonthlyPriceUsd(1)).toBe(2);
-    expect(coachMonthlyPriceUsd(11) - coachMonthlyPriceUsd(10)).toBe(1);
+  it("states the v2 rule (USD 1, first 3 free) in both languages, derived from coach-pricing", () => {
+    expect(pricingRuleSentence("es")).toBe("USD 1 por cliente activo por mes, los primeros 3 gratis");
+    expect(pricingRuleSentence("en")).toBe("USD 1 per active client per month, the first 3 free");
+    expect(coachMonthlyPriceUsd(3)).toBe(0);
+    expect(coachMonthlyPriceUsd(5) - coachMonthlyPriceUsd(4)).toBe(1);
   });
 });
 
@@ -26,8 +26,8 @@ describe("whatsappTemplate", () => {
     expect(text).toContain("Hola Ana!");
     expect(text).toContain("Studio AP");
     expect(text).toContain("Soy Manu de Corvo");
-    expect(text).toContain("USD 2 por cliente hasta 10, USD 1 desde el 11");
-    expect(text).toContain("Con 12 clientes te saldría USD 22 al mes.");
+    expect(text).toContain("USD 1 por cliente activo por mes, los primeros 3 gratis");
+    expect(text).toContain("Con 12 clientes te saldría USD 9 al mes.");
   });
 
   it("degrades without name / brand / estimate / sender", () => {
@@ -35,7 +35,7 @@ describe("whatsappTemplate", () => {
     expect(text.startsWith("Hi! I'm from the team at Corvo")).toBe(true);
     expect(text).not.toContain("undefined");
     expect(text).not.toContain("a month.");
-    expect(text).toContain("USD 2 per client up to 10, USD 1 from the 11th on");
+    expect(text).toContain("USD 1 per active client per month, the first 3 free");
   });
 });
 
@@ -44,7 +44,8 @@ describe("emailTemplate", () => {
     const mail = emailTemplate("es", { name: "Ana Pérez", brand: "Studio AP", clientsEstimate: 25, sender: "Manu" });
     expect(mail.subject).toBe("Corvo para los clientes de Studio AP");
     expect(mail.body).toContain("Hola Ana,");
-    expect(mail.body).toContain("Con 25 clientes te saldría USD 35 al mes.");
+    expect(mail.body).toContain("Con 25 clientes te saldría USD 22 al mes.");
+    expect(mail.body).toContain("tus primeros 3 clientes son gratis y sin plazo");
     expect(mail.body.endsWith("Saludos,\nManu")).toBe(true);
   });
 

@@ -15,7 +15,7 @@ import {
 } from '../data/gcFitnessPricing';
 import { getLocalizedPath } from '../i18n/index';
 import { defaultLang, type Lang } from '../i18n/ui';
-import { COACH_PRICE_TIER1_USD, COACH_PRICE_TIER2_USD, coachPricingBreakdown } from '../utils/coachPricing';
+import { COACH_PRICE_PER_CLIENT_USD, coachPricingBreakdown } from '../utils/coachPricing';
 import { formatUsd } from '../utils/formatUsd';
 
 interface Props {
@@ -89,9 +89,9 @@ const faqJsonLd = {
           data-pricing-calculator
           data-lang={lang}
           data-clients-count={page.calculator.clientsCount}
-          data-tier1-line={page.calculator.tier1Line}
-          data-tier2-line={page.calculator.tier2Line}
-          data-tier2-empty={page.calculator.tier2Empty}
+          data-free-line={page.calculator.freeLine}
+          data-paid-line={page.calculator.paidLine}
+          data-paid-empty={page.calculator.paidEmpty}
           onsubmit="return false"
         >
           <label class="gcp-calc-label" for="gcp-clients">
@@ -120,8 +120,8 @@ const faqJsonLd = {
           <div class="gcp-calc-breakdown">
             <span class="gcp-calc-caption">{page.calculator.breakdownLabel}</span>
             <ul>
-              <li data-tier1>{fill(page.calculator.tier1Line, { n: initial.tier1Clients, price: usd(COACH_PRICE_TIER1_USD), total: usd(initial.tier1Usd) })}</li>
-              <li data-tier2>{initial.tier2Clients > 0 ? fill(page.calculator.tier2Line, { n: initial.tier2Clients, price: usd(COACH_PRICE_TIER2_USD), total: usd(initial.tier2Usd) }) : page.calculator.tier2Empty}</li>
+              <li data-free>{fill(page.calculator.freeLine, { n: initial.freeClients, total: usd(0) })}</li>
+              <li data-paid>{initial.paidClients > 0 ? fill(page.calculator.paidLine, { n: initial.paidClients, price: usd(COACH_PRICE_PER_CLIENT_USD), total: usd(initial.paidUsd) }) : page.calculator.paidEmpty}</li>
             </ul>
           </div>
         </form>
@@ -248,7 +248,7 @@ const faqJsonLd = {
 <script>
   // La calculadora corre la MISMA regla que el build y el backoffice: importa el
   // módulo puro en vez de copiar los números acá.
-  import { COACH_PRICE_TIER1_USD, COACH_PRICE_TIER2_USD, coachPricingBreakdown } from '../utils/coachPricing';
+  import { COACH_PRICE_PER_CLIENT_USD, coachPricingBreakdown } from '../utils/coachPricing';
   import { formatUsd } from '../utils/formatUsd';
   import type { Lang } from '../i18n/ui';
 
@@ -261,9 +261,9 @@ const faqJsonLd = {
     const label = form.querySelector('[data-clients-label]');
     const total = form.querySelector('[data-total]');
     const average = form.querySelector('[data-average]');
-    const tier1 = form.querySelector('[data-tier1]');
-    const tier2 = form.querySelector('[data-tier2]');
-    if (!input || !label || !total || !average || !tier1 || !tier2) continue;
+    const free = form.querySelector('[data-free]');
+    const paid = form.querySelector('[data-paid]');
+    if (!input || !label || !total || !average || !free || !paid) continue;
 
     const render = () => {
       const clients = Number(input.value);
@@ -272,15 +272,11 @@ const faqJsonLd = {
       label.textContent = fill(form.dataset.clientsCount ?? '{n}', { n: clients });
       total.textContent = usd(b.totalUsd);
       average.textContent = usd(b.averagePerClientUsd);
-      tier1.textContent = fill(form.dataset.tier1Line ?? '', {
-        n: b.tier1Clients,
-        price: usd(COACH_PRICE_TIER1_USD),
-        total: usd(b.tier1Usd),
-      });
-      tier2.textContent =
-        b.tier2Clients > 0
-          ? fill(form.dataset.tier2Line ?? '', { n: b.tier2Clients, price: usd(COACH_PRICE_TIER2_USD), total: usd(b.tier2Usd) })
-          : (form.dataset.tier2Empty ?? '');
+      free.textContent = fill(form.dataset.freeLine ?? '', { n: b.freeClients, total: usd(0) });
+      paid.textContent =
+        b.paidClients > 0
+          ? fill(form.dataset.paidLine ?? '', { n: b.paidClients, price: usd(COACH_PRICE_PER_CLIENT_USD), total: usd(b.paidUsd) })
+          : (form.dataset.paidEmpty ?? '');
     };
 
     input.addEventListener('input', render);

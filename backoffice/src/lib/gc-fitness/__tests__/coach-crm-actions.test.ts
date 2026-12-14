@@ -204,7 +204,7 @@ describe("createCoachCrmLead", () => {
       whatsapp: "+541144444444",
       email: "dani@example.com",
       clientsEstimate: 15,
-      estimatedMonthlyUsd: 25,
+      estimatedMonthlyUsd: 12,
       source: "evento",
       status: "nuevo",
       owner: "admin@example.com",
@@ -240,7 +240,7 @@ describe("updateCoachCrmLead", () => {
     expect(db.doc("coach_crm_leads", ANA)).toMatchObject({
       city: "Rosario",
       clientsEstimate: 30,
-      estimatedMonthlyUsd: 40,
+      estimatedMonthlyUsd: 27,
       instagram: null,
       owner: "admin@example.com", // conserva el owner cuando el form lo deja vacío
       status: "contactado",
@@ -376,7 +376,7 @@ describe("commitCoachCrmImport", () => {
       instagram: "dani.fit",
       email: "dani@example.com",
       clientsEstimate: 8,
-      estimatedMonthlyUsd: 16,
+      estimatedMonthlyUsd: 5,
       source: "instagram",
       status: "respondio",
       owner: "admin@example.com",

@@ -87,6 +87,6 @@ Ese estado aparece en la fila del cliente en **Clientes**, como motivo **«Pago 
 - **Usá «Qué cubre» con criterio.** Si alguien te paga dos meses juntos, poné 2 meses: el vencimiento salta solo y no tenés que acordarte.
 - **El aviso es el recordatorio; no mandes dos.** Un aviso cuando vence pronto y, si hace falta, el texto de **«Recordar pago»** a la semana.
 - **No le cuentes al cliente por el chat lo que te dice el tablero.** Las bajas y la proyección son para tus decisiones, no para presionar a nadie.
-- **Separá lo que cobrás de lo que pagás.** Cobros es tu facturación con tus clientes. Lo que te cuesta Corvo son USD 2 por cliente activo por mes hasta 10 y USD 1 desde el 11, y se factura aparte.
+- **Separá lo que cobrás de lo que pagás.** Cobros es tu facturación con tus clientes. Lo que te cuesta Corvo es USD 1 por cliente activo por mes, con los primeros 3 gratis, y se factura aparte.
 
 Cuando el estado de pago está en la misma fila que el último entreno, dejás de perseguir la plata y volvés a hablar de entrenamiento. Los planes y precios para coaches están en [la página de precios](/gc-fitness/precios/).

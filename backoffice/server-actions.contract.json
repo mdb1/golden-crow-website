@@ -27,6 +27,11 @@
       "params": "arg"
     },
     {
+      "file": "src/app/gc-fitness/admin/billing/actions.ts",
+      "export": "setCoachMaxClientsAction",
+      "params": "arg"
+    },
+    {
       "file": "src/app/gc-fitness/admin/coach-less-users/[uid]/actions.ts",
       "export": "assignCoachAction",
       "params": "arg"
@@ -595,6 +600,16 @@
       "file": "src/lib/gc-fitness/coach-crm-actions.ts",
       "export": "updateCoachCrmLead",
       "params": "arg, arg"
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-plans-actions.ts",
+      "export": "listCoachPlansForAdmin",
+      "params": ""
+    },
+    {
+      "file": "src/lib/gc-fitness/coach-plans-actions.ts",
+      "export": "setCoachMaxClients",
+      "params": "arg"
     },
     {
       "file": "src/lib/gc-fitness/coach-pulse-actions.ts",

@@ -334,6 +334,14 @@ export default async function CoachCrmLeadPage({
                       >
                         {tb("crmLink")}
                       </Link>
+                      {/* #650 — su cupo de clientes (pestaña «Cupos de coaches»). */}
+                      <Link
+                        href={`/gc-fitness/admin/billing?tab=coaches&coach=${encodeURIComponent(lead.coachUid)}#plan-${encodeURIComponent(lead.coachUid)}`}
+                        className="underline underline-offset-2"
+                        data-testid="crm-plan-link"
+                      >
+                        {tb("crmPlanLink")}
+                      </Link>
                     </span>
                   ) : (
                     t("convert.waitingLogin")
