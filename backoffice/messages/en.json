@@ -84,7 +84,8 @@
     "challenges": "Challenges",
     "payments": "Payments",
     "crmAdmin": "Coach CRM",
-    "billingAdmin": "Coach billing"
+    "billingAdmin": "Coach billing",
+    "coachPlansAdmin": "Coach client caps"
   },
   "shell": {
     "eyebrow": "Golden Crow",
@@ -309,6 +310,12 @@
       "rosterTitle": "No clients assigned yet",
       "rosterBody": "Once a client is assigned to you in the Firebase console, they will appear here with their latest activity and habit compliance."
     },
+    "cap": {
+      "usage": "{used} of {max} clients",
+      "atCapTitle": "You've reached your cap",
+      "atCapBody": "You've reached your cap of {max} clients. To raise it, write to us.",
+      "contactLink": "Write to us"
+    },
     "provisionForm": {
       "cardTitle": "Add client",
       "cardDescription": "Attach an existing app user or pre-create access for a new email.",
@@ -324,6 +331,7 @@
       "selfError": "You cannot add yourself as a client.",
       "trainerTargetError": "The email {email} belongs to a coach account and cannot be added as a client.",
       "alreadyLinked": "This client is already in your list.",
+      "capReachedError": "You've reached your cap of {max} clients (linked + pending invitations). To raise it, write to us from the pricing page.",
       "successBannerTitle": "Client ready",
       "errorBannerTitle": "Add client failed"
     },
@@ -4819,7 +4827,7 @@
       "whatsapp": "WhatsApp",
       "email": "Email",
       "website": "Website",
-      "pricingHint": "USD 2 per client up to 10, USD 1 from the 11th on.",
+      "pricingHint": "USD 1 per active client per month, the first 3 free.",
       "dueBadge": "Overdue / today",
       "statusTitle": "Status",
       "statusDescription": "One click changes the status and lands in the timeline. “Active” only through “Convert to coach”.",
@@ -4896,7 +4904,7 @@
   },
   "billingAdmin": {
     "title": "Coach billing",
-    "subtitle": "Each coach's active clients in the month × rate (USD 2 per client up to 10, USD 1 from the 11th). The numbers come from Corvo's function; here you mark what was collected.",
+    "subtitle": "Each coach's active clients in the month × rate (the first 3 free, USD 1 per client from the 4th on). The numbers come from Corvo's function; here you mark what was collected.",
     "loadError": "Couldn't read billing: {error}",
     "partial": "Current month: the numbers are partial until the month closes.",
     "unknownCoach": "Coach without a profile",
@@ -4913,7 +4921,7 @@
       "status": "Status",
       "actions": "Actions"
     },
-    "tiers": "{tier1} × USD 2 + {tier2} × USD 1",
+    "split": "{free} free + {paid} × USD 1",
     "status": {
       "pendiente": "Pending",
       "cobrado": "Collected",
@@ -4960,6 +4968,34 @@
       "pending": "Exporting…",
       "done": "{count, plural, =0 {No rows to export.} one {# row exported.} other {# rows exported.}}"
     },
-    "crmLink": "View their billing"
+    "crmLink": "View their billing",
+    "crmPlanLink": "View their cap",
+    "tabs": {
+      "label": "Billing sections",
+      "billing": "Billing",
+      "coaches": "Coach client caps"
+    },
+    "coaches": {
+      "title": "Coach client caps",
+      "description": "How many clients each coach can have: linked today + pending invitations. Without a cap set, the 3 free clients apply; raise it when the coach pays.",
+      "loadError": "Couldn't read the caps: {error}",
+      "empty": "There are no coaches yet.",
+      "columns": {
+        "coach": "Coach",
+        "linked": "Linked",
+        "pending": "Pending invitations",
+        "cap": "In use / cap",
+        "edit": "Edit cap"
+      },
+      "usage": "{used} of {max}",
+      "default": "Default",
+      "atCap": "At cap",
+      "updatedAt": "Changed on {date}",
+      "maxLabel": "Client cap",
+      "noteLabel": "Note",
+      "notePlaceholder": "Note (optional)",
+      "save": "Save",
+      "saving": "Saving…"
+    }
   }
 }

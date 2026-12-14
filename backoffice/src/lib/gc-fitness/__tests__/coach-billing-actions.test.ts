@@ -45,8 +45,8 @@ const numbers = (coachId: string, month: string, n: number, amount: number) => (
   activeClients: n,
   activeClientIds: Array.from({ length: n }, (_, i) => `${coachId}-c${i}`),
   amountUsd: amount,
-  tier1Clients: Math.min(n, 10),
-  tier2Clients: Math.max(n - 10, 0),
+  freeClients: Math.min(n, 3),
+  paidClients: Math.max(n - 3, 0),
   computedAt: new Date("2026-12-01T09:00:00.000Z"),
 });
 
@@ -112,8 +112,8 @@ describe("listBillingMonth", () => {
       coachName: "Ana Pérez",
       coachEmail: "ana@example.com",
       activeClients: 12,
-      tier1Clients: 10,
-      tier2Clients: 2,
+      freeClients: 3,
+      paidClients: 9,
       amountUsd: 22,
       status: "pendiente",
     });
@@ -160,7 +160,7 @@ describe("setBillingStatus", () => {
       updatedAt: FV_SERVER_TIMESTAMP,
     });
     const doc = db.doc("coach_billing_months", "coach-a_2026-11");
-    expect(doc).toMatchObject({ activeClients: 12, amountUsd: 22, tier1Clients: 10, tier2Clients: 2 });
+    expect(doc).toMatchObject({ activeClients: 12, amountUsd: 22, freeClients: 3, paidClients: 9 });
     const ops = Object.values(db.all("admin_operations"));
     expect(ops).toHaveLength(1);
     expect(ops[0]).toMatchObject({
@@ -252,7 +252,7 @@ describe("exportBillingCsv", () => {
     expect(r.count).toBe(3);
     const lines = r.csv.slice(1).trim().split("\r\n");
     expect(lines).toHaveLength(4);
-    expect(lines[1]).toContain("2026-11,coach-a,Ana Pérez,ana@example.com,12,10,2,22,pendiente");
+    expect(lines[1]).toContain("2026-11,coach-a,Ana Pérez,ana@example.com,12,3,9,22,pendiente");
   });
 
   it("returns { ok: false } for a bad month", async () => {

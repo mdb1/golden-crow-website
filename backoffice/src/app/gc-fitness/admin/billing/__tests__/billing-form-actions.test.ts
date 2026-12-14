@@ -1,4 +1,5 @@
-// billing-form-actions.test.ts — el wrapper FormData → setBillingStatus (#586).
+// billing-form-actions.test.ts — los wrappers FormData → setBillingStatus (#586) y
+// → setCoachMaxClients (#650).
 // Pinned: qué campo cae en qué argumento (nota ausente = no tocar, vacía = borrar),
 // el revalidate de la página + el home, el redirect al mismo mes con la fila
 // resaltada, y que un rechazo vuelve como `{ ok: false, error }` sin navegar (#498).
@@ -13,7 +14,16 @@ jest.mock("@/lib/gc-fitness/coach-billing-actions", () => ({
   setBillingStatus: (id: string, status: string, note?: string) => mockSetBillingStatus(id, status, note),
 }));
 
-import { setBillingStatusAction } from "@/app/gc-fitness/admin/billing/actions";
+const mockSetCoachMaxClients = jest.fn(async (input: { coachId: string; maxClients: number; note?: string }) => ({
+  ok: true,
+  coachId: input.coachId,
+  maxClients: input.maxClients,
+}));
+jest.mock("@/lib/gc-fitness/coach-plans-actions", () => ({
+  setCoachMaxClients: (input: { coachId: string; maxClients: number; note?: string }) => mockSetCoachMaxClients(input),
+}));
+
+import { setBillingStatusAction, setCoachMaxClientsAction } from "@/app/gc-fitness/admin/billing/actions";
 
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();
@@ -45,6 +55,34 @@ describe("setBillingStatusAction", () => {
     await expect(setBillingStatusAction(form({ id: "x_2026-11", status: "cobrado", month: "2026-11" }))).resolves.toEqual({
       ok: false,
       error: "Esa fila de facturación no existe (¿el mes no se calculó?).",
+    });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("setCoachMaxClientsAction (#650)", () => {
+  it("parses the number, passes the note, revalidates and redirects to the coaches tab with the row", async () => {
+    await setCoachMaxClientsAction(form({ coachId: "coach-a", maxClients: " 100 ", note: "pagó" }));
+    expect(mockSetCoachMaxClients).toHaveBeenCalledWith({ coachId: "coach-a", maxClients: 100, note: "pagó" });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/gc-fitness/admin/billing");
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/gc-fitness/admin/billing?tab=coaches&coach=coach-a&op=coach_plan&ok=1#plan-coach-a",
+    );
+  });
+
+  it("an empty number becomes NaN (the lib rejects it); a missing note is not sent", async () => {
+    await setCoachMaxClientsAction(form({ coachId: "coach-a", maxClients: "" }));
+    const arg = mockSetCoachMaxClients.mock.calls[0][0];
+    expect(Number.isNaN(arg.maxClients)).toBe(true);
+    expect(arg).not.toHaveProperty("note");
+  });
+
+  it("returns the lib's error without revalidating or redirecting", async () => {
+    mockSetCoachMaxClients.mockRejectedValueOnce(new Error("El cupo no puede ser negativo."));
+    await expect(setCoachMaxClientsAction(form({ coachId: "coach-a", maxClients: "-1" }))).resolves.toEqual({
+      ok: false,
+      error: "El cupo no puede ser negativo.",
     });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();

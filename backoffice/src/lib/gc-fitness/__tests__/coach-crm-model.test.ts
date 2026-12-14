@@ -176,9 +176,9 @@ describe("estimatedMonthlyUsd / dedupeKeys", () => {
   it("applies the 2-per-client-up-to-10 then 1 rule", () => {
     expect(estimatedMonthlyUsd(null)).toBeNull();
     expect(estimatedMonthlyUsd(0)).toBe(0);
-    expect(estimatedMonthlyUsd(10)).toBe(20);
-    expect(estimatedMonthlyUsd(11)).toBe(21);
-    expect(estimatedMonthlyUsd(25)).toBe(35);
+    expect(estimatedMonthlyUsd(3)).toBe(0);
+    expect(estimatedMonthlyUsd(10)).toBe(7);
+    expect(estimatedMonthlyUsd(25)).toBe(22);
   });
 
   it("emits one key per non-null identity", () => {
@@ -282,7 +282,7 @@ describe("decoders", () => {
       id: "abc",
       name: "Ana",
       clientsEstimate: 12,
-      estimatedMonthlyUsd: 22,
+      estimatedMonthlyUsd: 9,
       status: "nuevo",
       source: "otro",
       nextFollowUpAtISO: "2026-12-20T12:00:00.000Z",

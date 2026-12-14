@@ -6,7 +6,7 @@
 // dos lenguas; la regla de precios se interpola desde `coach-pricing.ts` para que
 // un cambio de tarifa no deje un texto viejo en el mensaje. Glosario (#1604): «cliente», no «alumno».
 
-import { coachMonthlyPriceUsd } from "./coach-pricing";
+import { COACH_PRICE_PER_CLIENT_USD, FREE_CLIENTS_PER_COACH, coachMonthlyPriceUsd } from "./coach-pricing";
 
 export type CoachCrmLocale = "es" | "en";
 
@@ -21,11 +21,11 @@ export interface CoachCrmTemplateVars {
 
 /** Tarifa en una frase, en la lengua pedida. Derivada: nunca escribirla a mano en un texto. */
 export function pricingRuleSentence(locale: CoachCrmLocale): string {
-  const first = coachMonthlyPriceUsd(1); // USD por cliente en el primer tramo
-  const extra = coachMonthlyPriceUsd(11) - coachMonthlyPriceUsd(10); // USD por cliente desde el 11
+  const free = FREE_CLIENTS_PER_COACH;
+  const price = COACH_PRICE_PER_CLIENT_USD;
   return locale === "es"
-    ? `USD ${first} por cliente hasta 10, USD ${extra} desde el 11`
-    : `USD ${first} per client up to 10, USD ${extra} from the 11th on`;
+    ? `USD ${price} por cliente activo por mes, los primeros ${free} gratis`
+    : `USD ${price} per active client per month, the first ${free} free`;
 }
 
 function firstName(name: string): string {
@@ -92,7 +92,7 @@ export function emailTemplate(locale: CoachCrmLocale, vars: CoachCrmTemplateVars
         `• Vos ves el progreso en tiempo real, con gráficos y récords, y hablás con cada uno por chat.\n` +
         `• Corvo también les responde dudas con IA, con tus rutinas como contexto.\n\n` +
         `Precio: ${pricingRuleSentence("es")}, sin cargo fijo ni permanencia.${estimateLine("es", vars.clientsEstimate)}\n\n` +
-        `Si te interesa, te muestro cómo funciona en una llamada de 15 minutos y te dejo una cuenta de prueba.\n\n` +
+        `Si te interesa, te muestro cómo funciona en una llamada de 15 minutos. Para probarlo, tus primeros ${FREE_CLIENTS_PER_COACH} clientes son gratis y sin plazo.\n\n` +
         `Saludos,\n${sender || "Equipo Corvo"}`,
     };
   }
@@ -108,7 +108,7 @@ export function emailTemplate(locale: CoachCrmLocale, vars: CoachCrmTemplateVars
       `• You see progress in real time, with charts and records, and chat with each of them.\n` +
       `• Corvo also answers their questions with AI, using your programming as context.\n\n` +
       `Pricing: ${pricingRuleSentence("en")}, no fixed fee and no lock-in.${estimateLine("en", vars.clientsEstimate)}\n\n` +
-      `If you're interested, I can show you how it works in a 15-minute call and set you up with a trial account.\n\n` +
+      `If you're interested, I can show you how it works in a 15-minute call. To try it, your first ${FREE_CLIENTS_PER_COACH} clients are free with no time limit.\n\n` +
       `Best,\n${sender || "The Corvo team"}`,
   };
 }

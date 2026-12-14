@@ -105,6 +105,21 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
   }),
 }));
 
+// #650 — the client-cap gate. Its own Firestore queries (users/user_mirror by
+// coachId) are out of reach of this doc-only mock, so the reader is stubbed: the
+// default is a coach with room; the cap suite below flips it to "at cap".
+const mockUsage = jest.fn(async (_coachId: string, _db?: unknown) => ({
+  linked: 0,
+  pending: 0,
+  used: 0,
+  max: 3,
+  remaining: 3,
+  atCap: false,
+}));
+jest.mock("../coach-plans", () => ({
+  readCoachClientUsage: (coachId: string, db?: unknown) => mockUsage(coachId, db),
+}));
+
 import { provisionClient } from "../user-actions";
 import { FirestoreCollections } from "../collections";
 import { normalizeMirrorEmail } from "../email-normalization";
@@ -240,6 +255,8 @@ beforeEach(() => {
   authUsersByEmail.clear();
   mockSetCustomUserClaims.mockClear();
   mockSendMail.mockClear();
+  mockUsage.mockClear();
+  mockUsage.mockResolvedValue({ linked: 0, pending: 0, used: 0, max: 3, remaining: 3, atCap: false });
   jest.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 
@@ -668,5 +685,54 @@ describe("roster cache after an add — read-your-writes", () => {
 
     expect(mockUpdateTag.mock.calls).toEqual([["gc-fitness-roster"], ["gc-fitness-roster"]]);
     expect(mockRevalidateTag).not.toHaveBeenCalled();
+  });
+});
+
+// ── #650 — the client cap ─────────────────────────────────────────────────
+
+describe("#650 — client cap", () => {
+  const atCap = { linked: 2, pending: 1, used: 3, max: 3, remaining: 0, atCap: true };
+
+  it("mirror branch: refuses a NEW invite at the cap with zero writes and no email", async () => {
+    mockUsage.mockResolvedValue(atCap);
+    mockUpdateTag.mockClear();
+    const result = await provisionClient({ email: CLIENT_EMAIL });
+    expect(result).toEqual({ ok: false, mode: "cap-reached", max: 3 });
+    expect(mockUsage).toHaveBeenCalledWith("coach-B", expect.anything());
+    expect(db().read(FirestoreCollections.userMirror, MIRROR_ID)).toBeUndefined();
+    expect(mockSendMail).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalledWith("gc-fitness-roster");
+  });
+
+  it("existing-user branch: refuses linking an account at the cap — no doc, no chat, no claims", async () => {
+    mockUsage.mockResolvedValue(atCap);
+    seedAuthClient();
+    const result = await provisionClient({ email: CLIENT_EMAIL });
+    expect(result).toEqual({ ok: false, mode: "cap-reached", max: 3 });
+    expect(db().read(FirestoreCollections.users, CLIENT_UID)).toBeUndefined();
+    expect(db().read(FirestoreCollections.chats, CLIENT_UID)).toBeUndefined();
+    expect(mockSetCustomUserClaims).not.toHaveBeenCalled();
+    expect(mockSendMail).not.toHaveBeenCalled();
+  });
+
+  it("re-adding a client who is ALREADY yours is not blocked by the cap (it takes no new slot)", async () => {
+    mockUsage.mockResolvedValue(atCap);
+    db().seed(FirestoreCollections.userMirror, MIRROR_ID, { coachId: "coach-B", email: CLIENT_EMAIL });
+    await expect(provisionClient({ email: CLIENT_EMAIL })).resolves.toEqual({ ok: true, mode: "already-linked" });
+    expect(mockUsage).not.toHaveBeenCalled();
+  });
+
+  it("another coach's client stays a conflict, not a cap error", async () => {
+    mockUsage.mockResolvedValue(atCap);
+    seedAuthClient();
+    db().seed(FirestoreCollections.users, CLIENT_UID, { coachId: "coach-A", role: "client" });
+    await expect(provisionClient({ email: CLIENT_EMAIL })).resolves.toEqual({ ok: false, mode: "conflict" });
+  });
+
+  it("with room left, the add goes through and the gate was consulted", async () => {
+    mockUsage.mockResolvedValue({ linked: 1, pending: 1, used: 2, max: 3, remaining: 1, atCap: false });
+    await expect(provisionClient({ email: CLIENT_EMAIL })).resolves.toEqual({ ok: true, mode: "precreated-mirror" });
+    expect(mockUsage).toHaveBeenCalledTimes(1);
+    expect(db().read(FirestoreCollections.userMirror, MIRROR_ID)?.coachId).toBe("coach-B");
   });
 });

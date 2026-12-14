@@ -41,8 +41,12 @@ export type LinkOutcome =
  * Components render..." + digest), so localized copy carried on
  * `err.message` degrades to a generic string exactly in prod. The form maps
  * each mode to its own client-side translation key instead.
+ *
+ * `cap-reached` (#650): the coach already uses every slot of their client cap
+ * (`coach_plans/{coachId}.maxClients`, 3 without a plan) — linked clients plus
+ * pending invitations. Enforced server-side so a bypassed UI still can't add.
  */
-export type LinkRefusalMode = "conflict" | "trainer-target" | "self";
+export type LinkRefusalMode = "conflict" | "trainer-target" | "self" | "cap-reached";
 
 /**
  * Sentinel thrown INSIDE the provisionClient transactions to abort them
@@ -52,7 +56,11 @@ export type LinkRefusalMode = "conflict" | "trainer-target" | "self";
  * intentionally NOT user-facing (see LinkRefusalMode).
  */
 export class LinkRefusedError extends Error {
-  constructor(public readonly mode: LinkRefusalMode) {
+  constructor(
+    public readonly mode: LinkRefusalMode,
+    /** #650 — sólo con `cap-reached`: el cupo del coach, para el aviso del formulario. */
+    public readonly max?: number,
+  ) {
     super(`link refused: ${mode}`);
     this.name = "LinkRefusedError";
   }
