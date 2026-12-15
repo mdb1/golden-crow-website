@@ -13,6 +13,11 @@ export interface BlogCopy {
   audienceLead: Record<BlogAudience, string>;
   filterByAudience: string;
   filterByTag: string;
+  /** Placeholder del buscador de temas de la barra lateral. */
+  searchTags: string;
+  /** Summary del desplegable con los temas que no entran en la lista corta. */
+  moreTags: (n: number) => string;
+  noTagMatch: string;
   tagTitle: (tag: string) => string;
   tagDescription: (tag: string) => string;
   empty: string;
@@ -71,6 +76,9 @@ export const BLOG_COPY: Record<BlogLocale, BlogCopy> = {
     },
     filterByAudience: 'Filtrar por audiencia',
     filterByTag: 'Temas',
+    searchTags: 'Buscar tema',
+    moreTags: (n) => `Ver ${n} temas más`,
+    noTagMatch: 'Ningún tema coincide.',
     tagTitle: (tag) => `Blog de Corvo — ${tag}`,
     tagDescription: (tag) => `Todas las guías y novedades de Corvo sobre ${tag}.`,
     empty: 'Todavía no hay posts publicados. Muy pronto.',
@@ -127,6 +135,9 @@ export const BLOG_COPY: Record<BlogLocale, BlogCopy> = {
     },
     filterByAudience: 'Filter by audience',
     filterByTag: 'Topics',
+    searchTags: 'Search topics',
+    moreTags: (n) => `Show ${n} more topics`,
+    noTagMatch: 'No topic matches.',
     tagTitle: (tag) => `Corvo Blog — ${tag}`,
     tagDescription: (tag) => `Every Corvo guide and update about ${tag}.`,
     empty: 'No posts published yet. Coming very soon.',

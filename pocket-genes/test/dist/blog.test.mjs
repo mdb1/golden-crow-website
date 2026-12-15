@@ -171,14 +171,14 @@ test('an untranslated post is mirrored in the other locale as noindex with canon
 test('tag pages exist for the tags the index advertises and list only matching posts', () => {
   for (const index of INDEXES) {
     const { root } = loadPage(index);
-    for (const chip of root.querySelectorAll('.blog-tag-row a[rel="tag"]')) {
+    for (const chip of root.querySelectorAll('.blog-tag-nav a[rel="tag"]')) {
       const href = chip.getAttribute('href');
       assert.ok(resolvesInDist(href), `${index}: tag page ${href} is missing`);
     }
   }
   for (const page of tagPages) {
     const { root } = loadPage(page);
-    assert.ok(root.querySelector('.blog-tag-row a[aria-current="page"]'), `${page}: active tag chip missing`);
+    assert.ok(root.querySelector('.blog-tag-nav a[aria-current="page"]'), `${page}: active tag chip missing`);
     assert.ok(root.querySelectorAll('[data-post-grid] .blog-card').length > 0, `${page}: a tag page with no posts`);
   }
 });
