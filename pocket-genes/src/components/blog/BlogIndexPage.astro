@@ -1,6 +1,9 @@
 ---
-// Índice del blog y páginas de tag (#581): hero, chips por audiencia (filtro en el cliente,
-// sin recarga), chips de temas (links a /tag/<tag>/) y la grilla de cards, más nuevos primero.
+// Índice del blog y páginas de tag (#581): hero, y debajo dos columnas: una barra lateral con
+// los temas (links a /tag/<tag>/, lista corta + desplegable + buscador) y la columna principal
+// con los chips por audiencia (filtro en el cliente, sin recarga) y la grilla de cards, más
+// nuevos primero. Los temas salieron del centro de la página porque con ~90 tags la nube
+// empujaba los posts debajo del pliegue (pedido del dueño, 2026-12-15).
 import BlogShell from './BlogShell.astro';
 import BlogCard from './BlogCard.astro';
 import { AUDIENCE_ORDER, BLOG_COPY } from '../../blog/copy';
@@ -12,11 +15,14 @@ interface Props {
   lang: BlogLocale;
   /** Posts de ESTE idioma (ya filtrados por tag si es una página de tag), más nuevos primero. */
   posts: BlogPost[];
-  /** Todos los tags del idioma, para los chips. */
+  /** Todos los tags del idioma, para la barra lateral (ordenados por cantidad de posts). */
   tags: TagInfo[];
   /** Tag activo en una página /tag/<tag>/. */
   activeTag?: TagInfo;
 }
+
+/** Temas visibles sin desplegar: los más usados. El resto queda detrás de «Ver N temas más». */
+const SHORT_LIST = 12;
 
 const { lang, posts, tags, activeTag } = Astro.props;
 const copy = BLOG_COPY[lang];
@@ -25,6 +31,12 @@ const description = activeTag ? copy.tagDescription(activeTag.tag) : copy.indexD
 const counts = Object.fromEntries(
   AUDIENCE_ORDER.map((a) => [a, posts.filter((p) => p.data.audience === a).length]),
 ) as Record<(typeof AUDIENCE_ORDER)[number], number>;
+
+const shortTags = tags.slice(0, SHORT_LIST);
+const moreTags = tags.slice(SHORT_LIST);
+// En una página de tag cuyo tema está en el resto, el desplegable arranca abierto para que el
+// tema activo se vea sin tocar nada.
+const moreOpen = Boolean(activeTag && moreTags.some((t) => t.slug === activeTag.slug));
 ---
 
 <BlogShell lang={lang} title={title} description={description}>
@@ -36,8 +48,72 @@ const counts = Object.fromEntries(
     </div>
   </header>
 
-  <section class="blog-filters" aria-label={copy.filterByAudience}>
-    <div class="blog-container">
+  <div class="blog-container blog-index-body">
+    {tags.length > 0 && (
+      <aside class="blog-aside" aria-label={copy.filterByTag}>
+        <details class="blog-aside-panel" data-aside-panel open>
+          <summary class="blog-aside-summary">
+            <span class="blog-aside-title">{copy.filterByTag}</span>
+            <span class="blog-chip-count">{tags.length}</span>
+          </summary>
+          <div class="blog-aside-content">
+            <label class="blog-tag-search">
+              <span class="sr-only">{copy.searchTags}</span>
+              <input
+                type="search"
+                placeholder={copy.searchTags}
+                autocomplete="off"
+                spellcheck="false"
+                data-tag-search
+              />
+            </label>
+            <nav class="blog-tag-nav" data-tag-nav>
+              {activeTag && (
+                <a class="blog-tag-all" href={blogIndexPath(lang)}>← {copy.all}</a>
+              )}
+              <ul class="blog-tag-list">
+                {shortTags.map((tag) => (
+                  <li data-tag-item={tag.tag.toLowerCase()}>
+                    <a
+                      class:list={['blog-tag-link', { active: activeTag?.slug === tag.slug }]}
+                      href={blogTagPath(lang, tag.tag)}
+                      aria-current={activeTag?.slug === tag.slug ? 'page' : undefined}
+                      rel="tag"
+                    >
+                      <span class="blog-tag-name">#{tag.tag}</span>
+                      <span class="blog-chip-count">{tag.count}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {moreTags.length > 0 && (
+                <details class="blog-tag-more" data-tag-more open={moreOpen}>
+                  <summary>{copy.moreTags(moreTags.length)}</summary>
+                  <ul class="blog-tag-list">
+                    {moreTags.map((tag) => (
+                      <li data-tag-item={tag.tag.toLowerCase()}>
+                        <a
+                          class:list={['blog-tag-link', { active: activeTag?.slug === tag.slug }]}
+                          href={blogTagPath(lang, tag.tag)}
+                          aria-current={activeTag?.slug === tag.slug ? 'page' : undefined}
+                          rel="tag"
+                        >
+                          <span class="blog-tag-name">#{tag.tag}</span>
+                          <span class="blog-chip-count">{tag.count}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              <p class="blog-tag-empty" data-tag-empty hidden>{copy.noTagMatch}</p>
+            </nav>
+          </div>
+        </details>
+      </aside>
+    )}
+
+    <section class="blog-main" aria-label={copy.blog}>
       <div class="blog-chip-row" role="group" aria-label={copy.filterByAudience} data-audience-filter>
         <button type="button" class="blog-chip" data-audience="all" aria-pressed="true">
           {copy.all} <span class="blog-chip-count">{posts.length}</span>
@@ -48,28 +124,7 @@ const counts = Object.fromEntries(
           </button>
         ))}
       </div>
-      {tags.length > 0 && (
-        <nav class="blog-chip-row blog-tag-row" aria-label={copy.filterByTag}>
-          {activeTag && (
-            <a class="blog-chip" href={blogIndexPath(lang)}>← {copy.all}</a>
-          )}
-          {tags.map((tag) => (
-            <a
-              class:list={['blog-chip', { active: activeTag?.slug === tag.slug }]}
-              href={blogTagPath(lang, tag.tag)}
-              aria-current={activeTag?.slug === tag.slug ? 'page' : undefined}
-              rel="tag"
-            >
-              #{tag.tag} <span class="blog-chip-count">{tag.count}</span>
-            </a>
-          ))}
-        </nav>
-      )}
-    </div>
-  </section>
 
-  <section class="blog-list">
-    <div class="blog-container">
       {posts.length === 0 ? (
         <p class="blog-empty">{activeTag ? copy.emptyTag : copy.empty}</p>
       ) : (
@@ -83,8 +138,8 @@ const counts = Object.fromEntries(
       <p class="blog-rss">
         <a href={blogRssPath(lang)} rel="alternate" type="application/rss+xml">{copy.rss}</a>
       </p>
-    </div>
-  </section>
+    </section>
+  </div>
 </BlogShell>
 
 <style>
@@ -116,29 +171,165 @@ const counts = Object.fromEntries(
     line-height: 1.65;
   }
 
-  .blog-filters {
-    padding: 1.5rem 0 0.5rem;
+  /* Dos columnas: barra lateral fija a la izquierda, posts a la derecha. */
+  .blog-index-body {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+    padding: 1.75rem 0 4.5rem;
+  }
+
+  .blog-aside {
+    position: sticky;
+    /* Debajo del header del sitio + la barra de secciones de Corvo (sticky, ~62px). */
+    top: calc(5.75rem + 62px + 1rem);
+    max-height: calc(100vh - 5.75rem - 62px - 2rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 0.25rem;
+  }
+
+  /* En escritorio el título no es un botón: el panel vive siempre abierto. */
+  .blog-aside-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    list-style: none;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .blog-aside-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .blog-aside-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blog-ink);
+  }
+
+  .blog-tag-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--blog-border);
+    border-radius: 10px;
+    background: var(--blog-soft);
+    color: var(--blog-ink);
+    font: inherit;
+    font-size: 0.9rem;
+  }
+
+  .blog-tag-search input:focus {
+    outline: 2px solid var(--blog-accent-soft);
+    outline-offset: 1px;
+    background: #ffffff;
+  }
+
+  .blog-tag-nav {
+    margin-top: 0.75rem;
+  }
+
+  .blog-tag-all {
+    display: inline-flex;
+    margin: 0 0 0.5rem;
+    color: var(--blog-accent-deep);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .blog-tag-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .blog-tag-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 8px;
+    color: var(--blog-slate);
+    font-size: 0.92rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .blog-tag-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .blog-tag-link:hover,
+  .blog-tag-link.active {
+    background: var(--blog-chip-bg);
+    color: var(--blog-chip-ink);
+  }
+
+  .blog-tag-more {
+    margin-top: 0.25rem;
+  }
+
+  .blog-tag-more > summary {
+    padding: 0.5rem 0.6rem;
+    border-radius: 8px;
+    color: var(--blog-accent-deep);
+    font-size: 0.85rem;
+    font-weight: 750;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .blog-tag-more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .blog-tag-more > summary::before {
+    content: '+';
+    display: inline-block;
+    width: 1.1em;
+    font-weight: 800;
+  }
+
+  .blog-tag-more[open] > summary::before {
+    content: '−';
+  }
+
+  .blog-tag-more > summary:hover {
+    background: var(--blog-soft);
+  }
+
+  /* Buscando, la lista es una sola: el «Ver N temas más» no aporta. */
+  .blog-tag-nav[data-searching] .blog-tag-more > summary {
+    display: none;
+  }
+
+  .blog-tag-empty {
+    margin: 0.5rem 0.6rem;
+    color: var(--blog-slate);
+    font-size: 0.85rem;
   }
 
   .blog-chip-row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-  }
-
-  .blog-tag-row {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px dashed var(--blog-border);
-  }
-
-  .blog-list {
-    padding: 1.5rem 0 4.5rem;
+    margin-bottom: 1.5rem;
   }
 
   .blog-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
   }
 
@@ -161,9 +352,85 @@ const counts = Object.fromEntries(
     color: var(--blog-slate);
   }
 
-  @media (max-width: 1000px) {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 1240px) {
+    .blog-index-body {
+      width: min(1280px, calc(100% - 2rem));
+    }
+
     .blog-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Angosto: la barra lateral pasa arriba como un desplegable cerrado (lo cierra el script),
+     así los temas siguen a mano sin empujar los posts. */
+  @media (max-width: 960px) {
+    .blog-index-body {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      padding-top: 1.25rem;
+    }
+
+    .blog-aside {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+    }
+
+    .blog-aside-panel {
+      border: 1px solid var(--blog-border);
+      border-radius: 12px;
+      background: var(--blog-soft);
+    }
+
+    .blog-aside-summary {
+      margin: 0;
+      padding: 0.85rem 1rem;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .blog-aside-summary::after {
+      content: '';
+      margin-left: auto;
+      width: 0.55rem;
+      height: 0.55rem;
+      border-right: 2px solid var(--blog-slate);
+      border-bottom: 2px solid var(--blog-slate);
+      transform: rotate(45deg);
+      transition: transform 0.15s ease;
+    }
+
+    .blog-aside-panel[open] > .blog-aside-summary::after {
+      transform: rotate(-135deg);
+    }
+
+    .blog-aside-content {
+      padding: 0 1rem 1rem;
+    }
+
+    .blog-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .blog-tag-link {
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--blog-border);
+      border-radius: 999px;
+      background: #ffffff;
+      font-size: 0.85rem;
     }
   }
 
@@ -214,4 +481,43 @@ const counts = Object.fromEntries(
 
   const initial = location.hash.replace(/^#/, '');
   if (AUDIENCES.includes(initial)) apply(initial, false);
+
+  // Barra lateral de temas: buscador (filtra la lista completa, abre el desplegable mientras
+  // hay texto) y, en pantallas angostas, el panel arranca cerrado. Sin JS queda todo abierto.
+  const search = document.querySelector<HTMLInputElement>('[data-tag-search]');
+  const nav = document.querySelector<HTMLElement>('[data-tag-nav]');
+  const more = document.querySelector<HTMLDetailsElement>('[data-tag-more]');
+  const noMatch = document.querySelector<HTMLElement>('[data-tag-empty]');
+  const moreWasOpen = more?.open ?? false;
+  const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  search?.addEventListener('input', () => {
+    const query = normalize(search.value.trim());
+    let shown = 0;
+    nav?.querySelectorAll<HTMLElement>('[data-tag-item]').forEach((item) => {
+      const show = query === '' || normalize(item.dataset.tagItem ?? '').includes(query);
+      item.hidden = !show;
+      if (show) shown += 1;
+    });
+    if (more) more.open = query !== '' ? true : moreWasOpen;
+    nav?.toggleAttribute('data-searching', query !== '');
+    if (noMatch) noMatch.hidden = shown > 0;
+  });
+
+  // En una página de tag la lista puede ser más alta que la barra (que scrollea sola): dejá el
+  // tema activo a la vista dentro de la barra sin mover la página.
+  const aside = document.querySelector<HTMLElement>('.blog-aside');
+  const active = aside?.querySelector<HTMLElement>('a[aria-current="page"]');
+  if (aside && active && aside.scrollHeight > aside.clientHeight) {
+    const offset = active.getBoundingClientRect().top - aside.getBoundingClientRect().top;
+    aside.scrollTop = Math.max(0, offset - aside.clientHeight / 2);
+  }
+
+  const panel = document.querySelector<HTMLDetailsElement>('[data-aside-panel]');
+  const narrow = window.matchMedia('(max-width: 960px)');
+  const syncPanel = () => {
+    if (panel) panel.open = !narrow.matches;
+  };
+  syncPanel();
+  narrow.addEventListener('change', syncPanel);
 </script>

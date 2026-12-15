@@ -102,6 +102,14 @@ const shellStyle = [
 </BaseLayout>
 
 <style is:global>
+  /* BaseLayout pone overflow-x: hidden en html Y en body; con los dos, el body pasa a ser un
+     contenedor de scroll propio (que nunca scrollea) y todo `position: sticky` adentro deja de
+     pegarse: la barra de secciones y la barra lateral de temas del índice bajaban con la página.
+     `clip` recorta igual sin crear contenedor de scroll. Acotado al blog a propósito. */
+  body:has(.blog-shell) {
+    overflow-x: clip;
+  }
+
   .blog-shell {
     --blog-ink: #14213d;
     --blog-slate: #526073;
