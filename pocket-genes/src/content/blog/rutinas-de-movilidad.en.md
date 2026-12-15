@@ -61,7 +61,7 @@ If you train with a coach, they can build mobility routines for you from their d
 
    ![Your week with a scheduled mobility routine and the Start today button](/gc-fitness/blog/rutinas-de-movilidad/04-tu-semana-android-en.webp)
 
-6. Train it like any other: the active workout is the same, with the timer for timed sets. When you finish, the summary shows the **“Mobility”** badge, the duration and the exercises; if Health is connected, the session is saved as flexibility.
+6. Train it like any other: the active workout is the same, with the timer for timed sets. If you start it on your phone while wearing your watch, it also opens on your **Apple Watch** or **Wear OS** watch, just like a workout, and what you log on your wrist comes back to the phone. When you finish, the summary shows the **“Mobility”** badge, the duration and the exercises; if Health is connected, the session is saved as flexibility.
 
    ![Apple Health showing the Corvo session as a flexibility workout](/gc-fitness/blog/rutinas-de-movilidad/05-apple-salud-flexibilidad-ios-en.webp)
 
