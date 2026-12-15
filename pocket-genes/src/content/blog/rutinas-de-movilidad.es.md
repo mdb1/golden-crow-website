@@ -61,7 +61,7 @@ Si entrenás con coach, también puede armarte rutinas de movilidad desde su pan
 
    ![Tu semana con una rutina de movilidad agendada y el botón Empezar hoy](/gc-fitness/blog/rutinas-de-movilidad/04-tu-semana-android-es.webp)
 
-6. Entrenala como cualquier otra: el entrenamiento activo es el mismo, con el temporizador para las series por tiempo. Al terminar, el resumen muestra la etiqueta **«Movilidad»**, la duración y los ejercicios; si tenés Salud conectado, la sesión queda guardada como flexibilidad.
+6. Entrenala como cualquier otra: el entrenamiento activo es el mismo, con el temporizador para las series por tiempo. Si la empezás en el teléfono con el reloj puesto, se abre también en el **Apple Watch** o en el reloj **Wear OS**, igual que un entrenamiento, y lo que marcás en la muñeca vuelve al teléfono. Al terminar, el resumen muestra la etiqueta **«Movilidad»**, la duración y los ejercicios; si tenés Salud conectado, la sesión queda guardada como flexibilidad.
 
    ![Apple Salud mostrando la sesión de Corvo como entrenamiento de flexibilidad](/gc-fitness/blog/rutinas-de-movilidad/05-apple-salud-flexibilidad-ios-es.webp)
 
