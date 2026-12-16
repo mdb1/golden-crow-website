@@ -5024,6 +5024,51 @@
       "committing": "Importing…",
       "resultTitle": "Import finished",
       "resultSummary": "{created} created · {updated} updated · {skipped} skipped · {invalid} invalid."
+    },
+    "contact": {
+      "button": "Contact",
+      "buttonAria": "Contact {name}",
+      "title": "What to do with this lead",
+      "description": "{name}: where to write and what to send, ready to use.",
+      "recommended": "Recommended",
+      "via": {
+        "whatsapp": "Send a WhatsApp to {target}",
+        "instagram": "Send an Instagram DM to {target}",
+        "email": "Send an email to {target}",
+        "website": "Website only: find their contact at {target}"
+      },
+      "none": "This lead has no WhatsApp, Instagram, email or website. Add one on the lead page; the message is here anyway.",
+      "instagramHint": "Instagram can't prefill a DM: copy the message, open the profile and paste it into a direct message.",
+      "websiteHint": "Look for a WhatsApp, Instagram or email on the website, send this message and mark where you sent it.",
+      "alternatives": "Other channels they have:",
+      "channel": {
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "email": "Email",
+        "website": "Website"
+      },
+      "localeEs": "Message in Spanish",
+      "localeEn": "Message in English (country: {country})",
+      "message": "Message",
+      "messageHint": "You can edit it before opening the channel; the link uses whatever is here.",
+      "subject": "Subject",
+      "notes": "Lead note",
+      "notesHint": "Use it to personalise the first line.",
+      "open": {
+        "whatsapp": "Open WhatsApp",
+        "instagram": "Open Instagram",
+        "email": "Send email",
+        "website": "Open website"
+      },
+      "copy": "Copy message",
+      "copied": "Copied",
+      "copyFailed": "Couldn't copy: select the text and copy it by hand.",
+      "markContacted": "Mark as contacted",
+      "markContactedVia": "Mark as contacted via:",
+      "markHint": "Stamps the last contact; if it was «New», it moves to «Contacted».",
+      "marking": "Saving…",
+      "marked": "Done: contact logged.",
+      "markFailed": "Couldn't log it: {message}"
     }
   },
   "blog": {

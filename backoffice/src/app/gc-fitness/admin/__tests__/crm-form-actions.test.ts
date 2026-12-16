@@ -120,3 +120,24 @@ describe("the per-lead wrappers", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
+
+describe("logContactInlineAction (the «Contactar» dialog)", () => {
+  it("logs the channel, revalidates and returns the new status WITHOUT redirecting", async () => {
+    await expect(actions.logContactInlineAction(form({ id: "lead-1", channel: "instagram" }))).resolves.toEqual({
+      ok: true,
+      status: "contactado",
+    });
+    expect(mockLib.logCoachCrmContact).toHaveBeenCalledWith({ id: "lead-1", channel: "instagram", note: undefined });
+    expect(mockRevalidatePath.mock.calls.map((c) => c[0])).toEqual(LEAD_PATHS);
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("returns the lib failure without revalidating", async () => {
+    mockLib.logCoachCrmContact.mockRejectedValueOnce(new Error("Lead no encontrado."));
+    await expect(actions.logContactInlineAction(form({ id: "lead-1", channel: "email" }))).resolves.toEqual({
+      ok: false,
+      error: "Lead no encontrado.",
+    });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});

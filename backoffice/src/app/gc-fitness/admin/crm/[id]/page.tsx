@@ -28,7 +28,8 @@ import {
   instagramUrl,
   isFollowUpDue,
 } from "@/lib/gc-fitness/coach-crm-model";
-import { emailTemplate, mailtoUrl, whatsappTemplate, whatsappUrl, type CoachCrmLocale } from "@/lib/gc-fitness/coach-crm-templates";
+import { recommendCoachCrmContact } from "@/lib/gc-fitness/coach-crm-contact-plan";
+import type { CoachCrmLocale } from "@/lib/gc-fitness/coach-crm-templates";
 import { civilDateToday } from "@/lib/gc-fitness/civil-date";
 import { previousMonth } from "@/lib/gc-fitness/coach-billing-model";
 import { sectionMetadata } from "@/lib/gc-fitness/page-metadata";
@@ -46,6 +47,7 @@ import {
 import { ActivityTypeLabel, ChannelLabel, SourceLabel, StatusBadge } from "../_components/CrmBadges";
 import { crmDateInputValue, crmDateTime, crmDay, crmUsd } from "../_components/crm-format";
 import { channelLabel, statusClass, statusLabel } from "../_components/crm-labels";
+import { ContactLeadDialog } from "../_components/ContactLeadDialog";
 import { LeadFormFields } from "../_components/LeadFormFields";
 
 export const generateMetadata = () => sectionMetadata("adminPanel");
@@ -93,9 +95,12 @@ export default async function CoachCrmLeadPage({
   const today = civilDateToday(timeZone);
   const due = isFollowUpDue(lead, today, timeZone) && lead.status !== "activo";
 
-  const templateVars = { name: lead.name, brand: lead.brand, clientsEstimate: lead.clientsEstimate, sender: admin.email };
-  const waText = whatsappTemplate(locale, templateVars);
-  const mail = emailTemplate(locale, templateVars);
+  // Los accesos rápidos usan el mismo plan que el diálogo «Contactar»: el idioma sale
+  // del país del lead (no de la pantalla del admin) y firma el nombre del admin.
+  const contactPlan = recommendCoachCrmContact(lead, admin.email);
+  const contactOptions = contactPlan.primary ? [contactPlan.primary, ...contactPlan.alternatives] : [];
+  const whatsappHref = contactOptions.find((o) => o.channel === "whatsapp")?.url ?? null;
+  const mailHref = contactOptions.find((o) => o.channel === "email")?.url ?? null;
 
   return (
     <div className="gc-page flex flex-col gap-6">
@@ -120,17 +125,18 @@ export default async function CoachCrmLeadPage({
         }
         actions={
           <>
-            {lead.whatsapp ? (
+            <ContactLeadDialog lead={lead} sender={admin.email} variant="header" />
+            {whatsappHref ? (
               <Button asChild size="sm" className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700">
-                <a href={whatsappUrl(lead.whatsapp, waText)} target="_blank" rel="noopener noreferrer" data-testid="crm-whatsapp-link">
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" data-testid="crm-whatsapp-link">
                   <MessageCircle className="h-4 w-4" aria-hidden />
                   {t("detail.whatsapp")}
                 </a>
               </Button>
             ) : null}
-            {lead.email ? (
+            {mailHref ? (
               <Button asChild variant="outline" size="sm" className="rounded-full">
-                <a href={mailtoUrl(lead.email, mail)} data-testid="crm-mailto-link">
+                <a href={mailHref} data-testid="crm-mailto-link">
                   <Mail className="h-4 w-4" aria-hidden />
                   {t("detail.email")}
                 </a>

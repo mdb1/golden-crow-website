@@ -5024,6 +5024,51 @@
       "committing": "Importando…",
       "resultTitle": "Importación terminada",
       "resultSummary": "{created} creados · {updated} actualizados · {skipped} omitidos · {invalid} inválidos."
+    },
+    "contact": {
+      "button": "Contactar",
+      "buttonAria": "Contactar a {name}",
+      "title": "Qué hacer con este lead",
+      "description": "{name}: por dónde escribirle y qué mandarle, listo para usar.",
+      "recommended": "Recomendado",
+      "via": {
+        "whatsapp": "Mandale un WhatsApp a {target}",
+        "instagram": "Mandale un DM por Instagram a {target}",
+        "email": "Mandale un mail a {target}",
+        "website": "Sólo tiene web: buscá el contacto en {target}"
+      },
+      "none": "Este lead no tiene WhatsApp, Instagram, email ni sitio. Completá alguno en la ficha; igual te dejamos el mensaje.",
+      "instagramHint": "Instagram no deja precargar un DM: copiá el mensaje, abrí el perfil y pegalo en un mensaje directo.",
+      "websiteHint": "Buscá en el sitio un WhatsApp, Instagram o mail, mandá este mensaje y marcá por dónde lo mandaste.",
+      "alternatives": "Otros canales que tiene:",
+      "channel": {
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "email": "Email",
+        "website": "Sitio web"
+      },
+      "localeEs": "Mensaje en castellano",
+      "localeEn": "Mensaje en inglés (país: {country})",
+      "message": "Mensaje",
+      "messageHint": "Podés editarlo antes de abrir el canal; el link usa lo que quede acá.",
+      "subject": "Asunto",
+      "notes": "Nota del lead",
+      "notesHint": "Usala para personalizar la primera línea.",
+      "open": {
+        "whatsapp": "Abrir WhatsApp",
+        "instagram": "Abrir Instagram",
+        "email": "Enviar mail",
+        "website": "Abrir sitio"
+      },
+      "copy": "Copiar mensaje",
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar: seleccioná el texto y copialo a mano.",
+      "markContacted": "Marcar como contactado",
+      "markContactedVia": "Marcar como contactado por:",
+      "markHint": "Sella el último contacto; si estaba en «Nuevo», pasa a «Contactado».",
+      "marking": "Guardando…",
+      "marked": "Listo: contacto registrado.",
+      "markFailed": "No se pudo registrar: {message}"
     }
   },
   "blog": {

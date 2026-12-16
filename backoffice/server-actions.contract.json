@@ -118,6 +118,11 @@
     },
     {
       "file": "src/app/gc-fitness/admin/crm/actions.ts",
+      "export": "logContactInlineAction",
+      "params": "arg"
+    },
+    {
+      "file": "src/app/gc-fitness/admin/crm/actions.ts",
       "export": "setFollowUpAction",
       "params": "arg"
     },

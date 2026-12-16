@@ -31,6 +31,7 @@ import { sectionMetadata } from "@/lib/gc-fitness/page-metadata";
 import { getTrainerTimezone } from "@/lib/gc-fitness/trainer-timezone";
 import { cn } from "@/lib/utils";
 
+import { ContactLeadDialog } from "./_components/ContactLeadDialog";
 import { ExportCsvButton } from "./_components/ExportCsvButton";
 import { crmDay, crmUsd } from "./_components/crm-format";
 import { SourceLabel, StatusBadge } from "./_components/CrmBadges";
@@ -47,8 +48,9 @@ export default async function CoachCrmPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  let adminEmail: string;
   try {
-    await getCurrentAdmin();
+    ({ email: adminEmail } = await getCurrentAdmin());
   } catch (err) {
     const message = err instanceof Error ? err.message : "Forbidden";
     if (message === "Forbidden") redirect("/gc-fitness/forbidden");
@@ -238,12 +240,15 @@ export default async function CoachCrmPage({
                       <TableHead>{t("columns.owner")}</TableHead>
                       <TableHead>{t("columns.nextFollowUp")}</TableHead>
                       <TableHead>{t("columns.lastContact")}</TableHead>
+                      <TableHead className="w-0">
+                        <span className="sr-only">{t("contact.button")}</span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.leads.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground" data-testid="crm-empty">
+                        <TableCell colSpan={10} className="py-10 text-center text-sm text-muted-foreground" data-testid="crm-empty">
                           {totalLeads === 0 ? t("list.emptyAll") : t("list.emptyFiltered")}
                         </TableCell>
                       </TableRow>
@@ -276,6 +281,9 @@ export default async function CoachCrmPage({
                               {crmDay(lead.nextFollowUpAtISO, timeZone)}
                             </TableCell>
                             <TableCell className="text-sm tabular-nums text-muted-foreground">{crmDay(lead.lastContactAtISO, timeZone)}</TableCell>
+                            <TableCell className="text-right">
+                              <ContactLeadDialog lead={lead} sender={adminEmail} />
+                            </TableCell>
                           </TableRow>
                         );
                       })
