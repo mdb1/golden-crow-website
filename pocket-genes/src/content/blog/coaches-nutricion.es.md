@@ -14,7 +14,7 @@ faq:
   - q: "¿Le llega una notificación cuando le asigno el plan?"
     a: "No. El plan aparece en su app. Lo que sí puede recibir son recordatorios que él configura: «Una vez por día» o «Uno por comida», nunca los dos, y sólo de las comidas que todavía no marcó."
   - q: "¿Puedo cargar porciones por grupo en vez de alimentos concretos?"
-    a: "Sí. Cada comida puede llevar porciones («1 proteína · 1 carbohidrato · 0,5 grasa») con una nota de equivalencias, y el plan una «Guía de porciones» para todo el día. Conviven con las opciones o van solas. Tu cliente las ve en la ⓘ de la comida; no se marcan ni cambian el cumplimiento."
+    a: "Sí. Cada comida puede llevar porciones («1 proteína · 1 carbohidrato · 0,5 grasa») con una nota de equivalencias, y el plan una «Guía de porciones» para todo el día. Conviven con las opciones o van solas, y se cargan desde el panel web o desde la app de coach. Tu cliente las ve en la ⓘ de la comida; no se marcan ni cambian el cumplimiento."
   - q: "¿Cómo se calcula el cumplimiento?"
     a: "Por comida y por día. En la cuadrícula las filas son comidas y las columnas días; la última fila es el día: si falla una celda, falla el día. Una semana sin plan vigente no es 0 %, es «nada planificado»."
 related: ["nutricion", "coaches-habitos", "coaches-seguimiento", "coaches-chat", "coaches-precios"]
@@ -64,11 +64,16 @@ En cada comida, debajo de **Opciones**, está **Porciones**:
 2. Debajo, la **Nota de equivalencias** es texto libre para esa comida: «1 proteína = 2 huevos o 150 g de yogur; 1 carbohidrato = avena, arroz, tostadas, batata…».
 3. Si las equivalencias valen para todo el día, no las pegues en cada comida. El plan tiene una sola **Guía de porciones**, al pie, tanto en **Biblioteca** ▸ **Planes** como en **«Asignar plan»**: «Equivalencias para todo el plan. El cliente la ve una sola vez, sin repetirla en cada comida.»
 
-Las dos formas conviven: una comida puede tener sólo opciones, sólo porciones o las dos, y ninguna es obligatoria. Lo cargás igual en una comida de la **Biblioteca** que al asignar, donde lo que retoques para este cliente no cambia la biblioteca. Por ahora las porciones se cargan desde el panel web; el editor de la app de coach todavía no las tiene.
+Las dos formas conviven: una comida puede tener sólo opciones, sólo porciones o las dos, y ninguna es obligatoria. Lo cargás igual en una comida de la **Biblioteca** que al asignar, donde lo que retoques para este cliente no cambia la biblioteca. Y también desde la **app de coach**: en **Biblioteca** ▸ **Nutrición**, el editor de una comida tiene la sección **Porciones** debajo de las opciones («Agregar porción», el grupo, la cantidad con − y + de a media porción y la nota de equivalencias), y el editor de un plan, igual que el de la fase de un cliente en su ficha, suma la **Guía de porciones** al pie. Lo que cargás en la app y lo que cargás en el panel es lo mismo: tu cliente lo ve igual.
 
 ![Formulario «Nueva comida» de la biblioteca del panel web con cuatro porciones (1 proteína, 1 carbohidrato, 0,5 grasa y 1 lácteo) debajo de las opciones](/gc-fitness/blog/coaches-nutricion/05-porciones-comida-web-es.webp)
 
 ![Asignar plan en el panel web: el desayuno con sus porciones, la nota de equivalencias y, al pie, la guía de porciones del plan](/gc-fitness/blog/coaches-nutricion/06-porciones-asignar-web-es.webp)
+
+<!-- Capturas pendientes (#1842): escena «coach-nutrition-meal-portions» de scripts/marketing/blog-shots.json en gc-fitness (iOS + Android, es + en). -->
+![Editor de una comida en la app de coach, en iPhone: la sección Porciones con dos porciones y la nota de equivalencias](/gc-fitness/blog/coaches-nutricion/08-porciones-app-coach-ios-es.webp)
+
+![El mismo editor en la app de coach, en Android](/gc-fitness/blog/coaches-nutricion/08-porciones-app-coach-android-es.webp)
 
 Tu cliente lo ve detrás de la ⓘ de la comida, aunque no tenga opciones: una sección **Porciones** con una porción por renglón («1 proteína», «1 carbohidrato», «0,5 grasa») y tu nota debajo y, si el plan tiene guía, la **Guía de porciones**. Es contexto para armar el plato, no algo que se tilda: las porciones no se marcan ni se suman. Tu cliente sigue marcando la comida entera con «Cumplí» o «No cumplí», y el cumplimiento se calcula igual.
 

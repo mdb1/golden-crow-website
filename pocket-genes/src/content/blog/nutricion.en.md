@@ -44,7 +44,7 @@ Some coaches, or the nutritionist they work with, don't give you menu options bu
 
 ![Lunch ⓘ sheet on iPhone: the meal's targets, portions (1 protein, 1 carb, 1 vegetable, 0.5 fat), the equivalences note and the portion guide](/gc-fitness/blog/nutricion/06-porciones-ios-en.webp)
 
-Portions are context for building your plate, not something to tick: they aren't marked, aren't added up and don't change your compliance. The meal is still marked as a whole, «On plan» or «Missed». A meal can come with options, portions or both. Your coach loads them; the editor for your own plan doesn't have them.
+Portions are context for building your plate, not something to tick: they aren't marked, aren't added up and don't change your compliance. The meal is still marked as a whole, «On plan» or «Missed». A meal can come with options, portions or both. If you have a coach, your coach loads them; if you build your own plan, you load them yourself in the editor (see the step by step).
 
 ![The same sheet on Android, over the Nutrition screen](/gc-fitness/blog/nutricion/06-porciones-android-en.webp)
 
@@ -64,10 +64,16 @@ If at the end of the day you have meals left unmarked and you kept all of them, 
 2. **Name it** in «Plan name», for example «Maintenance».
 3. **Fill in the «Daily target»** if you want: kcal, Protein, Carbs and Fat. None of it is required; whatever you leave empty shows as «—».
 4. **Add meals** with «Add meal». Each has a «Meal name», a moment (Breakfast, Lunch, Snack, Dinner or Other, filled in from the name until you pick one), its macros if you want, and options via «Add option», for example «Oats + eggs».
-5. **Save.** The plan is now on Home, on the Nutrition screen and on each day's card in the Calendar.
-6. **Turn on reminders if they help.** On the Nutrition screen, «Reminders» offers «Don't remind me», «Once a day» or «One per meal». They start off.
+5. **If you plan by portions**, tap «Add portion» on each meal: the first row starts at «Protein · 1», the second at «Carb», and so on. Tap the group to change it (Protein, Carb, Fat, Dairy, Fruit, Vegetable or Other, which you name yourself), adjust the amount half a portion at a time with − and +, and remove it with the trash can. Below goes that meal's equivalences note, for example «1 protein = 2 eggs or 150 g of yogurt». If the equivalences hold for the whole day, write them once in the **Portion guide** at the bottom of the editor.
+6. **Save.** The plan is now on Home, on the Nutrition screen and on each day's card in the Calendar.
+7. **Turn on reminders if they help.** On the Nutrition screen, «Reminders» offers «Don't remind me», «Once a day» or «One per meal». They start off.
 
 ![«My plan» editor with the daily target and the meals](/gc-fitness/blog/nutricion/03-mi-plan-editor-ios-en.webp)
+
+<!-- Pending screenshots (#1842): scene «nutrition-self-plan-portions» in gc-fitness scripts/marketing/blog-shots.json (iOS + Android, es + en). -->
+![«My plan» editor on iPhone: a meal with its portions (1.5 protein, 1 carb), the equivalences note and, at the bottom, the portion guide](/gc-fitness/blog/nutricion/07-mi-plan-porciones-ios-en.webp)
+
+![The same editor on Android, with the meal's portions and the portion guide](/gc-fitness/blog/nutricion/07-mi-plan-porciones-android-en.webp)
 
 On reminders, the sheet is explicit: one nudge at the end of the day, or one per meal, never both. The daily nudge goes out at 20:00 by default; per-meal ones have their own time each, and Corvo will not remind you about a meal you already marked.
 
