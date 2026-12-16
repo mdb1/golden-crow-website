@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getCurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
+import { resolveCoachCrmSenderName } from "@/lib/gc-fitness/coach-crm-sender";
+import { getCurrentAdmin, type CurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
 import { listCoachCrmLeads, type CoachCrmListResult } from "@/lib/gc-fitness/coach-crm-actions";
 import {
   COACH_CRM_EXIT_STATUSES,
@@ -31,6 +32,7 @@ import { sectionMetadata } from "@/lib/gc-fitness/page-metadata";
 import { getTrainerTimezone } from "@/lib/gc-fitness/trainer-timezone";
 import { cn } from "@/lib/utils";
 
+import { ContactLeadDialog } from "./_components/ContactLeadDialog";
 import { ExportCsvButton } from "./_components/ExportCsvButton";
 import { crmDay, crmUsd } from "./_components/crm-format";
 import { SourceLabel, StatusBadge } from "./_components/CrmBadges";
@@ -47,8 +49,9 @@ export default async function CoachCrmPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  let admin: CurrentAdmin;
   try {
-    await getCurrentAdmin();
+    admin = await getCurrentAdmin();
   } catch (err) {
     const message = err instanceof Error ? err.message : "Forbidden";
     if (message === "Forbidden") redirect("/gc-fitness/forbidden");
@@ -56,6 +59,7 @@ export default async function CoachCrmPage({
   }
 
   const sp = await searchParams;
+  const senderName = await resolveCoachCrmSenderName(admin);
   const filters = parseCoachCrmFilters(sp);
   const timeZone = await getTrainerTimezone();
   const t = await getTranslations("crmAdmin");
@@ -238,12 +242,15 @@ export default async function CoachCrmPage({
                       <TableHead>{t("columns.owner")}</TableHead>
                       <TableHead>{t("columns.nextFollowUp")}</TableHead>
                       <TableHead>{t("columns.lastContact")}</TableHead>
+                      <TableHead className="w-0">
+                        <span className="sr-only">{t("contact.button")}</span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.leads.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground" data-testid="crm-empty">
+                        <TableCell colSpan={10} className="py-10 text-center text-sm text-muted-foreground" data-testid="crm-empty">
                           {totalLeads === 0 ? t("list.emptyAll") : t("list.emptyFiltered")}
                         </TableCell>
                       </TableRow>
@@ -276,6 +283,9 @@ export default async function CoachCrmPage({
                               {crmDay(lead.nextFollowUpAtISO, timeZone)}
                             </TableCell>
                             <TableCell className="text-sm tabular-nums text-muted-foreground">{crmDay(lead.lastContactAtISO, timeZone)}</TableCell>
+                            <TableCell className="text-right">
+                              <ContactLeadDialog lead={lead} sender={senderName} />
+                            </TableCell>
                           </TableRow>
                         );
                       })

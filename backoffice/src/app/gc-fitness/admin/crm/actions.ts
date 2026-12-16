@@ -108,6 +108,24 @@ export async function logContactAction(formData: FormData): Promise<ActionResult
   redirect(`${ROUTE}/${id}?op=crm_contact_${channel}&ok=1`);
 }
 
+/**
+ * Lo usa el diálogo «Contactar» (lista y ficha): registra el contacto SIN navegar —
+ * desde la lista, el redirect a la ficha sacaría al admin de los 172 leads que está
+ * recorriendo. Devuelve el estado nuevo; el cliente hace `router.refresh()`.
+ */
+export async function logContactInlineAction(formData: FormData): Promise<ActionResult<{ status: string }>> {
+  const id = text(formData, "id");
+  const channel = text(formData, "channel");
+  let status: string;
+  try {
+    ({ status } = await logCoachCrmContact({ id, channel, note: text(formData, "note") || undefined }));
+  } catch (err) {
+    return toActionFailure(err);
+  }
+  revalidateLead(id);
+  return { ok: true, status };
+}
+
 export async function setFollowUpAction(formData: FormData): Promise<ActionResult> {
   const id = text(formData, "id");
   const clear = text(formData, "clear") === "1";
