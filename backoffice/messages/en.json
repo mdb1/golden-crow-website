@@ -442,7 +442,7 @@
           "lastRequestedOn": "Last request {date}",
           "reactivatesOn": "Reactivates on {date}",
           "readyHelp": "You can request it again now.",
-          "active": "Request is active for 3 days",
+          "active": "Request is active for 7 days",
           "ready": "Ready to request",
           "photoGatedUntil": "Next check-in available on {date}"
         },

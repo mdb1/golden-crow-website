@@ -61,7 +61,7 @@ Hay indicador de «está escribiendo…», separadores de «Hoy» y «Ayer» y c
 
 ![Chat con el coach con una nota de voz y una foto](/gc-fitness/blog/entrenar-con-tu-coach/03-chat-coach-ios-es.webp)
 
-Tu coach también puede pedirte cosas desde su lado: si toca «Pedir peso» o «Pedir fotos», te llega una notificación «Nueva solicitud de tu coach» y, al tocarla, se abre la carga de peso o el registro de fotos. Y puede mandarte un empujón: un mensaje corto que entra al chat, como máximo tres por día.
+Tu coach también puede pedirte cosas desde su lado: si toca «Pedir peso» o «Pedir fotos», te llega una notificación «Nueva solicitud de tu coach» y, al tocarla, se abre la carga de peso o el registro de fotos. Si no la viste, el pedido también te espera en **Inicio**: la tarjeta «Tu coach te pidió que registres tu peso» (con «Registrar peso») o «Tu coach te pidió que subas fotos de progreso» (con «Subir fotos») queda ahí 7 días y se va sola cuando registrás el peso o subís una foto. Y puede mandarte un empujón: un mensaje corto que entra al chat, como máximo tres por día.
 
 ## Paso a paso: tu primer entrenamiento asignado
 

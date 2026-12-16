@@ -61,7 +61,7 @@ There is an «is typing…» indicator, «Today» and «Yesterday» separators a
 
 ![Chat with the coach showing a voice note and a photo](/gc-fitness/blog/entrenar-con-tu-coach/03-chat-coach-ios-en.webp)
 
-Your coach can also ask you for things from their side: if they tap «Request weight» or «Request photos», you get a notification about a new request from your coach and, when you tap it, the weight entry or the photo check-in opens. They can also send you a nudge: a short message that lands in the chat, at most three a day.
+Your coach can also ask you for things from their side: if they tap «Request weight» or «Request photos», you get a «New request from your coach» notification and, when you tap it, the weight entry or the photo check-in opens. If you missed it, the request also waits for you on **Home**: the «Your coach asked you to log your weight» card (with «Log weight») or «Your coach asked you to upload progress photos» (with «Upload photos») stays there for 7 days and goes away by itself once you log your weight or upload a photo. They can also send you a nudge: a short message that lands in the chat, at most three a day.
 
 ## Step by step: your first assigned workout
 

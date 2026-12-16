@@ -10,7 +10,7 @@ faq:
   - q: "¿Qué cuenta como récord personal?"
     a: "Un 1RM estimado (fórmula de Epley: peso × (1 + reps/30)) estrictamente mayor que el mejor de ese ejercicio en los últimos 100 entrenamientos del cliente. Empatar no es récord, y sin historial previo del ejercicio tampoco: la primera vez no hay con qué comparar."
   - q: "¿Qué pasa cuando toco «Pedir peso» o «Pedir fotos de progreso»?"
-    a: "El pedido queda registrado en la ficha y, cuando tu cliente pese o suba fotos, ves «Ya registró peso» o «Ya subió fotos» con la fecha. Hoy el pedido no le llega como aviso a su teléfono: si querés que lo sepa, decíselo por el chat. Hay un pedido de cada tipo por semana."
+    a: "El pedido queda registrado en la ficha y, cuando tu cliente pese o suba fotos, ves «Ya registró peso» o «Ya subió fotos» con la fecha. A tu cliente le llega una notificación «Nueva solicitud de tu coach» que abre la carga de peso o el registro de fotos, y durante 7 días ve en Inicio la tarjeta «Tu coach te pidió que registres tu peso» (o «…que subas fotos de progreso»), que se va sola cuando cumple. El pedido queda activo 7 días: hay uno de cada tipo por semana."
   - q: "¿Quién puede ver las fotos de progreso?"
     a: "Sólo tu cliente y vos. Las sube desde su app, con la ventana de check-in que la app le marca, y vos las ves en la ficha, en la app de coach y en «Comparar». No se comparten con nadie más."
   - q: "¿Puedo exportar los datos de un cliente?"
@@ -54,7 +54,7 @@ En la **app de coach**, la ficha tiene **Esta semana** (cada día Hecho, Pendien
 
 **Récords personales.** Se detectan solos al registrar: un 1RM estimado mayor al mejor de los últimos 100 entrenamientos para ese ejercicio. En el panel, **Récords personales** te muestra cada marca con «1RM est. 92 kg» y «Anterior: 88 kg», filtrable por **Grupo muscular** y ordenable por **Más recientes** o **Más comunes**; en **Notificaciones** ▸ **PRs** aparece «Ana metió 2 PRs». En la app, la **Actividad reciente** de Hoy dice «Récords: 2» junto al entrenamiento.
 
-**Pedir peso y fotos.** En la ficha del panel, **«Pedir peso»** y **«Pedir fotos de progreso»** registran el pedido y después te muestran si lo cumplió («Ya registró peso · hace 2 días», o «Pendiente desde el pedido»). En la app son **«Pedir peso»** y **«Pedir fotos»** («Pedido enviado»; si lo repetís enseguida, «Ya se lo pediste hace poco»). Hoy el pedido no le llega como aviso al teléfono: acompañalo con un mensaje.
+**Pedir peso y fotos.** En la ficha del panel, **«Pedir peso»** y **«Pedir fotos de progreso»** registran el pedido y después te muestran si lo cumplió («Ya registró peso · hace 2 días», o «Pendiente desde el pedido»). En la app son **«Pedir peso»** y **«Pedir fotos»** («Pedido enviado»; si lo repetís enseguida, «Ya se lo pediste hace poco»). Del lado del cliente, el pedido le llega como notificación («Nueva solicitud de tu coach») y además le aparece en **Inicio** una tarjeta, «Tu coach te pidió que registres tu peso» con el botón «Registrar peso», o «Tu coach te pidió que subas fotos de progreso» con «Subir fotos». La tarjeta dura 7 días, lo mismo que el pedido, y desaparece en cuanto registra un peso o sube una foto. No hace falta que se lo avises por chat, aunque un mensaje con el porqué siempre ayuda.
 
 ## Paso a paso: la revisión semanal de un cliente
 
