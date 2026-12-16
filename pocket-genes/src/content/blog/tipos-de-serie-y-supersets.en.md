@@ -6,7 +6,7 @@ tags: ["entrenamiento", "tipos de serie", "supersets", "rpe"]
 publishedAt: 2026-12-15
 faq:
   - q: "Does a warm-up set count toward my charts?"
-    a: "For volume and weekly sets, yes: every logged set counts the same, whatever its type. The type is a marker for reading your workout, not a multiplier. Records come from the sets you log."
+    a: "For volume and weekly sets, yes: every logged set counts the same, whatever its type. The type is a marker for reading your workout, not a multiplier. Not for records, though: a warm-up set is never a record."
   - q: "Why do warm-up sets have no number?"
     a: "Because only normal sets are numbered. A W, an F or a D shows its letter and does not take a number: if you do W, 1, 2, D, 3, your working sets are three, and the numbering says so."
   - q: "How does rest work in a superset?"
@@ -30,11 +30,11 @@ Corvo has a type for each of those sets and a way to log what does not fit «rep
 Every set in an exercise can be one of four types. In the table they differ by what the number column shows:
 
 - **Normal.** «Standard working set.» Numbered: 1, 2, 3.
-- **Warm-up (W).** «Lighter preparation set.» Letter W, orange.
+- **Warm-up (W).** «Lighter preparation set. Counts toward volume, but not PRs.» Letter W, orange.
 - **Failure (F).** «Set taken to muscular failure — no reps left in reserve.» Letter F, red.
 - **Drop set (D).** «After reaching failure, reduce the weight and keep going without rest.» Letter D, purple.
 
-Numbering counts only the normal ones. An exercise that goes W, 1, 2, D, 3 has three working sets and two marked ones, so at a glance you know how many «real» sets you did. For volume and weekly sets they all add up the same; the type is for you to read the workout, it does not change the math.
+Numbering counts only the normal ones. An exercise that goes W, 1, 2, D, 3 has three working sets and two marked ones, so at a glance you know how many «real» sets you did. For volume and weekly sets they all add up the same; the type is for you to read the workout, it does not change the math. The one exception is records: a warm-up set is never one.
 
 ![«Set types» sheet with the four letters and their explanation](/gc-fitness/blog/tipos-de-serie-y-supersets/01-tipos-de-serie-hoja-ios-en.webp)
 

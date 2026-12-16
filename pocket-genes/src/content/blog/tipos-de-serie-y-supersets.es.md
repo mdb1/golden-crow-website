@@ -6,7 +6,7 @@ tags: ["entrenamiento", "tipos de serie", "supersets", "rpe"]
 publishedAt: 2026-12-15
 faq:
   - q: "¿Una serie de calentamiento cuenta para mis gráficos?"
-    a: "Para el volumen y las series semanales, sí: toda serie registrada cuenta igual, sea del tipo que sea. El tipo es una marca para leer tu entrenamiento, no un multiplicador. Los récords salen de las series que registrás."
+    a: "Para el volumen y las series semanales, sí: toda serie registrada cuenta igual, sea del tipo que sea. El tipo es una marca para leer tu entrenamiento, no un multiplicador. Para los récords, no: una serie de calentamiento nunca es récord."
   - q: "¿Por qué las series de calentamiento no tienen número?"
     a: "Porque sólo las series normales llevan número. Una W, una F o una D muestran su letra y no consumen un número: si hacés W, 1, 2, D, 3, tus series de trabajo son tres, y la numeración lo dice."
   - q: "¿Cómo funciona el descanso en una superserie?"
@@ -30,11 +30,11 @@ Corvo tiene un tipo para cada una de esas series y una forma de registrar lo que
 Cada serie de un ejercicio puede ser de uno de cuatro tipos. En la tabla se distinguen por lo que muestra la columna del número:
 
 - **Normal.** «Serie de trabajo estándar.» Lleva número: 1, 2, 3.
-- **Calentamiento (W).** «Serie liviana de preparación.» Letra W, naranja.
+- **Calentamiento (W).** «Serie liviana de preparación. Cuenta para el volumen, pero no para los récords.» Letra W, naranja.
 - **Al fallo (F).** «Serie llevada al fallo muscular — sin repeticiones en reserva.» Letra F, roja.
 - **Drop set (D).** «Al llegar al fallo, bajá el peso y seguí sin descanso.» Letra D, violeta.
 
-La numeración cuenta sólo las normales. Un ejercicio con W, 1, 2, D, 3 tiene tres series de trabajo y dos marcadas: así, de un vistazo, sabés cuántas series «de verdad» hiciste. Para el volumen y las series semanales, todas suman igual; el tipo te sirve a vos para leer el entrenamiento, no cambia la cuenta.
+La numeración cuenta sólo las normales. Un ejercicio con W, 1, 2, D, 3 tiene tres series de trabajo y dos marcadas: así, de un vistazo, sabés cuántas series «de verdad» hiciste. Para el volumen y las series semanales, todas suman igual; el tipo te sirve a vos para leer el entrenamiento, no cambia la cuenta. La única excepción son los récords: una serie de calentamiento nunca lo es.
 
 ![Hoja «Tipos de serie» con las cuatro letras y su explicación](/gc-fitness/blog/tipos-de-serie-y-supersets/01-tipos-de-serie-hoja-ios-es.webp)
 

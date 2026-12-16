@@ -29,13 +29,14 @@ Un récord personal no necesita ser un evento. Necesita que alguien lo cuente. C
 
 Un récord es una serie que supera tu mejor serie anterior en el mismo ejercicio. Para comparar series con distinto peso y distintas repeticiones, Corvo usa el **1RM estimado**: cuánto podrías levantar una sola vez, calculado con la fórmula de Epley, peso × (1 + reps/30). Así, 8 × 80 kg (1RM est. 101,3) y 6 × 85 kg (1RM est. 102) están en la misma escala, y la segunda es récord.
 
-Tres reglas simples:
+Cuatro reglas simples:
 
 - **Tiene que ser mayor, no igual.** Repetir tu mejor marca no se celebra otra vez.
 - **Necesita historial.** La primera sesión de un ejercicio no tiene récord: no hay con qué comparar.
 - **En ejercicios por tiempo,** el récord es el tiempo más largo; en los de distancia, la distancia.
+- **El calentamiento no cuenta.** Una serie marcada como Calentamiento (W) nunca es récord ni sube la marca a superar, aunque sea más pesada que tu serie de trabajo. Las series Al fallo y los Drop sets sí cuentan.
 
-Los récords salen de las series que registrás: lo que marcás con el tick es lo que se compara.
+Los récords salen de las series que registrás: lo que marcás con el tick es lo que se compara, salvo las de calentamiento.
 
 ![Hoja «¡Récord personal!» con el ejercicio, la serie y el 1RM estimado](/gc-fitness/blog/mis-records/01-celebracion-record-ios-es.webp)
 
