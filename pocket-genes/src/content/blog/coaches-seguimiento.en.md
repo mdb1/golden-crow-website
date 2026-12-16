@@ -10,7 +10,7 @@ faq:
   - q: "What counts as a personal record?"
     a: "An estimated 1RM (Epley formula: weight × (1 + reps/30)) strictly greater than the best for that exercise across the client's last 100 workouts. A tie is not a record, and with no prior history of the exercise neither is the first set: there's nothing to compare against."
   - q: "What happens when I tap “Request weight” or “Request progress photos”?"
-    a: "The request is recorded on the client's page and, when they log weight or upload photos, you see “Weight logged” or “Photos uploaded” with the date. Today the request does not reach their phone as an alert: if you want them to know, tell them in the chat. There is one request of each kind per week."
+    a: "The request is recorded on the client's page and, when they log weight or upload photos, you see “Weight logged” or “Photos uploaded” with the date. Your client gets a “New request from your coach” notification that opens the weight entry or the photo check-in, and for 7 days their Home shows a “Your coach asked you to log your weight” (or “…upload progress photos”) card that goes away by itself once they do it. A request stays active for 7 days: one of each kind per week."
   - q: "Who can see the progress photos?"
     a: "Only your client and you. They upload them from their app, within the check-in window the app shows them, and you see them on the client page, in the coach app and in “Compare”. They are not shared with anyone else."
   - q: "Can I export a client's data?"
@@ -54,7 +54,7 @@ In the **coach app**, the client page has **This week** (each day Done, Pending 
 
 **Personal records.** They're detected automatically on logging: an estimated 1RM above the best of the last 100 workouts for that exercise. In the dashboard, **Personal records** shows each lift with “Est. 1RM 92 kg” and “Previous: 88 kg”, filterable by **Muscle group** and sortable by **Most recent** or **Most common**; under **Notifications** ▸ **PRs** you get “Ana hit 2 PRs”. In the app, Today's **Recent activity** shows “PRs: 2” next to the workout.
 
-**Requesting weight and photos.** On the client page in the dashboard, **“Request weight”** and **“Request progress photos”** record the request and then show whether it was met (“Weight logged · 2 days ago”, or “Pending since the request”). In the app they are **“Ask for weight”** and **“Ask for photos”** (“Request sent”; repeat it right away and you get “You already asked recently”). Today the request does not reach their phone as an alert: pair it with a message.
+**Requesting weight and photos.** On the client page in the dashboard, **“Request weight”** and **“Request progress photos”** record the request and then show whether it was met (“Weight logged · 2 days ago”, or “Pending since the request”). In the app they are **“Ask for weight”** and **“Ask for photos”** (“Request sent”; repeat it right away and you get “You already asked recently”). On the client's side, the request arrives as a notification (“New request from your coach”) and a card shows up on their **Home**: “Your coach asked you to log your weight” with a “Log weight” button, or “Your coach asked you to upload progress photos” with “Upload photos”. The card lasts 7 days, as long as the request, and disappears as soon as they log a weight or upload a photo. You don't need to tell them in the chat, although a message explaining why always helps.
 
 ## Step by step: a client's weekly review
 
