@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Info, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
@@ -44,7 +45,6 @@ import {
   plannedSetType,
   setDisplayLabels,
   SET_TYPE_LETTERS,
-  SET_TYPE_LABELS_ES,
   SET_TYPE_TEXT_CLASS,
 } from "@/lib/gc-fitness/set-type";
 import { ExercisePickerPopover } from "@/components/gc-fitness/exercise-picker-popover";
@@ -67,6 +67,7 @@ import { noteIfStaleDeployment } from "@/lib/gc-fitness/stale-deployment";
 import { formDraftKey, useFormDraft } from "@/lib/gc-fitness/use-form-draft";
 import { FormDraftRestoredNotice } from "@/components/gc-fitness/form-draft-restored-notice";
 import { parseDecimalInput } from "@/lib/gc-fitness/decimal-input";
+import { useSetTypeLabel } from "@/lib/gc-fitness/use-set-type-label";
 
 interface WorkoutAssignmentEditDialogProps {
   open: boolean;
@@ -233,6 +234,9 @@ export function WorkoutAssignmentEditDialog({
   onSaved,
 }: WorkoutAssignmentEditDialogProps) {
   const [drafts, setDrafts] = useState<ExerciseDraftRow[]>([]);
+  const t = useTranslations("schedule.editAssignment");
+  const tSetType = useTranslations("common.setType");
+  const setTypeLabel = useSetTypeLabel();
   const [scope, setScope] = useState<"one" | "series">("one");
   const [seriesEndDate, setSeriesEndDate] = useState("");
   const [seriesEndPresetMonths, setSeriesEndPresetMonths] =
@@ -497,23 +501,23 @@ export function WorkoutAssignmentEditDialog({
           row.exerciseId.trim().length === 0 || row.name.en.trim().length === 0,
       )
     ) {
-      toast.error("Elegí un ejercicio para cada fila antes de guardar.");
+      toast.error(t("errorPickExercise"));
       return;
     }
     if (isSeries && scope === "series") {
       if (!CIVIL_DATE_RE.test(seriesEndDate)) {
-        toast.error("Elegí una fecha de fin válida.");
+        toast.error(t("errorInvalidEndDate"));
         return;
       }
       if (data && seriesEndDate < data.scheduledFor) {
-        toast.error("La fecha de fin debe ser igual o posterior a esta fecha.");
+        toast.error(t("errorEndBeforeStart"));
         return;
       }
       if (
         seriesEndDateChanged &&
         !normalizeRecurrenceRule(data?.recurrence ?? null)
       ) {
-        toast.error("No se pudo leer la recurrencia actual de la serie.");
+        toast.error(t("errorRecurrenceUnreadable"));
         return;
       }
     }
@@ -527,7 +531,7 @@ export function WorkoutAssignmentEditDialog({
       if (data && seriesEndDateChanged) {
         const recurrence = normalizeRecurrenceRule(data.recurrence);
         if (!recurrence) {
-          throw new Error("No se pudo leer la recurrencia actual de la serie.");
+          throw new Error(t("errorRecurrenceUnreadable"));
         }
         const recurrenceResult = await editAssignmentRecurrence(assignmentId, {
           recurrence,
@@ -537,12 +541,10 @@ export function WorkoutAssignmentEditDialog({
       }
       toast.success(
         recurrenceCreatedCount !== null
-          ? `Workout actualizado · ${recurrenceCreatedCount} ${
-              recurrenceCreatedCount === 1 ? "fecha" : "fechas"
-            } en la serie.`
+          ? t("successWithSeries", { count: recurrenceCreatedCount })
           : result.updatedCount === 1
-            ? "Workout actualizado"
-            : `${result.updatedCount} ocurrencias actualizadas`,
+            ? t("successOne")
+            : t("successMany", { count: result.updatedCount }),
       );
       draft.clear();
       onSaved();
@@ -551,7 +553,7 @@ export function WorkoutAssignmentEditDialog({
       // reload; a raw "Server Action … not found" toast would not.
       if (noteIfStaleDeployment(err)) return;
       toast.error(
-        err instanceof Error ? err.message : "No se pudo guardar la edición",
+        err instanceof Error ? err.message : t("errorFallback"),
       );
     } finally {
       setSaving(false);
@@ -563,12 +565,11 @@ export function WorkoutAssignmentEditDialog({
       <DialogContent className="flex max-h-[88vh] flex-col gap-4 overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="truncate">
-            Editar {data ? data.templateName : "entrenamiento"}
+            {data
+              ? t("title", { name: data.templateName })
+              : t("titleFallback")}
           </DialogTitle>
-          <DialogDescription>
-            Cambiá reps, peso, descanso y notas de este workout asignado. No
-            modifica la plantilla.
-          </DialogDescription>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-1 min-h-0 flex-col gap-4 overflow-y-auto -mx-4 px-4">
@@ -581,18 +582,16 @@ export function WorkoutAssignmentEditDialog({
           <div className="flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Si cambiás los <strong className="font-medium text-foreground">pesos</strong>, el
-              cliente verá los nuevos la próxima vez que haga esta rutina y después
-              vuelve a usar los suyos. Cambiar solo notas o descanso{" "}
-              <strong className="font-medium text-foreground">no toca</strong> los pesos
-              que ya viene usando.
+              {t.rich("weightsNotice", {
+                strong: (chunks) => (
+                  <strong className="font-medium text-foreground">{chunks}</strong>
+                ),
+              })}
             </span>
           </div>
           {isSeries ? (
             <div className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning">
-              Esta asignación pertenece a una recurrencia. Elegí abajo si los
-              cambios aplican solo a esta fecha o también a las siguientes
-              ocurrencias antes de guardar.
+              {t("seriesNotice")}
             </div>
           ) : null}
           {isLoading ? (
@@ -602,14 +601,13 @@ export function WorkoutAssignmentEditDialog({
             </div>
           ) : error ? (
             <p className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
-              {error instanceof Error ? error.message : "No se pudo cargar."}
+              {error instanceof Error ? error.message : t("errorLoad")}
             </p>
           ) : data ? (
             <>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
-                  {exercises.length} ejercicio
-                  {exercises.length === 1 ? "" : "s"}
+                  {t("exerciseCount", { count: exercises.length })}
                 </p>
                 <Button
                   type="button"
@@ -619,7 +617,7 @@ export function WorkoutAssignmentEditDialog({
                   onClick={appendExerciseRow}
                 >
                   <Plus className="h-4 w-4" />
-                  Agregar ejercicio
+                  {t("addExercise")}
                 </Button>
               </div>
               <div className="flex flex-col gap-3">
@@ -649,11 +647,11 @@ export function WorkoutAssignmentEditDialog({
                       {isSupersetStart ? (
                         <div className="mb-3 rounded-md border border-warning/50 bg-warning-soft p-3">
                           <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-warning">
-                            Superserie {group}
+                            {t("supersetLabel", { group: group ?? "" })}
                           </p>
                           <div className="grid gap-2 sm:grid-cols-2">
                             <label className="text-xs text-warning">
-                              Descanso de la superserie (s)
+                              {t("supersetRoundRest")}
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -665,7 +663,7 @@ export function WorkoutAssignmentEditDialog({
                               />
                             </label>
                             <label className="text-xs text-warning">
-                              Descanso al terminar la superserie (s)
+                              {t("supersetAfterRest")}
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -686,7 +684,7 @@ export function WorkoutAssignmentEditDialog({
                       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium">
-                            Ejercicio {index + 1}
+                            {t("exerciseLabel", { index: index + 1 })}
                           </p>
                           <div className="mt-2">
                             <ExercisePickerPopover
@@ -694,8 +692,10 @@ export function WorkoutAssignmentEditDialog({
                               onChange={(value) =>
                                 selectExercise(draft.rowId, value)
                               }
-                              placeholder="Elegí un ejercicio"
-                              ariaLabel={`Elegir ejercicio ${index + 1}`}
+                              placeholder={t("exercisePlaceholder")}
+                              ariaLabel={t("exercisePickerAria", {
+                                index: index + 1,
+                              })}
                             />
                           </div>
                           {selectedExercise ? (
@@ -722,13 +722,13 @@ export function WorkoutAssignmentEditDialog({
                                 : "border-border/70 bg-background text-foreground hover:border-foreground/30"
                             }`}
                           >
-                            Sin peso
+                            {t("noWeight")}
                           </button>
                           {/* D10 — superset members edit rest at the group
                               level (above); hide the per-member field. */}
                           {isInSuperset ? null : (
                           <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            Descanso (seg)
+                            {t("restLabel")}
                             <input
                               type="text"
                               inputMode="numeric"
@@ -744,7 +744,7 @@ export function WorkoutAssignmentEditDialog({
                             <button
                               type="button"
                               tabIndex={-1}
-                              aria-label={`Quitar ejercicio ${index + 1}`}
+                              aria-label={t("removeExerciseAria", { index: index + 1 })}
                               onClick={() => removeExerciseRow(draft.rowId)}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:text-foreground"
                             >
@@ -761,8 +761,8 @@ export function WorkoutAssignmentEditDialog({
                         }`}
                       >
                         <span>#</span>
-                        <span>Reps</span>
-                        {!draft.noWeight ? <span>Kg</span> : null}
+                        <span>{t("repsHeader")}</span>
+                        {!draft.noWeight ? <span>{t("kgHeader")}</span> : null}
                         <span />
                       </div>
                       {draft.setRows.map((row, rowIdx) => {
@@ -793,8 +793,11 @@ export function WorkoutAssignmentEditDialog({
                                 <button
                                   type="button"
                                   tabIndex={-1}
-                                  aria-label={`Tipo de la serie ${rowIdx + 1}: ${SET_TYPE_LABELS_ES[rowType]}`}
-                                  title="Cambiar tipo de serie"
+                                  aria-label={tSetType("rowAria", {
+                                    index: rowIdx + 1,
+                                    type: setTypeLabel(rowType),
+                                  })}
+                                  title={tSetType("change")}
                                   className={cn(
                                     "mt-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-xs hover:bg-muted",
                                     rowType === "normal"
@@ -828,7 +831,7 @@ export function WorkoutAssignmentEditDialog({
                                     >
                                       {SET_TYPE_LETTERS[type] ?? "#"}
                                     </span>
-                                    {SET_TYPE_LABELS_ES[type]}
+                                    {setTypeLabel(type)}
                                   </DropdownMenuItem>
                                 ))}
                               </DropdownMenuContent>
@@ -850,7 +853,7 @@ export function WorkoutAssignmentEditDialog({
                                   type="text"
                                   inputMode="decimal"
                                   value={row.kg}
-                                  placeholder="Kg"
+                                  placeholder={t("kgPlaceholder")}
                                   onChange={(e) => {
                                     // #451 — accept "62,5" and "62.5"; drop a
                                     // keystroke that makes the cell
@@ -868,7 +871,10 @@ export function WorkoutAssignmentEditDialog({
                                 />
                                 {lastLogged ? (
                                   <span className="px-0.5 text-[10px] text-muted-foreground">
-                                    Último: {lastLogged.weightKg}kg × {lastLogged.reps}
+                                    {t("lastLogged", {
+                                      weight: lastLogged.weightKg,
+                                      reps: lastLogged.reps,
+                                    })}
                                   </span>
                                 ) : null}
                               </div>
@@ -882,14 +888,14 @@ export function WorkoutAssignmentEditDialog({
                                   onClick={() => copyFirstSetToAll(draft.rowId)}
                                   className="inline-flex h-7 items-center rounded-md border border-border/70 bg-background px-2 text-xs font-medium hover:border-foreground/30 disabled:opacity-50"
                                 >
-                                  Copiar a todas
+                                  {t("copyToAll")}
                                 </button>
                               ) : null}
                               <button
                                 type="button"
                                 tabIndex={-1}
                                 disabled={draft.setRows.length <= 1}
-                                aria-label={`Quitar serie ${rowIdx + 1}`}
+                                aria-label={t("removeSetAria", { index: rowIdx + 1 })}
                                 onClick={() =>
                                   patch(draft.rowId, {
                                     setRows: draft.setRows.filter(
@@ -938,24 +944,24 @@ export function WorkoutAssignmentEditDialog({
                         className="mt-1 inline-flex h-7 items-center gap-1 self-start rounded-md border border-border/70 bg-background px-2 text-xs font-medium hover:border-foreground/30 disabled:opacity-50"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Agregar serie
+                        {t("addSet")}
                       </button>
                       <textarea
                         value={draft.notes}
                         onChange={(e) =>
                           patch(draft.rowId, { notes: e.target.value })
                         }
-                        placeholder="Notas específicas para este cliente en este ejercicio"
+                        placeholder={t("notesPlaceholder")}
                         className="mt-2 min-h-16 w-full rounded-md border bg-background px-2 py-2 text-sm"
                       />
                       {/* D10 — superset members edit the after-superset rest at
                           the group level (above); hide the per-member field. */}
                       {isInSuperset ? null : (
                       <label className="mt-2 flex flex-wrap items-center gap-1.5 rounded-md border border-warning/60 bg-warning/5 px-2 py-1.5 text-xs text-warning">
-                        Descanso entre ejercicios (s)
+                        {t("transitionRestLabel")}
                         <InfoTooltip
-                          text="Este es el descanso que el cliente ve después de terminar el ejercicio anterior. Si el siguiente ejercicio planificado es distinto, se usa como pausa antes de empezar el siguiente bloque."
-                          label="Explicar descanso entre ejercicios"
+                          text={t("transitionRestInfo")}
+                          label={t("transitionRestInfoAria")}
                         />
                         <input
                           type="text"
@@ -983,13 +989,13 @@ export function WorkoutAssignmentEditDialog({
             <div className="flex max-w-full flex-col gap-3 text-sm">
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Aplicar a
+                  {t("applyToLabel")}
                 </span>
                 <div className="inline-flex w-fit max-w-full self-start rounded-lg border p-0.5">
                   {(
                     [
-                      ["one", "Solo este día"],
-                      ["series", "Toda la serie (futuros)"],
+                      ["one", t("scopeOne")],
+                      ["series", t("scopeSeries")],
                     ] as const
                   ).map(([value, label]) => (
                     <button
@@ -1016,11 +1022,11 @@ export function WorkoutAssignmentEditDialog({
                       className="text-xs font-medium text-muted-foreground"
                       htmlFor="assignment-series-end-date"
                     >
-                      Fecha de fin de la serie
+                      {t("seriesEndDateLabel")}
                     </label>
                     {seriesEndDateChanged ? (
                       <span className="text-[10px] font-medium text-warning">
-                        Se actualizará
+                        {t("seriesEndDateWillUpdate")}
                       </span>
                     ) : null}
                   </div>
@@ -1046,7 +1052,7 @@ export function WorkoutAssignmentEditDialog({
                             setSeriesEndDate(presetDate);
                           }}
                         >
-                          {months} meses
+                          {t("endDatePreset", { months })}
                         </Button>
                       );
                     })}
@@ -1068,7 +1074,7 @@ export function WorkoutAssignmentEditDialog({
                     className="h-9 rounded-md border bg-background px-2 text-sm"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Reprograma las ocurrencias futuras hasta esta fecha inclusive.
+                    {t("seriesEndDateHint")}
                   </p>
                 </div>
               ) : null}
@@ -1083,7 +1089,7 @@ export function WorkoutAssignmentEditDialog({
               onClick={() => handleOpenChange(false)}
               disabled={saving}
             >
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button
               onClick={onSave}
@@ -1097,7 +1103,7 @@ export function WorkoutAssignmentEditDialog({
                 )
               }
             >
-              {saving ? "Guardando…" : "Guardar cambios"}
+              {saving ? t("saving") : t("save")}
             </Button>
           </div>
         </DialogFooter>

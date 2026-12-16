@@ -20,12 +20,12 @@ import { ExercisePreviewThumb } from "@/components/gc-fitness/exercise-preview-t
 import { cn } from "@/lib/utils";
 import {
   SET_TYPES,
-  SET_TYPE_LABELS_ES,
   SET_TYPE_LETTERS,
   SET_TYPE_TEXT_CLASS,
   setDisplayLabels,
 } from "@/lib/gc-fitness/set-type";
 import { parseDecimalInput } from "@/lib/gc-fitness/decimal-input";
+import { useSetTypeLabel } from "@/lib/gc-fitness/use-set-type-label";
 import {
   ASSIGN_MAX_SET_ROWS,
   copyFirstSetToAllRows,
@@ -57,6 +57,8 @@ export function AssignExerciseOverrideCard({
   setOverrideDrafts: Dispatch<SetStateAction<AssignOverrideDrafts>>;
 }) {
   const t = useTranslations("schedule.assignModal");
+  const tSetType = useTranslations("common.setType");
+  const setTypeLabel = useSetTypeLabel();
   // Apply a pure updater to THIS exercise's draft. An updater returning
   // `undefined` means "nothing to change" (e.g. removing the last set).
   const update = (
@@ -315,8 +317,11 @@ export function AssignExerciseOverrideCard({
                 <button
                   type="button"
                   tabIndex={-1}
-                  aria-label={`Tipo de la serie ${setIdx + 1}: ${SET_TYPE_LABELS_ES[row.type]}`}
-                  title="Cambiar tipo de serie"
+                  aria-label={tSetType("rowAria", {
+                    index: setIdx + 1,
+                    type: setTypeLabel(row.type),
+                  })}
+                  title={tSetType("change")}
                   className={cn(
                     "inline-flex h-7 w-7 items-center justify-center rounded-md text-xs hover:bg-muted",
                     row.type === "normal"
@@ -351,7 +356,7 @@ export function AssignExerciseOverrideCard({
                     >
                       {SET_TYPE_LETTERS[type] ?? "#"}
                     </span>
-                    {SET_TYPE_LABELS_ES[type]}
+                    {setTypeLabel(type)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -371,7 +376,7 @@ export function AssignExerciseOverrideCard({
                 }}
                 placeholder="60"
                 className="h-9 rounded-md border bg-background px-2 text-sm"
-                aria-label={`Duración serie ${setIdx + 1} en segundos`}
+                aria-label={t("exerciseOverridesDurationAria", { index: setIdx + 1 })}
               />
             ) : (
               <input

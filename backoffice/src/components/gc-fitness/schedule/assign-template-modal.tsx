@@ -376,7 +376,7 @@ export function AssignTemplateModal({
               />
               <p className="text-xs text-muted-foreground">{t("timeHint")}</p>
               <p className="text-xs text-muted-foreground">
-                Si hace falta, también podés iniciar este workout desde el backoffice.
+                {t("startFromBackofficeHint")}
               </p>
             </div>
             <div className="flex flex-col gap-1.5 sm:col-span-1">

@@ -7,6 +7,8 @@
 // scope to the parent: just this occurrence, this + every future
 // occurrence, or the whole series.
 
+import { useTranslations } from "next-intl";
+
 import {
   Dialog,
   DialogContent,
@@ -34,14 +36,14 @@ export function MoveAssignmentDialog({
   onOpenChange,
   onConfirm,
 }: MoveAssignmentDialogProps) {
+  const t = useTranslations("schedule.moveAssignment");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Mover {chip.templateName}</DialogTitle>
+          <DialogTitle>{t("title", { name: chip.templateName })}</DialogTitle>
           <DialogDescription>
-            Este workout es parte de una serie. ¿Qué querés mover al{" "}
-            <span className="font-medium">{newDate}</span>?
+            {t("description", { date: newDate })}
           </DialogDescription>
         </DialogHeader>
 
@@ -52,7 +54,7 @@ export function MoveAssignmentDialog({
             className="justify-start"
             onClick={() => onConfirm("one")}
           >
-            Solo esta ocurrencia ({chip.scheduledFor})
+            {t("onlyThis", { date: chip.scheduledFor })}
           </Button>
           <Button
             type="button"
@@ -60,7 +62,7 @@ export function MoveAssignmentDialog({
             className="justify-start"
             onClick={() => onConfirm("future")}
           >
-            Esta y todas las futuras
+            {t("thisAndFuture")}
           </Button>
           <Button
             type="button"
@@ -68,13 +70,13 @@ export function MoveAssignmentDialog({
             className="justify-start"
             onClick={() => onConfirm("all")}
           >
-            Toda la serie (mismo desplazamiento de días)
+            {t("wholeSeries")}
           </Button>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t("cancel")}
           </Button>
         </DialogFooter>
       </DialogContent>
