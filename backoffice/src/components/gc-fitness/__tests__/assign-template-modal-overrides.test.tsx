@@ -412,7 +412,7 @@ describe("AssignTemplateModal — per-exercise overrides", () => {
     renderModal();
     await pickTemplate(user);
     await user.click(screen.getByRole("button", { name: "By time" }));
-    await replace(user, screen.getByLabelText("Duración serie 2 en segundos"), "30");
+    await replace(user, screen.getByLabelText("Set 2 duration in seconds"), "30");
     const payload = await submitOnce(user);
     expect(payload.exerciseOverrides).toEqual([
       {
@@ -442,7 +442,7 @@ describe("AssignTemplateModal — per-exercise overrides", () => {
     const user = userEvent.setup();
     renderModal();
     await pickTemplate(user);
-    await replace(user, screen.getByLabelText("Duración serie 3 en segundos"), "60");
+    await replace(user, screen.getByLabelText("Set 3 duration in seconds"), "60");
     const payload = await submitOnce(user);
     expect(payload.exerciseOverrides).toEqual([
       { index: 0, durationBySetSeconds: [30, 30, 60], durationSeconds: 30 },

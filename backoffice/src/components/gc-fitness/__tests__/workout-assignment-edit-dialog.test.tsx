@@ -16,8 +16,8 @@
 //
 // What these tests protect:
 //
-//   1. THE SCOPE. "Solo este día" must not reach into the series, and "Toda la
-//      serie (futuros)" must. The scope is a plain string in the payload — swap
+//   1. THE SCOPE. "This day only" must not reach into the series, and "Whole
+//      series (upcoming)" must. The scope is a plain string in the payload — swap
 //      it and you rewrite every future occurrence of a client's plan with no
 //      error anywhere.
 //   2. THE SECOND ACTION. Changing the series end date fires a SECOND call,
@@ -133,11 +133,11 @@ function renderDialog() {
  * these tests stub out.
  */
 async function waitForLoaded() {
-  await screen.findByRole("button", { name: /Solo este día/i });
+  await screen.findByRole("button", { name: /This day only/i });
 }
 
 function saveButton() {
-  return screen.getByRole("button", { name: /^Guardar/i });
+  return screen.getByRole("button", { name: /^Save changes/i });
 }
 
 beforeEach(() => {
@@ -168,7 +168,7 @@ describe("WorkoutAssignmentEditDialog — scope", () => {
     renderDialog();
     await waitForLoaded();
 
-    await user.click(screen.getByRole("button", { name: /Toda la serie/i }));
+    await user.click(screen.getByRole("button", { name: /Whole series/i }));
     await user.click(saveButton());
 
     await waitFor(() => expect(mockEditExercises).toHaveBeenCalledTimes(1));
@@ -216,12 +216,12 @@ describe("WorkoutAssignmentEditDialog — the payload it builds", () => {
     renderDialog();
     await waitForLoaded();
 
-    await user.click(screen.getByRole("button", { name: /Toda la serie/i }));
+    await user.click(screen.getByRole("button", { name: /Whole series/i }));
     await user.click(saveButton());
 
     await waitFor(() =>
       expect(mockToastSuccess).toHaveBeenCalledWith(
-        "6 ocurrencias actualizadas",
+        "6 occurrences updated",
       ),
     );
   });
@@ -281,7 +281,7 @@ describe("WorkoutAssignmentEditDialog — failure handling", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  it("re-enables Guardar after a failure so the coach can retry", async () => {
+  it("re-enables Save changes after a failure so the coach can retry", async () => {
     const user = userEvent.setup();
     mockEditExercises.mockRejectedValueOnce(new Error("boom"));
     renderDialog();
@@ -291,5 +291,22 @@ describe("WorkoutAssignmentEditDialog — failure handling", () => {
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalled());
     expect(saveButton()).toBeEnabled();
+  });
+});
+
+// golden-crow-website#640 — same flow as «Edit recurrence»; the edit dialog was
+// hardcoded Spanish too. The next-intl stub renders the EN catalog.
+describe("WorkoutAssignmentEditDialog — English locale (#640)", () => {
+  it("renders a series edit with no Spanish copy", async () => {
+    renderDialog();
+    await waitForLoaded();
+    const text = screen.getByRole("dialog").textContent ?? "";
+    expect(text).toContain("Edit Push Day");
+    expect(text).toContain("1 exercise");
+    expect(text).toContain("Apply to");
+    expect(text).not.toMatch(
+      /[áéíóúñ¿¡]|\b(Editar|Agregar|ejercicio|serie|Descanso|Copiar|Aplicar|Guardar|Cancelar|Sin peso)\b/,
+    );
+    expect(text).not.toMatch(/\bschedule\.editAssignment\.|\bcommon\.setType\./);
   });
 });

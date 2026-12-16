@@ -66,7 +66,7 @@ describe("MoveAssignmentDialog", () => {
     const { onConfirm } = renderDialog();
 
     await user.click(
-      screen.getByRole("button", { name: /Solo esta ocurrencia/i }),
+      screen.getByRole("button", { name: /Only this occurrence/i }),
     );
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -78,7 +78,7 @@ describe("MoveAssignmentDialog", () => {
     const { onConfirm } = renderDialog();
 
     await user.click(
-      screen.getByRole("button", { name: /Esta y todas las futuras/i }),
+      screen.getByRole("button", { name: /This and all future ones/i }),
     );
 
     expect(onConfirm).toHaveBeenCalledWith("future");
@@ -88,7 +88,7 @@ describe("MoveAssignmentDialog", () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /Toda la serie/i }));
+    await user.click(screen.getByRole("button", { name: /The whole series/i }));
 
     expect(onConfirm).toHaveBeenCalledWith("all");
   });
@@ -100,9 +100,9 @@ describe("MoveAssignmentDialog", () => {
     // on screen — a dialog that says "move this?" without saying from-where and
     // to-where is how the wrong day gets confirmed.
     expect(screen.getByText(/Push Day/)).toBeInTheDocument();
-    expect(screen.getByText("2026-08-07")).toBeInTheDocument();
+    expect(screen.getByText(/to 2026-08-07\?/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Solo esta ocurrencia \(2026-08-05\)/i }),
+      screen.getByRole("button", { name: /Only this occurrence \(2026-08-05\)/i }),
     ).toBeInTheDocument();
   });
 
@@ -110,9 +110,18 @@ describe("MoveAssignmentDialog", () => {
     const user = userEvent.setup();
     const { onConfirm, onOpenChange } = renderDialog();
 
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("MoveAssignmentDialog — English locale (#640)", () => {
+  it("renders with no Spanish copy", () => {
+    renderDialog();
+    const text = screen.getByRole("dialog").textContent ?? "";
+    expect(text).toContain("Move Push Day");
+    expect(text).not.toMatch(/[áéíóúñ¿¡]|\b(Mover|Solo|Esta|Toda|Cancelar)\b/);
   });
 });

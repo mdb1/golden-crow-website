@@ -118,9 +118,9 @@ function queryButton(pattern: RegExp) {
   return screen.queryByRole("button", { name: pattern });
 }
 
-/** "Iniciar entrenamiento" is a Link rendered `asChild` inside a Button. */
+/** "Start workout" is a Link rendered `asChild` inside a Button. */
 function queryStartLink() {
-  return screen.queryByRole("link", { name: /entrenamiento|Continuar/i });
+  return screen.queryByRole("link", { name: /Start workout|Continue workout/i });
 }
 
 beforeEach(() => {
@@ -131,10 +131,10 @@ describe("WorkoutDetailDialog — a COACH-assigned workout is manageable", () =>
   it("offers edit, recurrence, delete and the live session", async () => {
     await renderDialog(detail());
 
-    // Anchored: a bare /Editar/ also matches "Editar recurrencia".
-    expect(queryButton(/^Editar$/)).toBeInTheDocument();
-    expect(queryButton(/Editar recurrencia/)).toBeInTheDocument();
-    expect(queryButton(/Eliminar/)).toBeInTheDocument();
+    // Anchored: a bare /Edit/ also matches "Edit recurrence".
+    expect(queryButton(/^Edit$/)).toBeInTheDocument();
+    expect(queryButton(/Edit recurrence/)).toBeInTheDocument();
+    expect(queryButton(/^Delete$/)).toBeInTheDocument();
     expect(queryStartLink()).toBeInTheDocument();
   });
 });
@@ -144,8 +144,8 @@ describe("WorkoutDetailDialog — a CLIENT-created workout is read-only (#449)",
     await renderDialog(detail({ selfAssigned: true }));
 
     // The coach may look, not manage: this workout belongs to the client.
-    expect(queryButton(/Editar recurrencia/)).not.toBeInTheDocument();
-    expect(queryButton(/Eliminar/)).not.toBeInTheDocument();
+    expect(queryButton(/Edit recurrence/)).not.toBeInTheDocument();
+    expect(queryButton(/^Delete$/)).not.toBeInTheDocument();
     expect(queryStartLink()).not.toBeInTheDocument();
   });
 
@@ -166,18 +166,18 @@ describe("WorkoutDetailDialog — finished workouts", () => {
     expect(queryStartLink()).not.toBeInTheDocument();
   });
 
-  it("drops 'Editar recurrencia' on a completed occurrence", async () => {
+  it("drops 'Edit recurrence' on a completed occurrence", async () => {
     await renderDialog(detail({ status: "completed" }));
 
     // Reshaping a series from an occurrence already in the past would rewrite
     // history the client already lived.
-    expect(queryButton(/Editar recurrencia/)).not.toBeInTheDocument();
+    expect(queryButton(/Edit recurrence/)).not.toBeInTheDocument();
   });
 
-  it("drops 'Editar recurrencia' on a single (non-series) assignment", async () => {
+  it("drops 'Edit recurrence' on a single (non-series) assignment", async () => {
     await renderDialog(detail({ seriesId: null, recurrence: null }));
 
-    expect(queryButton(/Editar recurrencia/)).not.toBeInTheDocument();
+    expect(queryButton(/Edit recurrence/)).not.toBeInTheDocument();
   });
 });
 
@@ -241,5 +241,25 @@ describe("WorkoutDetailDialog — Move to date (#493)", () => {
   it("is not offered when the surface has no move path", async () => {
     await renderDialog(detail());
     expect(queryButton(/Move to date/)).not.toBeInTheDocument();
+  });
+});
+
+// golden-crow-website#640 — the detail dialog (entry point of «Edit
+// recurrence») used to hardcode its chrome in Spanish. The next-intl stub
+// renders the EN catalog, so leftover Spanish JSX shows up here.
+describe("WorkoutDetailDialog — English locale (#640)", () => {
+  const SPANISH =
+    /\b(Cerrar|Editar|Eliminar|Abrir chat|Programado|Cliente|Fecha|Etiqueta|Recurrencia|Semanal|Ejercicios|Iniciar|entrenamiento|plantilla|Superserie|Descanso)\b/;
+
+  it("renders the coach-assigned chrome with no Spanish copy", async () => {
+    await renderDialog(
+      detail({ recurrence: { kind: "every_n_days", everyN: 3 } }),
+    );
+    const text = screen.getByRole("dialog").textContent ?? "";
+    expect(text).toContain("Every 3 days");
+    expect(text).toContain("Scheduled");
+    expect(text).toContain("Exercises (0)");
+    expect(text).not.toMatch(SPANISH);
+    expect(text).not.toMatch(/\bschedule\.workoutDetail\./);
   });
 });

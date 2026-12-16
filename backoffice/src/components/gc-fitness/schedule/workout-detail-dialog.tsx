@@ -55,8 +55,8 @@ import {
   ShareWorkoutCard,
 } from "@/components/gc-fitness/share-workout-card";
 import { getSupersetGroupRest } from "@/lib/gc-fitness/superset-groups";
+import { useSetTypeLabel } from "@/lib/gc-fitness/use-set-type-label";
 import {
-  SET_TYPE_LABELS_ES,
   SET_TYPE_TEXT_CLASS,
   plannedSetType,
   setDisplayLabels,
@@ -85,12 +85,6 @@ interface WorkoutDetailDialogProps {
   onMoveTo?: (newDate: string) => void;
 }
 
-const STATUS_LABEL: Record<AssignmentDetail["status"], string> = {
-  scheduled: "Programado",
-  started: "Programado",
-  completed: "Completado",
-  missed: "No realizado",
-};
 
 const STATUS_TONE: Record<AssignmentDetail["status"], string> = {
   scheduled: "bg-muted text-muted-foreground",
@@ -99,21 +93,28 @@ const STATUS_TONE: Record<AssignmentDetail["status"], string> = {
   missed: "bg-danger/15 text-danger",
 };
 
-function recurrenceLabel(recurrence: Record<string, unknown> | null): string | null {
+function useRecurrenceLabel(
+  recurrence: Record<string, unknown> | null,
+): string | null {
+  const t = useTranslations("schedule.workoutDetail");
   if (!recurrence || typeof recurrence.kind !== "string") return null;
   const kind = recurrence.kind;
-  if (kind === "daily") return "Diaria";
-  if (kind === "weekly") return "Semanal";
-  if (kind === "weekly_days") return "Semanal · varios días";
+  if (kind === "daily") return t("recurrenceDaily");
+  if (kind === "weekly") return t("recurrenceWeekly");
+  if (kind === "weekly_days") return t("recurrenceWeeklyDays");
   if (kind === "every_n_days") {
     const n = Number(recurrence.everyN ?? 0);
-    return Number.isFinite(n) && n > 0 ? `Cada ${n} días` : "Cada N días";
+    return Number.isFinite(n) && n > 0
+      ? t("recurrenceEveryN", { n })
+      : t("recurrenceEveryNFallback");
   }
   if (kind === "monthly") {
     const d = Number(recurrence.dayOfMonth ?? 0);
-    return Number.isFinite(d) && d > 0 ? `Mensual · día ${d}` : "Mensual";
+    return Number.isFinite(d) && d > 0
+      ? t("recurrenceMonthly", { day: d })
+      : t("recurrenceMonthlyFallback");
   }
-  if (kind === "single") return "Única";
+  if (kind === "single") return t("recurrenceSingle");
   return null;
 }
 
@@ -130,6 +131,7 @@ export function WorkoutDetailDialog({
   // Issue #449 — same key the calendar chips' badge uses, so the wording
   // stays identical ("Created by the client" / "Creado por el cliente").
   const tCal = useTranslations("schedule.calendar");
+  const t = useTranslations("schedule.workoutDetail");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["assignment-detail", assignmentId],
@@ -186,7 +188,7 @@ export function WorkoutDetailDialog({
           <DialogHeader>
             <DialogTitle className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <span className="max-w-full whitespace-normal break-words text-left leading-tight sm:min-w-0 sm:truncate">
-                {data ? data.templateName : "Detalle del entrenamiento"}
+                {data ? data.templateName : t("fallbackTitle")}
               </span>
               <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
                 {data ? (
@@ -206,7 +208,7 @@ export function WorkoutDetailDialog({
                   >
                     <Link href={`/gc-fitness/chat?chatId=${data.clientId}`}>
                       <MessageCircle className="h-4 w-4" />
-                      Abrir chat
+                      {t("openChat")}
                     </Link>
                   </Button>
                 ) : null}
@@ -228,15 +230,19 @@ export function WorkoutDetailDialog({
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STATUS_TONE[displayStatus ?? "scheduled"]}`}
                   >
-                    {STATUS_LABEL[displayStatus ?? "scheduled"]}
+                    {displayStatus === "completed"
+                      ? t("statusCompleted")
+                      : displayStatus === "missed"
+                        ? t("statusMissed")
+                        : t("statusScheduled")}
                   </span>
                 ) : null}
               </div>
             </DialogTitle>
             <DialogDescription>
               {isCompleted
-                ? "Detalle del entrenamiento realizado."
-                : "Vista de solo lectura del entrenamiento asignado."}
+                ? t("descriptionCompleted")
+                : t("descriptionReadOnly")}
             </DialogDescription>
           </DialogHeader>
 
@@ -249,9 +255,7 @@ export function WorkoutDetailDialog({
               </div>
             ) : error ? (
               <p className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
-                {error instanceof Error
-                  ? error.message
-                  : "No se pudo cargar el detalle."}
+                {error instanceof Error ? error.message : t("errorLoad")}
               </p>
             ) : isCompleted && logDetail ? (
               // Completed → THE single canonical "real workout" detail (logged
@@ -278,7 +282,7 @@ export function WorkoutDetailDialog({
               onClick={() => onOpenChange(false)}
               className="sm:mr-auto"
             >
-              Cerrar
+              {t("close")}
             </Button>
             {data &&
             !isReadOnly &&
@@ -290,8 +294,8 @@ export function WorkoutDetailDialog({
                 >
                   <Play className="size-4" />
                   {data.status === "started"
-                    ? "Seguir entrenamiento"
-                    : "Iniciar entrenamiento"}
+                    ? t("continueWorkout")
+                    : t("startWorkout")}
                 </Link>
               </Button>
             ) : null}
@@ -303,7 +307,7 @@ export function WorkoutDetailDialog({
                 className="gap-1"
               >
                 <Repeat className="size-4" />
-                Editar recurrencia
+                {t("editRecurrence")}
               </Button>
             ) : null}
             {!isReadOnly ? (
@@ -314,7 +318,7 @@ export function WorkoutDetailDialog({
                 className="gap-1"
               >
                 <Pencil className="size-4" />
-                Editar
+                {t("edit")}
               </Button>
             ) : null}
             {!isReadOnly ? (
@@ -325,7 +329,7 @@ export function WorkoutDetailDialog({
                 className="gap-1"
               >
                 <Trash2 className="size-4" />
-                Eliminar
+                {t("delete")}
               </Button>
             ) : null}
           </DialogFooter>
@@ -526,7 +530,8 @@ function ShareCardSlot({
 function DetailBody({ data }: { data: AssignmentDetail }) {
   const tKind = useTranslations("common.workoutKind");
   const tKindLabel = tKind("label");
-  const recurrence = recurrenceLabel(data.recurrence);
+  const t = useTranslations("schedule.workoutDetail");
+  const recurrence = useRecurrenceLabel(data.recurrence);
 
   return (
     <>
@@ -535,7 +540,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
           <User className="size-4 text-muted-foreground" />
           <div>
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Cliente
+              {t("clientLabel")}
             </p>
             <p className="font-medium">{data.clientName}</p>
           </div>
@@ -544,7 +549,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
           <CalendarDays className="size-4 text-muted-foreground" />
           <div>
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Fecha
+              {t("dateLabel")}
             </p>
             <p className="font-medium">
               {data.scheduledFor}
@@ -555,7 +560,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
         {data.templateTag ? (
           <div>
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Etiqueta
+              {t("tagLabel")}
             </p>
             <Badge variant="secondary" className="mt-1">
               {data.templateTag}
@@ -575,7 +580,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
         {recurrence ? (
           <div>
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Recurrencia
+              {t("recurrenceLabel")}
             </p>
             <p className="font-medium">{recurrence}</p>
           </div>
@@ -585,7 +590,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
       {data.meetingNotes ? (
         <section className="rounded-lg border bg-background p-3 text-sm">
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Notas del entrenamiento
+            {t("meetingNotesTitle")}
           </p>
           <p className="whitespace-pre-wrap">{data.meetingNotes}</p>
         </section>
@@ -593,11 +598,11 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
 
       <section>
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Ejercicios ({data.exercises.length})
+          {t("exercisesTitle", { count: data.exercises.length })}
         </p>
         {data.exercises.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Esta plantilla no tiene ejercicios.
+            {t("noExercises")}
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -631,7 +636,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
                 >
                   {isSupersetStart ? (
                     <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-warning">
-                      Superserie {ex.supersetGroup}
+                      {t("supersetLabel", { group: ex.supersetGroup ?? "" })}
                     </p>
                   ) : null}
                   <div className="flex items-center justify-between gap-2">
@@ -651,7 +656,7 @@ function DetailBody({ data }: { data: AssignmentDetail }) {
                   {/* D10 — one group rest line for the whole superset block. */}
                   {isBlockEnd && groupRoundRest !== null ? (
                     <p className="mt-2 text-[10px] font-medium text-warning">
-                      Descanso de la superserie: {groupRoundRest}s
+                      {t("supersetRest", { seconds: groupRoundRest })}
                     </p>
                   ) : null}
                 </div>
@@ -682,6 +687,7 @@ function ExerciseSetTable({
   // with NO "kg" label. Legacy (nil) + weighted exercises keep the column.
   const noWeight = ex.metric === "time" || ex.hasExplicitNoWeightPrescription;
   const t = useTranslations("schedule.workoutDetail");
+  const setTypeLabel = useSetTypeLabel();
   // #582 — planned per-set types + Hevy display labels, the twin of iOS
   // `WorkoutAssignmentDetailView.setRows` (SetType.planned → SetTypeDisplay
   // .labels). Non-normal sets render their colored letter INSTEAD of a number,
@@ -728,7 +734,7 @@ function ExerciseSetTable({
             title={
               row.setType === "normal"
                 ? undefined
-                : SET_TYPE_LABELS_ES[row.setType]
+                : setTypeLabel(row.setType)
             }
           >
             {row.label}

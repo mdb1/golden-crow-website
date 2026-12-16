@@ -77,7 +77,7 @@ function renderDialog(
   return { onOpenChange, onSaved };
 }
 
-/** The weekday chips are Sunday-first: Dom Lun Mar Mié Jue Vie Sáb. */
+/** The weekday chips are Sunday-first: Sun Mon Tue Wed Thu Fri Sat (EN catalog via the next-intl stub). */
 function weekdayChip(label: string) {
   return screen.getByRole("button", { name: label });
 }
@@ -92,7 +92,7 @@ describe("WorkoutRecurrenceEditDialog — the rule it writes", () => {
     const user = userEvent.setup();
     const { onSaved, onOpenChange } = renderDialog();
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mockEditRecurrence).toHaveBeenCalledTimes(1));
     expect(mockEditRecurrence).toHaveBeenCalledWith("assign-1", {
@@ -110,8 +110,8 @@ describe("WorkoutRecurrenceEditDialog — the rule it writes", () => {
 
     // Seeded on Wednesday (3). Add Monday (1) — selection order is Wed-then-Mon,
     // so an implementation that emitted insertion order would produce [3, 1].
-    await user.click(weekdayChip("Lun"));
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(weekdayChip("Mon"));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mockEditRecurrence).toHaveBeenCalledTimes(1));
     expect(mockEditRecurrence).toHaveBeenCalledWith("assign-1", {
@@ -126,11 +126,11 @@ describe("WorkoutRecurrenceEditDialog — the rule it writes", () => {
 
     // Mon + Fri must come back pressed. If seeding regressed, a coach opening
     // this dialog only to push the end date would silently rewrite the pattern.
-    expect(weekdayChip("Lun")).toHaveAttribute("aria-pressed", "true");
-    expect(weekdayChip("Vie")).toHaveAttribute("aria-pressed", "true");
-    expect(weekdayChip("Mié")).toHaveAttribute("aria-pressed", "false");
+    expect(weekdayChip("Mon")).toHaveAttribute("aria-pressed", "true");
+    expect(weekdayChip("Fri")).toHaveAttribute("aria-pressed", "true");
+    expect(weekdayChip("Wed")).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mockEditRecurrence).toHaveBeenCalledTimes(1));
     expect(mockEditRecurrence.mock.calls[0][1].recurrence).toEqual({
@@ -144,10 +144,10 @@ describe("WorkoutRecurrenceEditDialog — the rule it writes", () => {
     // A single (non-recurring) assignment, or a rule kind this build predates.
     renderDialog({ recurrence: { kind: "something_new_from_the_future" } });
 
-    // 2026-08-05 is a Wednesday → Mié.
-    expect(weekdayChip("Mié")).toHaveAttribute("aria-pressed", "true");
+    // 2026-08-05 is a Wednesday → Wed.
+    expect(weekdayChip("Wed")).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mockEditRecurrence).toHaveBeenCalledTimes(1));
     expect(mockEditRecurrence.mock.calls[0][1].recurrence).toEqual({
@@ -163,16 +163,16 @@ describe("WorkoutRecurrenceEditDialog — the guards that stop a bad re-expand",
     const { onSaved } = renderDialog();
 
     // Deselect the only seeded day, leaving an empty selection.
-    await user.click(weekdayChip("Mié"));
-    expect(weekdayChip("Mié")).toHaveAttribute("aria-pressed", "false");
+    await user.click(weekdayChip("Wed"));
+    expect(weekdayChip("Wed")).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     // The whole point: the destructive action must NOT run.
     expect(mockEditRecurrence).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(mockToastError).toHaveBeenCalledWith(
-      "Elegí al menos un día de la semana.",
+      "Pick at least one day of the week.",
     );
   });
 
@@ -184,12 +184,12 @@ describe("WorkoutRecurrenceEditDialog — the guards that stop a bad re-expand",
     await user.clear(endDate);
     await user.type(endDate, "2026-07-01"); // before SCHEDULED_FOR
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(mockEditRecurrence).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(mockToastError).toHaveBeenCalledWith(
-      "La fecha de fin debe ser igual o posterior a esta fecha.",
+      "The end date must be on or after this date.",
     );
   });
 
@@ -202,7 +202,7 @@ describe("WorkoutRecurrenceEditDialog — the guards that stop a bad re-expand",
     await user.type(everyN, "99");
     await user.tab(); // blur normalizes the draft
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mockEditRecurrence).toHaveBeenCalledTimes(1));
     expect(mockEditRecurrence.mock.calls[0][1].recurrence).toEqual({
@@ -220,7 +220,7 @@ describe("WorkoutRecurrenceEditDialog — failure handling", () => {
     );
     const { onSaved, onOpenChange } = renderDialog();
 
-    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
       expect(mockToastError).toHaveBeenCalledWith(
@@ -233,15 +233,71 @@ describe("WorkoutRecurrenceEditDialog — failure handling", () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 
-  it("re-enables Guardar after a failure so the coach can retry", async () => {
+  it("re-enables Save after a failure so the coach can retry", async () => {
     const user = userEvent.setup();
     mockEditRecurrence.mockRejectedValueOnce(new Error("boom"));
     renderDialog();
 
-    const save = screen.getByRole("button", { name: "Guardar" });
+    const save = screen.getByRole("button", { name: "Save" });
     await user.click(save);
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalled());
-    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+});
+
+// golden-crow-website#640 — the dialog used to be hardcoded Spanish, so the
+// English portal showed "Editar recurrencia", "Frecuencia", "Dom Lun Mar…".
+// The next-intl stub renders the EN catalog, so any Spanish left in the JSX
+// (or a key missing from en.json, which renders as a dotted path) shows up here.
+describe("WorkoutRecurrenceEditDialog — English locale (#640)", () => {
+  const SPANISH =
+    /[áéíóúñ¿¡]|\b(Editar|recurrencia|Frecuencia|Semanal|Diaria|Mensual|Repetir|días|Fecha|fin|meses|Guardar|Cancelar|Dom|Lun|Mié|Jue|Vie|Sáb|reprograma|cada mes)\b/i;
+  const DOTTED_KEY = /\bschedule\.recurrenceEdit\./;
+
+  function dialogText(): string {
+    return screen.getByRole("dialog").textContent ?? "";
+  }
+
+  it.each([
+    ["weekly", { kind: "weekly_days", weekdays: [1, 5] }],
+    ["every N days", { kind: "every_n_days", everyN: 3 }],
+    ["monthly", { kind: "monthly", dayOfMonth: 5 }],
+  ])("renders the %s picker with no Spanish copy", (_label, recurrence) => {
+    renderDialog({ recurrence });
+
+    const text = dialogText();
+    expect(text).toContain("Edit recurrence");
+    expect(text).toContain("Frequency");
+    expect(text).toContain("End date");
+    expect(text).not.toMatch(SPANISH);
+    expect(text).not.toMatch(DOTTED_KEY);
+  });
+
+  it("labels the weekday chips in English, Sunday-first", () => {
+    renderDialog();
+    for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
+      expect(weekdayChip(day)).toBeInTheDocument();
+    }
+  });
+
+  it("pluralizes the success toast in English", async () => {
+    const user = userEvent.setup();
+    mockEditRecurrence.mockResolvedValueOnce({ createdCount: 1 });
+    renderDialog();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Recurrence updated · 1 date rescheduled.",
+      ),
+    );
+
+    mockEditRecurrence.mockResolvedValueOnce({ createdCount: 4 });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenLastCalledWith(
+        "Recurrence updated · 4 dates rescheduled.",
+      ),
+    );
   });
 });

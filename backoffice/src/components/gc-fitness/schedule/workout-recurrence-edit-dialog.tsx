@@ -12,10 +12,11 @@
 // the occurrence's current recurrence rule. On save it calls
 // editAssignmentRecurrence, which deletes the future scheduled docs in the
 // series and re-expands the new rule up to the selected end date (preserving
-// past / completed occurrences). Copy is hardcoded Spanish to match the detail
-// dialog's existing convention (the 26-07 i18n pass will lift both together).
+// past / completed occurrences). Copy lives in `schedule.recurrenceEdit`
+// (golden-crow-website#640 — it used to be hardcoded Spanish).
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
@@ -63,9 +64,6 @@ interface WorkoutRecurrenceEditDialogProps {
   onSaved: () => void;
 }
 
-// Weekday short labels, Sunday-first to match WEEKDAY_KEYS indexing in the
-// assign modal (0 = Sunday … 6 = Saturday).
-const WEEKDAY_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 /** "YYYY-MM-DD" → day-of-month (1..31), or 1 when the date is malformed. */
 function dayOfMonthFromCivil(civil: string): number {
@@ -142,6 +140,19 @@ export function WorkoutRecurrenceEditDialog({
   seriesEndDate,
   onSaved,
 }: WorkoutRecurrenceEditDialogProps) {
+  const t = useTranslations("schedule.recurrenceEdit");
+  // Weekday chip labels, Sunday-first to match WEEKDAY_KEYS indexing in the
+  // assign modal (0 = Sunday … 6 = Saturday). Literal keys so the
+  // i18n-literal-keys test checks every one of them in both catalogs.
+  const weekdayLabels = [
+    t("weekdaysShort.sunday"),
+    t("weekdaysShort.monday"),
+    t("weekdaysShort.tuesday"),
+    t("weekdaysShort.wednesday"),
+    t("weekdaysShort.thursday"),
+    t("weekdaysShort.friday"),
+    t("weekdaysShort.saturday"),
+  ];
   const seed = useMemo(
     () => seedFromRecurrence(recurrence, scheduledFor),
     [recurrence, scheduledFor],
@@ -189,15 +200,15 @@ export function WorkoutRecurrenceEditDialog({
   async function handleSave() {
     const rule = buildRule();
     if (!rule) {
-      toast.error("Elegí al menos un día de la semana.");
+      toast.error(t("errorNoWeekday"));
       return;
     }
     if (!CIVIL_DATE_RE.test(endDate)) {
-      toast.error("Elegí una fecha de fin válida.");
+      toast.error(t("errorInvalidEndDate"));
       return;
     }
     if (endDate < scheduledFor) {
-      toast.error("La fecha de fin debe ser igual o posterior a esta fecha.");
+      toast.error(t("errorEndBeforeStart"));
       return;
     }
     setPending(true);
@@ -206,18 +217,12 @@ export function WorkoutRecurrenceEditDialog({
         recurrence: rule,
         endDate,
       });
-      toast.success(
-        `Recurrencia actualizada · ${result.createdCount} ${
-          result.createdCount === 1 ? "fecha" : "fechas"
-        } reprogramada${result.createdCount === 1 ? "" : "s"}.`,
-      );
+      toast.success(t("success", { count: result.createdCount }));
       onSaved();
       onOpenChange(false);
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "No se pudo actualizar la recurrencia.",
+        err instanceof Error ? err.message : t("errorFallback"),
       );
     } finally {
       setPending(false);
@@ -234,16 +239,13 @@ export function WorkoutRecurrenceEditDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Editar recurrencia</DialogTitle>
-          <DialogDescription>
-            Cambia los días desde esta fecha en adelante. Las ocurrencias
-            pasadas y completadas no se modifican.
-          </DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">Frecuencia</label>
+            <label className="text-sm font-medium">{t("frequencyLabel")}</label>
             <Select
               value={mode}
               onValueChange={(value) => setMode(value as Mode)}
@@ -252,23 +254,23 @@ export function WorkoutRecurrenceEditDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="weekly">Semanal</SelectItem>
-                <SelectItem value="daily">Diaria</SelectItem>
-                <SelectItem value="everyN">Cada N días</SelectItem>
-                <SelectItem value="monthly">Mensual</SelectItem>
+                <SelectItem value="weekly">{t("modeWeekly")}</SelectItem>
+                <SelectItem value="daily">{t("modeDaily")}</SelectItem>
+                <SelectItem value="everyN">{t("modeEveryN")}</SelectItem>
+                <SelectItem value="monthly">{t("modeMonthly")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {mode === "weekly" ? (
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Repetir los días</label>
+              <label className="text-sm font-medium">{t("repeatOnLabel")}</label>
               <div className="flex flex-wrap gap-2">
-                {WEEKDAY_SHORT.map((label, idx) => {
+                {weekdayLabels.map((label, idx) => {
                   const active = weekdays.has(idx);
                   return (
                     <Button
-                      key={label}
+                      key={idx}
                       type="button"
                       variant={active ? "default" : "outline"}
                       size="sm"
@@ -286,7 +288,7 @@ export function WorkoutRecurrenceEditDialog({
           {mode === "everyN" ? (
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium" htmlFor="recur-every-n">
-                Repetir cada
+                {t("repeatEveryLabel")}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -313,14 +315,14 @@ export function WorkoutRecurrenceEditDialog({
                   }}
                   className="h-10 w-24 rounded-md border bg-background px-3 text-sm"
                 />
-                <span className="text-sm text-muted-foreground">días</span>
+                <span className="text-sm text-muted-foreground">{t("daysUnit")}</span>
               </div>
             </div>
           ) : null}
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium" htmlFor="recur-end-date">
-              Fecha de fin
+              {t("endDateLabel")}
             </label>
             <div className="flex flex-wrap gap-2">
               {END_DATE_PRESET_MONTHS.map((months) => {
@@ -340,7 +342,7 @@ export function WorkoutRecurrenceEditDialog({
                       setEndDate(presetDate);
                     }}
                   >
-                    {months} meses
+                    {t("endDatePreset", { months })}
                   </Button>
                 );
               })}
@@ -360,13 +362,13 @@ export function WorkoutRecurrenceEditDialog({
               className="h-10 rounded-md border bg-background px-3 text-sm"
             />
             <p className="text-xs text-muted-foreground">
-              Se reprograma hasta esta fecha inclusive.
+              {t("endDateHint")}
             </p>
           </div>
 
           {mode === "monthly" ? (
             <p className="text-xs text-muted-foreground">
-              Se repetirá el día {dayOfMonthFromCivil(scheduledFor)} de cada mes.
+              {t("monthlyHint", { day: dayOfMonthFromCivil(scheduledFor) })}
             </p>
           ) : null}
         </div>
@@ -378,10 +380,10 @@ export function WorkoutRecurrenceEditDialog({
             disabled={pending}
             className="sm:mr-auto"
           >
-            Cancelar
+            {t("cancel")}
           </Button>
           <Button onClick={() => void handleSave()} disabled={pending}>
-            {pending ? "Guardando…" : "Guardar"}
+            {pending ? t("saving") : t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>
