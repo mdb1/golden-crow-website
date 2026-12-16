@@ -31,6 +31,8 @@ function keysInSource(file: string, pattern: RegExp): string[] {
 const REASON_KEYS = [
   ...keysInSource("thresholds.ts", /key: "([a-zA-Z]+)"/g),
   ...keysInSource("flows.ts", /key: "([a-zA-Z]+)"/g),
+  // The per-flow labels of the informational client events (`watch.finish`, gc-fitness#1875).
+  ...keysInSource("client-events.ts", /reason: "([a-zA-Z]+)"/g),
 ].filter((k) => k !== "logSample");
 // `signin-${platform}` is a template in buildFlows; its three expansions are listed here.
 const FLOW_KEYS = [
@@ -46,7 +48,7 @@ const SOURCES: FlowSource[] = ["inviteMarkers", "identityToolkit", "cloudRun", "
 
 it("found the key lists in the source", () => {
   expect(REASON_KEYS.length).toBeGreaterThanOrEqual(24);
-  expect(REASON_KEYS).toEqual(expect.arrayContaining(["flowDrop", "noPrsDetected", "workoutsAbandoned", "scanCapped"]));
+  expect(REASON_KEYS).toEqual(expect.arrayContaining(["flowDrop", "noPrsDetected", "workoutsAbandoned", "scanCapped", "clientWatchFinishInfo"]));
   expect(FLOW_KEYS).toEqual(expect.arrayContaining(["invites", "signin-android", "web-flow-android", "guest-conversion", "firestore-denied", "error-logs"]));
   // The nine product-flow tiles (#566; quick workouts joined with gc-fitness#1777).
   expect(FLOW_KEYS).toEqual(

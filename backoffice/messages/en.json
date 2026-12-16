@@ -4672,6 +4672,7 @@
         "scanCapped": "read capped at {count} docs: the share is over the sample",
         "clientErrors": "{count} failures reported by the apps: none of them reaches a server metric",
         "clientErrorsCrit": "{count} failures reported by the apps ≥ {limit}: a broken build or a dead backend path",
+        "clientWatchFinishInfo": "Watch finish: {count} informational (committed, self-assignment resolved or deferred to the live workout) — not counted as failures",
         "fnFlowFailed": "{count} of {total} steps threw",
         "fnFlowFailedMany": "{count} steps threw ≥ {limit} ({total} attempts)",
         "fnFlowFailedRate": "{pct} of the steps threw ≥ {limitPct} ({count} of {total})",

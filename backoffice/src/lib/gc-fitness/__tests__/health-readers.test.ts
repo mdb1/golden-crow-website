@@ -12,7 +12,7 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
   gcFitnessFirestore: () => mockDb.db,
 }));
 
-import { fetchClientEventCounts, formatTopCodes, tallyClientEvents } from "@/lib/gc-fitness/health/client-events";
+import { fetchClientEventCounts, formatTopCodes, isInformationalClientEvent, tallyClientEvents } from "@/lib/gc-fitness/health/client-events";
 import { buildEndpointHealth } from "@/lib/gc-fitness/health/endpoints";
 import { tallyFlowLogs } from "@/lib/gc-fitness/health/flow-logs";
 import {
@@ -254,8 +254,36 @@ describe("tallyClientEvents", () => {
     expect(formatTopCodes(t)).toBe("android signin.google/no-credential ×12 · ios provisioning/timeout ×3 · ios workout.finalize/permission-denied ×2");
   });
 
+  it("watch.finish (gc-fitness#1875): committed / resolved / deferred are informational, every other code is a failure", () => {
+    const t = tallyClientEvents([
+      ...Array.from({ length: 5 }, () => row("ios", "watch.finish", "committed")),
+      row("ios", "watch.finish", "self_assignment_resolved"),
+      row("ios", "watch.finish", "deferred_to_live_vm"),
+      row("ios", "watch.finish", "commit_failed:firestore.permission-denied"),
+      row("ios", "watch.finish", "commit_failed:firestore.permission-denied"),
+      row("ios", "watch.finish", "self_assignment_failed:firestore.unavailable"),
+      row("ios", "watch.finish", "auth_missing"),
+      row("ios", "watch.finish", "unparseable_log_id"),
+      row("ios", "watch.finish", "assignment_not_found"),
+      row("ios", "watch.finish", "client_mismatch"),
+      // An unknown code of the flow must not hide.
+      row("ios", "watch.finish", "something_new"),
+      // `committed` means nothing outside watch.finish.
+      row("android", "workout.finalize", "committed"),
+    ]);
+    expect(t.total).toBe(9);
+    expect(t.byPlatform).toEqual({ ios: 8, android: 1 });
+    expect(t.byFlow).toEqual({ "watch.finish": 8, "workout.finalize": 1 });
+    expect(t.informational).toEqual({ "watch.finish": 7 });
+    expect(t.topCodes[0]).toEqual({ platform: "ios", flow: "watch.finish", code: "commit_failed:firestore.permission-denied", n: 2 });
+    expect(t.topCodes.some((c) => c.code === "committed" && c.flow === "watch.finish")).toBe(false);
+    expect(isInformationalClientEvent("watch.finish", "committed")).toBe(true);
+    expect(isInformationalClientEvent("watch.finish", "commit_failed:x")).toBe(false);
+    expect(isInformationalClientEvent("signin.google", "committed")).toBe(false);
+  });
+
   it("is empty and uncapped with no rows, capped at SCAN_CAP rows", () => {
-    expect(tallyClientEvents([])).toEqual({ total: 0, byPlatform: { ios: 0, android: 0 }, byFlow: {}, topCodes: [], capped: false });
+    expect(tallyClientEvents([])).toEqual({ total: 0, byPlatform: { ios: 0, android: 0 }, byFlow: {}, topCodes: [], informational: {}, capped: false });
     expect(formatTopCodes(tallyClientEvents([]))).toBe("");
     expect(tallyClientEvents(Array.from({ length: SCAN_CAP }, () => row("ios", "provisioning", "x"))).capped).toBe(true);
   });
@@ -346,6 +374,28 @@ describe("buildFlows — the #1765 tiles", () => {
 
     const [green] = buildFlows({ ...NO_FLOWS, clientEvents: { current: tally(0), previous: tally(0) }, flowLogs: null });
     expect(green).toMatchObject({ status: "ok", value: { kind: "count", n: 0 }, values: { top: "—" }, reasons: [] });
+  });
+
+  it("client-errors: watch.finish successes stay out of the count and are named apart (gc-fitness#1875)", () => {
+    const current = tallyClientEvents([
+      ...Array.from({ length: 20 }, () => ({ platform: "ios", flow: "watch.finish", code: "committed" })),
+      { platform: "ios", flow: "watch.finish", code: "deferred_to_live_vm" },
+    ]);
+    const [green] = buildFlows({ ...NO_FLOWS, clientEvents: { current, previous: tallyClientEvents([]) }, flowLogs: null });
+    expect(green).toMatchObject({ key: "client-errors", status: "ok", value: { kind: "count", n: 0 }, values: { total: 0, ios: 0, top: "—" } });
+    expect(green.reasons).toEqual([{ key: "clientWatchFinishInfo", values: { count: 21 } }]);
+
+    const withFailure = tallyClientEvents([
+      { platform: "ios", flow: "watch.finish", code: "committed" },
+      { platform: "ios", flow: "watch.finish", code: "client_mismatch" },
+    ]);
+    const [amber] = buildFlows({ ...NO_FLOWS, clientEvents: { current: withFailure, previous: tallyClientEvents([]) }, flowLogs: null });
+    expect(amber).toMatchObject({ status: "warn", value: { kind: "count", n: 1 } });
+    expect(amber.reasons).toEqual([
+      { key: "clientErrors", values: { count: 1 } },
+      { key: "logSample", values: undefined, text: "ios watch.finish/client_mismatch ×1" },
+      { key: "clientWatchFinishInfo", values: { count: 1 } },
+    ]);
   });
 
   it("client-errors: a capped projection says so", () => {
