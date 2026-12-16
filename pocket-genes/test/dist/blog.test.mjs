@@ -182,3 +182,19 @@ test('tag pages exist for the tags the index advertises and list only matching p
     assert.ok(root.querySelectorAll('[data-post-grid] .blog-card').length > 0, `${page}: a tag page with no posts`);
   }
 });
+
+test('the audience filter can actually hide a card: the stylesheet of the index gives `.blog-card[hidden]` display none', () => {
+  // El filtro pone `hidden` en la card; `.blog-card { display: flex }` le gana a la hoja del
+  // navegador, así que sin una regla propia las 49 cards seguían visibles con la pastilla marcada.
+  for (const page of INDEXES) {
+    const { root } = loadPage(page);
+    const css = root
+      .querySelectorAll('link[rel="stylesheet"]')
+      .map((link) => internalPathname(link.getAttribute('href'), page))
+      .filter(Boolean)
+      .map((href) => fs.readFileSync(path.join(DIST, href), 'utf8'))
+      .concat(root.querySelectorAll('style').map((node) => node.innerHTML))
+      .join('\n');
+    assert.match(css, /\.blog-card(\[[^\]]*\])*\[hidden\](\[[^\]]*\])*\s*\{\s*display:\s*none/, `${page}: no rule hides a filtered card`);
+  }
+});

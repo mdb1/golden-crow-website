@@ -62,6 +62,12 @@ const AUDIENCE_GLYPH: Record<string, string> = { usuarios: 'U', coaches: 'C', gu
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
+  /* El filtro por audiencia del índice oculta con el atributo `hidden`; sin esta regla el
+     `display: flex` de arriba le gana a la hoja del navegador y las cards siguen visibles. */
+  .blog-card[hidden] {
+    display: none;
+  }
+
   .blog-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 18px 44px rgba(20, 33, 61, 0.1);
