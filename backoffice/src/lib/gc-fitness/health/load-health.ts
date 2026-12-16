@@ -8,7 +8,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
-import { fetchClientEventCounts, formatTopCodes, type ClientEventCounts } from "./client-events";
+import { fetchClientEventCounts, formatTopCodes, INFORMATIONAL_CLIENT_EVENTS, type ClientEventCounts } from "./client-events";
 import { buildEndpointHealth, fetchEndpointInputs } from "./endpoints";
 import { fetchFlowLogs, type FlowLogTally } from "./flow-logs";
 import { buildProductFlows, deltaOf, fetchProductFlowCounts, SCAN_CAP, type ProductFlowCounts } from "./flows";
@@ -145,6 +145,11 @@ export function buildFlows(input: {
       ...ev.reasons,
       ...current.topCodes.map((t) => ({ key: "logSample", values: undefined, text: `${t.platform} ${t.flow}/${t.code} ×${t.n}` })),
     ];
+    // Non-failures (`watch.finish` committed / resolved / deferred, gc-fitness#1875): named in
+    // words, never in the count.
+    for (const flow of Object.keys(current.informational).sort()) {
+      reasons.push({ key: INFORMATIONAL_CLIENT_EVENTS[flow].reason, values: { count: current.informational[flow] } });
+    }
     if (current.capped) reasons.push({ key: "scanCapped", values: { count: SCAN_CAP } });
     flows.push({
       key: "client-errors",

@@ -4672,6 +4672,7 @@
         "scanCapped": "lectura capada a {count} docs: el porcentaje es sobre la muestra",
         "clientErrors": "{count} fallos reportados por las apps: ninguno llega a una métrica del servidor",
         "clientErrorsCrit": "{count} fallos reportados por las apps ≥ {limit}: un build roto o un camino del backend muerto",
+        "clientWatchFinishInfo": "Finish del reloj: {count} informativos (committed, asignación propia resuelta o diferido al entreno en vivo) — no cuentan como fallo",
         "fnFlowFailed": "{count} de {total} pasos tiraron",
         "fnFlowFailedMany": "{count} pasos tiraron ≥ {limit} ({total} intentos)",
         "fnFlowFailedRate": "tiran {pct} de los pasos ≥ {limitPct} ({count} de {total})",
