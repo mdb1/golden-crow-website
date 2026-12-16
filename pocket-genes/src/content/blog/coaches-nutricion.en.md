@@ -14,7 +14,7 @@ faq:
   - q: "Do they get a notification when I assign the plan?"
     a: "No. The plan appears in their app. What they can receive are reminders they set up themselves: “Once a day” or “One per meal”, never both, and only for meals they haven't marked yet."
   - q: "Can I load portions by food group instead of specific foods?"
-    a: "Yes. Each meal can carry portions (“1 protein · 1 carb · 0.5 fat”) with an equivalences note, and the plan a “Portion guide” for the whole day. They live alongside the options or on their own. Your client sees them behind the meal's ⓘ; they aren't marked and don't change compliance."
+    a: "Yes. Each meal can carry portions (“1 protein · 1 carb · 0.5 fat”) with an equivalences note, and the plan a “Portion guide” for the whole day. They live alongside the options or on their own, and you load them from the web dashboard or from the coach app. Your client sees them behind the meal's ⓘ; they aren't marked and don't change compliance."
   - q: "How is compliance calculated?"
     a: "Per meal and per day. In the grid, rows are meals and columns are days; the bottom row is the day: one cell fails, the day fails. A week with no plan in force is not 0%, it is “nothing planned”."
 related: ["nutricion", "coaches-habitos", "coaches-seguimiento", "coaches-chat", "coaches-precios"]
@@ -64,11 +64,16 @@ On every meal, below **Options**, there is **Portions**:
 2. Below them, the **Equivalences note** is free text for that meal: “1 protein = 2 eggs or 150 g of yogurt; 1 carb = oats, rice, toast, sweet potato…”.
 3. If the equivalences hold for the whole day, don't paste them into every meal. The plan has a single **Portion guide** at the bottom, both under **Library** ▸ **Plans** and in **“Assign plan”**: “Equivalences for the whole plan. The client sees it once instead of in every meal.”
 
-The two coexist: a meal can have only options, only portions, or both, and neither is required. You load them the same way in a **Library** meal and when assigning, where whatever you retouch for this client doesn't change the library. For now portions are loaded from the web dashboard; the coach app's editor doesn't have them yet.
+The two coexist: a meal can have only options, only portions, or both, and neither is required. You load them the same way in a **Library** meal and when assigning, where whatever you retouch for this client doesn't change the library. And from the **coach app** too: under **Library** ▸ **Nutrition**, a meal's editor has the **Portions** section below the options (“Add portion”, the group, the amount with − and + half a portion at a time, and the equivalences note), and a plan's editor, like the one for a client's phase on their page, adds the **Portion guide** at the bottom. What you load in the app and what you load on the dashboard is the same thing: your client sees it the same way.
 
 ![“New meal” form in the web dashboard's library with portions (1 protein, 1 carb, 0.5 fat, 1 dairy) below the options](/gc-fitness/blog/coaches-nutricion/05-porciones-comida-web-en.webp)
 
 ![Assign plan on the web dashboard: breakfast with its portions, the equivalences note and, at the bottom, the plan's portion guide](/gc-fitness/blog/coaches-nutricion/06-porciones-asignar-web-en.webp)
+
+<!-- Pending screenshots (#1842): scene «coach-nutrition-meal-portions» in gc-fitness scripts/marketing/blog-shots.json (iOS + Android, es + en). -->
+![A meal's editor in the coach app, on iPhone: the Portions section with two portions and the equivalences note](/gc-fitness/blog/coaches-nutricion/08-porciones-app-coach-ios-en.webp)
+
+![The same editor in the coach app, on Android](/gc-fitness/blog/coaches-nutricion/08-porciones-app-coach-android-en.webp)
 
 Your client sees it behind the meal's ⓘ, even when the meal has no options: a **Portions** section with one portion per line (“1 protein”, “1 carb”, “0.5 fat”) and your note underneath and, if the plan has one, the **Portion guide**. It is context for building the plate, not something to tick: portions aren't marked and aren't added up. Your client still marks the whole meal “On plan” or “Missed”, and compliance is computed the same way.
 

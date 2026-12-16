@@ -44,7 +44,7 @@ Algunos coaches, o la nutricionista con la que trabajan, no te dan opciones de m
 
 ![Hoja ⓘ del almuerzo en iPhone: objetivo de la comida, porciones (1 proteína, 1 carbohidrato, 1 verdura, 0,5 grasa), la nota de equivalencias y la guía de porciones](/gc-fitness/blog/nutricion/06-porciones-ios-es.webp)
 
-Las porciones son contexto para armar el plato, no algo que tildar: no se marcan, no se suman y no cambian tu cumplimiento. La comida se marca igual, entera, con «Cumplí» o «No cumplí». Una comida puede traer opciones, porciones o las dos. Las carga tu coach; el editor de tu plan propio no las tiene.
+Las porciones son contexto para armar el plato, no algo que tildar: no se marcan, no se suman y no cambian tu cumplimiento. La comida se marca igual, entera, con «Cumplí» o «No cumplí». Una comida puede traer opciones, porciones o las dos. Si tenés coach, las carga tu coach; si armás tu plan propio, las cargás vos desde el editor (lo vemos en el paso a paso).
 
 ![La misma hoja en Android, sobre la pantalla Nutrición](/gc-fitness/blog/nutricion/06-porciones-android-es.webp)
 
@@ -64,10 +64,16 @@ Si al final del día te quedaron comidas sin marcar y las cumpliste todas, «Cum
 2. **Ponele nombre** en «Nombre del plan», por ejemplo «Mantenimiento».
 3. **Cargá el «Objetivo diario»** si querés: kcal, Proteína, Carbos y Grasas. Nada es obligatorio; lo que dejás vacío se muestra como «—».
 4. **Agregá comidas** con «Agregar comida». Cada una lleva un «Nombre de la comida», un momento (Desayuno, Almuerzo, Merienda, Cena u Otra, que se completa solo según el nombre), sus macros si querés y opciones con «Agregar opción», por ejemplo «Avena + huevos».
-5. **Guardá.** El plan ya está en Inicio, en la pantalla Nutrición y en la tarjeta de cada día del Calendario.
-6. **Activá recordatorios si te sirven.** En la pantalla Nutrición, «Recordatorios» ofrece «No recordarme», «Una vez por día» o «Uno por comida». Vienen apagados.
+5. **Si te organizás por porciones**, en cada comida tocá «Agregar porción»: la primera fila arranca en «Proteína · 1», la segunda en «Carbohidrato», y así. Cambiás el grupo tocándolo (Proteína, Carbohidrato, Grasa, Lácteo, Fruta, Verdura u Otro, al que le ponés nombre), ajustás la cantidad de a media porción con − y + y la borrás con el tacho. Debajo va la nota de equivalencias de esa comida, por ejemplo «1 proteína = 2 huevos o 150 g de yogur». Si las equivalencias valen para todo el día, escribilas una sola vez en **Guía de porciones**, al pie del editor.
+6. **Guardá.** El plan ya está en Inicio, en la pantalla Nutrición y en la tarjeta de cada día del Calendario.
+7. **Activá recordatorios si te sirven.** En la pantalla Nutrición, «Recordatorios» ofrece «No recordarme», «Una vez por día» o «Uno por comida». Vienen apagados.
 
 ![Editor «Mi plan» con el objetivo diario y las comidas](/gc-fitness/blog/nutricion/03-mi-plan-editor-ios-es.webp)
+
+<!-- Capturas pendientes (#1842): escena «nutrition-self-plan-portions» de scripts/marketing/blog-shots.json en gc-fitness (iOS + Android, es + en). -->
+![Editor «Mi plan» en iPhone: una comida con sus porciones (1,5 proteína, 1 carbohidrato), la nota de equivalencias y, al pie, la guía de porciones](/gc-fitness/blog/nutricion/07-mi-plan-porciones-ios-es.webp)
+
+![El mismo editor en Android, con las porciones de la comida y la guía de porciones](/gc-fitness/blog/nutricion/07-mi-plan-porciones-android-es.webp)
 
 Sobre los recordatorios, la hoja es explícita: «Un aviso al final del día, o uno por comida — nunca las dos». El aviso diario sale a las 20:00 por defecto; los de cada comida tienen su hora propia y Corvo no te recuerda una comida que ya marcaste.
 
