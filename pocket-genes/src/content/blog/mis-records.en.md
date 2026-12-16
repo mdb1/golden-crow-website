@@ -29,13 +29,14 @@ A personal record does not need to be an event. It needs someone to count it. Co
 
 A record is a set that beats your previous best set on the same exercise. To compare sets with different weights and reps, Corvo uses the **estimated 1RM**: how much you could lift a single time, computed with the Epley formula, weight × (1 + reps/30). That puts 8 × 80 kg (est. 1RM 101.3) and 6 × 85 kg (est. 1RM 102) on the same scale, and the second one is a record.
 
-Three simple rules:
+Four simple rules:
 
 - **It has to be higher, not equal.** Repeating your best is not celebrated again.
 - **It needs history.** The first session of an exercise has no record: there is nothing to compare to.
 - **On timed exercises,** the record is the longest hold; on distance ones, the distance.
+- **Warm-ups don't count.** A set marked as Warm-up (W) is never a record and never raises the mark to beat, even when it is heavier than your working set. Failure sets and drop sets do count.
 
-Records come from the sets you log: what you tick is what gets compared.
+Records come from the sets you log: what you tick is what gets compared, except warm-ups.
 
 ![«Personal Record!» sheet with the exercise, the set and the estimated 1RM](/gc-fitness/blog/mis-records/01-celebracion-record-ios-en.webp)
 

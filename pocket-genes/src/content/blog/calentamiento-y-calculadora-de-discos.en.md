@@ -8,7 +8,7 @@ faq:
   - q: "Why don't I see «+ Warm-up sets»?"
     a: "The button only shows on your own routines, on weighted rep exercises, before you log anything in that exercise and while it has no warm-up sets yet. On a coach's routine it does not appear: their set 1 has to stay set 1. Nor on timed or no-weight exercises, nor when the working weight is so low that there are no steps below it."
   - q: "Do warm-up sets count toward volume?"
-    a: "Yes, like any logged set: the W type is a marker for reading the workout, not a multiplier. And they take no number: your working sets stay 1, 2, 3."
+    a: "Yes, like any logged set: the W type is a marker for reading the workout, not a multiplier. And they take no number: your working sets stay 1, 2, 3. They do not count toward records, though."
   - q: "Does the calculator work with dumbbells or machines?"
     a: "No. It only shows on barbell or Smith exercises, the ones loaded with plates. What it does do elsewhere is round the suggested warm-up to 2.5 kg steps."
   - q: "What if the weight can't be built with my plates?"

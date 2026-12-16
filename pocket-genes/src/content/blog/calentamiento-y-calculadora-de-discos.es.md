@@ -8,7 +8,7 @@ faq:
   - q: "¿Por qué no me aparece «+ Series de calentamiento»?"
     a: "El botón sale sólo en tus rutinas propias, en ejercicios con peso y repeticiones, antes de registrar nada en ese ejercicio y cuando todavía no tiene series de calentamiento. En una rutina de tu coach no aparece: su serie 1 tiene que seguir siendo la serie 1. Tampoco en ejercicios por tiempo o sin peso, ni cuando el peso de trabajo es tan bajo que no hay escalones por debajo."
   - q: "¿Las series de calentamiento cuentan para el volumen?"
-    a: "Sí, como cualquier serie registrada: el tipo W es una marca para leer el entrenamiento, no un multiplicador. Y no consumen número: tus series de trabajo siguen siendo 1, 2, 3."
+    a: "Sí, como cualquier serie registrada: el tipo W es una marca para leer el entrenamiento, no un multiplicador. Y no consumen número: tus series de trabajo siguen siendo 1, 2, 3. Para los récords, en cambio, no cuentan."
   - q: "¿La calculadora sirve con mancuernas o máquinas?"
     a: "No. Aparece sólo en ejercicios con barra o Smith, que son los que se cargan con discos. Lo que sí hace en el resto es redondear el calentamiento sugerido a 2,5 kg."
   - q: "¿Qué pasa si el peso no se puede armar con mis discos?"
