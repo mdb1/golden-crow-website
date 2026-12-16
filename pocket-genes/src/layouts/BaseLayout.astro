@@ -292,7 +292,12 @@ const faviconType = faviconHref.endsWith('.ico') ? 'image/x-icon' : 'image/png';
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    /* `clip`, no `hidden` (#661): como `html` ya tiene su propio overflow-x, el de `body` no se
+       propaga al viewport y un `hidden` convierte a `body` en un contenedor de scroll propio (que
+       nunca scrollea en X). Dentro de ese contenedor todo `position: sticky` deja de pegarse: así
+       bajaban con la página las barras de secciones de precios, producto, partners, discover,
+       solutions y trust center. `clip` recorta igual sin crear contenedor de scroll. */
+    overflow-x: clip;
     min-width: 320px;
   }
 
