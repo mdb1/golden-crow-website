@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { resolveCoachCrmSenderName } from "@/lib/gc-fitness/coach-crm-sender";
 import { getCurrentAdmin, type CurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
 import { getCoachCrmLead, listCoachCrmLeads } from "@/lib/gc-fitness/coach-crm-actions";
 import {
@@ -76,6 +77,7 @@ export default async function CoachCrmLeadPage({
   }
 
   const { id } = await params;
+  const senderName = await resolveCoachCrmSenderName(admin);
   const sp = await searchParams;
   const detail = await getCoachCrmLead(id);
   if (!detail) notFound();
@@ -97,7 +99,7 @@ export default async function CoachCrmLeadPage({
 
   // Los accesos rápidos usan el mismo plan que el diálogo «Contactar»: el idioma sale
   // del país del lead (no de la pantalla del admin) y firma el nombre del admin.
-  const contactPlan = recommendCoachCrmContact(lead, admin.email);
+  const contactPlan = recommendCoachCrmContact(lead, senderName);
   const contactOptions = contactPlan.primary ? [contactPlan.primary, ...contactPlan.alternatives] : [];
   const whatsappHref = contactOptions.find((o) => o.channel === "whatsapp")?.url ?? null;
   const mailHref = contactOptions.find((o) => o.channel === "email")?.url ?? null;
@@ -125,7 +127,7 @@ export default async function CoachCrmLeadPage({
         }
         actions={
           <>
-            <ContactLeadDialog lead={lead} sender={admin.email} variant="header" />
+            <ContactLeadDialog lead={lead} sender={senderName} variant="header" />
             {whatsappHref ? (
               <Button asChild size="sm" className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700">
                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer" data-testid="crm-whatsapp-link">

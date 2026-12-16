@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getCurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
+import { resolveCoachCrmSenderName } from "@/lib/gc-fitness/coach-crm-sender";
+import { getCurrentAdmin, type CurrentAdmin } from "@/lib/gc-fitness/auth-helpers";
 import { listCoachCrmLeads, type CoachCrmListResult } from "@/lib/gc-fitness/coach-crm-actions";
 import {
   COACH_CRM_EXIT_STATUSES,
@@ -48,9 +49,9 @@ export default async function CoachCrmPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  let adminEmail: string;
+  let admin: CurrentAdmin;
   try {
-    ({ email: adminEmail } = await getCurrentAdmin());
+    admin = await getCurrentAdmin();
   } catch (err) {
     const message = err instanceof Error ? err.message : "Forbidden";
     if (message === "Forbidden") redirect("/gc-fitness/forbidden");
@@ -58,6 +59,7 @@ export default async function CoachCrmPage({
   }
 
   const sp = await searchParams;
+  const senderName = await resolveCoachCrmSenderName(admin);
   const filters = parseCoachCrmFilters(sp);
   const timeZone = await getTrainerTimezone();
   const t = await getTranslations("crmAdmin");
@@ -282,7 +284,7 @@ export default async function CoachCrmPage({
                             </TableCell>
                             <TableCell className="text-sm tabular-nums text-muted-foreground">{crmDay(lead.lastContactAtISO, timeZone)}</TableCell>
                             <TableCell className="text-right">
-                              <ContactLeadDialog lead={lead} sender={adminEmail} />
+                              <ContactLeadDialog lead={lead} sender={senderName} />
                             </TableCell>
                           </TableRow>
                         );

@@ -90,7 +90,7 @@ export function ContactLeadDialog({
   variant = "row",
 }: {
   lead: ContactLeadDialogLead;
-  /** Quién firma: el email del admin logueado. */
+  /** Quién firma: el nombre ya resuelto en el server (`resolveCoachCrmSenderName`). */
   sender: string;
   /** `row`: botón chico al final de la fila de la lista; `header`: botón principal de la ficha. */
   variant?: "row" | "header";

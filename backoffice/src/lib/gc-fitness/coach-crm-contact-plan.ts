@@ -104,13 +104,19 @@ export function coachCrmLeadLocale(country: string | null | undefined): CoachCrm
 
 /**
  * Quién firma: el admin llega como email (`manu.b@…`); el mensaje dice «Soy Manu de
- * Corvo», no «Soy manu.b@… de Corvo». Un nombre sin `@` pasa tal cual.
+ * Corvo», no «Soy manu.b@… de Corvo»; los dígitos se caen (`manuherrera8` → «Manuherrera»).
+ * Un nombre sin `@` pasa tal cual. Las páginas prefieren el display name de Auth
+ * (`resolveCoachCrmSenderName`); esto es el respaldo.
  */
 export function coachCrmSenderName(sender: string | null | undefined): string | null {
   const s = sender?.trim();
   if (!s) return null;
   if (!s.includes("@")) return s;
-  const first = s.split("@")[0].split(/[._+-]+/).find((part) => /[a-z]/i.test(part));
+  const first = s
+    .split("@")[0]
+    .split(/[._+-]+/)
+    .map((part) => part.replace(/\d+/g, ""))
+    .find((part) => /[a-z]/i.test(part));
   if (!first) return null;
   return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
 }
