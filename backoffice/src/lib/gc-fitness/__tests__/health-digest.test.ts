@@ -115,6 +115,34 @@ describe("buildHealthDigest", () => {
     expect(html).toContain("Mail de invitación: 0 — 0 enviados · 7 skipped · 0 failed");
   });
 
+  it("a red «Relojes» tile (gc-fitness#1877) lists with its platform, codes and last failure", () => {
+    const digest = buildHealthDigest(
+      data({
+        flows: [
+          tile({
+            key: "watch-android",
+            values: { failures: 5, users: 3, ok: 12, previous: 0, top: "watch.finish/client_mismatch ×5" },
+            value: { kind: "count", n: 5 },
+            status: "crit",
+            reasons: [
+              { key: "watchFailuresCrit", values: { count: 5, users: 3, limit: 3 } },
+              { key: "logSample", values: undefined, text: "watch.finish/client_mismatch ×5" },
+              { key: "watchLastFailure", values: { agoMs: 2 * 3_600_000 } },
+            ],
+          }),
+          tile({ key: "watch-ios", status: "ok", values: { failures: 0, users: 0, ok: 37, previous: 0, top: "—" } }),
+        ],
+      }),
+    );
+    expect(digest!.redCount).toBe(1);
+    expect(digest!.text).toContain(
+      "- Relojes · Wear OS: 5 — 5 fallos · 3 usuarios afectados · 12 finishes OK · ventana anterior: 0 fallos · watch.finish/client_mismatch ×5",
+    );
+    expect(digest!.text).toContain("    · 5 fallos del reloj de 3 usuarios ≥ 3: un release roto o un camino muerto");
+    expect(digest!.text).toContain("    · último fallo hace 2 h");
+    expect(digest!.text).not.toContain("Apple Watch");
+  });
+
   it("lists red endpoints and degraded sources; a degraded source alone is enough to send", () => {
     const degradedOnly = buildHealthDigest(data({ degraded: [{ source: "Cloud Logging", message: "logging 403: permission denied" }] }));
     expect(degradedOnly!.subject).toBe("[Corvo] Salud de la plataforma: 1 fuente degradada (Últimas 24 h)");

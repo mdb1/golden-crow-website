@@ -4572,6 +4572,14 @@
             "title": "Failures reported by the apps",
             "detail": "{total} failures · iOS {ios} · Android {android} · previous window: {previous} ({delta}) · {top}"
           },
+          "watch-ios": {
+            "title": "Watches · Apple Watch",
+            "detail": "{failures} failures · {users} users affected · {ok} finishes OK · previous window: {previous} failures · {top}"
+          },
+          "watch-android": {
+            "title": "Watches · Wear OS",
+            "detail": "{failures} failures · {users} users affected · {ok} finishes OK · previous window: {previous} failures · {top}"
+          },
           "fn-flow": {
             "title": "Functions · {flow}",
             "detail": "{ok} ok · {skipped} skipped · {failed} failed · {rejected} rejected (expected refusals)"
@@ -4673,6 +4681,11 @@
         "clientErrors": "{count} failures reported by the apps: none of them reaches a server metric",
         "clientErrorsCrit": "{count} failures reported by the apps ≥ {limit}: a broken build or a dead backend path",
         "clientWatchFinishInfo": "Watch finish: {count} informational (committed, self-assignment resolved or deferred to the live workout) — not counted as failures",
+        "noWatchEvents": "no watch events in the window: nobody finished a workout on the watch, or the app does not report them yet",
+        "watchFailures": "{count} watch failures from {users} users",
+        "watchFailuresCrit": "{count} watch failures from {users} users ≥ {limit}: a broken release or a dead path",
+        "watchLastFailure": "last failure {ago}",
+        "watchInformational": "{count} finishes OK (committed, self-assignment resolved or deferred to the live workout)",
         "fnFlowFailed": "{count} of {total} steps threw",
         "fnFlowFailedMany": "{count} steps threw ≥ {limit} ({total} attempts)",
         "fnFlowFailedRate": "{pct} of the steps threw ≥ {limitPct} ({count} of {total})",
@@ -4680,7 +4693,7 @@
       },
       "thresholdsFooter": "Thresholds: availability ≥ {availability} · 5xx amber {errWarn} / red {errCrit} · callable p95 amber {p95Warn} / red {p95Crit} · invites “skipped” > 0 red · failed sign-in {signInWarn} amber / {signInCrit} red · web flow not completing ≥ {webAbandon} red · PERMISSION_DENIED > {denied} red. Edit them in",
       "productThresholdsFooter": "Product flows: with ≥ {baseline} events in the previous window, a fall to ≤ {dropWarn} is amber / ≤ {dropCrit} red · abandoned ≥ {abandonWarn} amber / ≥ {abandonCrit} red · PRs with ≥ {prMin} completed: < {prWarn} amber, 0 red.",
-      "appsThresholdsFooter": "App-reported failures: ≥ {clientWarn} amber / ≥ {clientCrit} red · Functions flows: any failed or skipped step amber; failed ≥ {fnFailed}, or ≥ {fnRate} of ≥ {fnMin} attempts, red (rejected alone is informational)."
+      "appsThresholdsFooter": "App-reported failures: ≥ {clientWarn} amber / ≥ {clientCrit} red · Functions flows: any failed or skipped step amber; failed ≥ {fnFailed}, or ≥ {fnRate} of ≥ {fnMin} attempts, red (rejected alone is informational) · Watches: any failure amber / failures from ≥ {watchUsers} users red."
     }
   },
   "commandPalette": {

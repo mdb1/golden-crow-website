@@ -12,7 +12,15 @@ jest.mock("@/lib/firebase/gc-fitness-admin", () => ({
   gcFitnessFirestore: () => mockDb.db,
 }));
 
-import { fetchClientEventCounts, formatTopCodes, isInformationalClientEvent, tallyClientEvents } from "@/lib/gc-fitness/health/client-events";
+import {
+  fetchClientEventCounts,
+  formatTopCodes,
+  formatWatchTopCodes,
+  isInformationalClientEvent,
+  millisOf,
+  tallyClientEvents,
+  tallyWatchEvents,
+} from "@/lib/gc-fitness/health/client-events";
 import { buildEndpointHealth } from "@/lib/gc-fitness/health/endpoints";
 import { tallyFlowLogs } from "@/lib/gc-fitness/health/flow-logs";
 import {
@@ -283,7 +291,15 @@ describe("tallyClientEvents", () => {
   });
 
   it("is empty and uncapped with no rows, capped at SCAN_CAP rows", () => {
-    expect(tallyClientEvents([])).toEqual({ total: 0, byPlatform: { ios: 0, android: 0 }, byFlow: {}, topCodes: [], informational: {}, capped: false });
+    expect(tallyClientEvents([])).toEqual({
+      total: 0,
+      byPlatform: { ios: 0, android: 0 },
+      byFlow: {},
+      topCodes: [],
+      informational: {},
+      watch: { ios: { failures: 0, informational: 0, users: 0, topCodes: [], lastFailureAt: null }, android: { failures: 0, informational: 0, users: 0, topCodes: [], lastFailureAt: null } },
+      capped: false,
+    });
     expect(formatTopCodes(tallyClientEvents([]))).toBe("");
     expect(tallyClientEvents(Array.from({ length: SCAN_CAP }, () => row("ios", "provisioning", "x"))).capped).toBe(true);
   });
@@ -313,11 +329,93 @@ describe("fetchClientEventCounts", () => {
     expect(seen.reads).toHaveLength(2);
     for (const r of seen.reads) {
       expect(r.collection).toBe("client_events");
-      expect(r.fields).toEqual(["platform", "flow", "code"]);
+      expect(r.fields).toEqual(["platform", "flow", "code", "uid", "at"]);
       expect(r.limit).toBe(SCAN_CAP);
       expect(r.filters.map((f) => f.field)).toEqual(["at", "at"]);
     }
     expect(seen.reads[1].filters.map((f) => f.value.getTime())).toEqual([T0 - HOUR, T0]);
+  });
+
+  it("the watch tile reads uid + at from the same projection (gc-fitness#1877)", async () => {
+    const seen: Seen = { counts: [], reads: [] };
+    mockDb.db = makeDb(seen, {
+      client_events: [
+        { at: at(T0 + 1), uid: "u1", platform: "ios", flow: "watch.session", code: "paired_not_installed" },
+        { at: at(T0 + 9), uid: "u2", platform: "ios", flow: "watch.finish", code: "auth_missing" },
+        { at: at(T0 + 5), uid: "u3", platform: "ios", flow: "watch.finish", code: "committed" },
+      ],
+    });
+    const c = await fetchClientEventCounts({ startMs: T0, endMs: T0 + HOUR });
+    expect(c.current.watch.ios).toMatchObject({ failures: 2, informational: 1, users: 2, lastFailureAt: T0 + 9 });
+    expect(c.current.watch.android).toMatchObject({ failures: 0, informational: 0 });
+  });
+});
+
+describe("tallyWatchEvents — «Relojes» per platform (gc-fitness#1877)", () => {
+  const row = (platform: unknown, flow: unknown, code: unknown, uid: unknown, atMs: unknown) => ({ platform, flow, code, uid, at: atMs });
+
+  it("splits Apple Watch / Wear OS, failures vs. informational, distinct users, top codes and the last failure", () => {
+    const t = tallyWatchEvents([
+      // Apple Watch: 37 finishes OK, 4 failures from 2 users.
+      ...Array.from({ length: 30 }, (_, i) => row("ios", "watch.finish", "committed", `ok${i}`, at(T0 + i))),
+      ...Array.from({ length: 5 }, () => row("ios", "watch.finish", "self_assignment_resolved", "ok", at(T0))),
+      ...Array.from({ length: 2 }, () => row("ios", "watch.finish", "deferred_to_live_vm", "ok", at(T0))),
+      row("ios", "watch.session", "paired_not_installed", "u1", at(T0 + 100)),
+      row("ios", "watch.session", "paired_not_installed", "u1", at(T0 + 300)),
+      row("ios", "watch.session", "activation_failed:7", "u2", at(T0 + 200)),
+      row("ios", "watch.finish", "commit_failed:firestore.unavailable", "u2", { toMillis: () => T0 + 250 }),
+      // Wear OS: three users, one without a uid (its own "?" bucket), one with no readable `at`.
+      row("android", "watch.finish", "auth_missing", undefined, at(T0 + 50)),
+      row("android", "watch.finish", "client_mismatch", "a1", T0 + 70),
+      row("android", "watch.session", "paired_not_installed", "a2", "not-a-time"),
+      row("android", "watch.finish", "committed", "a3", at(T0)),
+      // Not watch flows, or not a known platform: ignored here.
+      row("ios", "workout.finalize", "permission-denied", "u9", at(T0 + 999)),
+      row("ios", "signin.google", "no-credential", "u9", at(T0 + 999)),
+      row("web", "watch.finish", "auth_missing", "w1", at(T0 + 999)),
+      row(undefined, "watch.session", "paired_not_installed", "w2", at(T0 + 999)),
+    ]);
+    expect(t.ios).toEqual({
+      failures: 4,
+      informational: 37,
+      users: 2,
+      topCodes: [
+        { flow: "watch.session", code: "paired_not_installed", n: 2 },
+        { flow: "watch.finish", code: "commit_failed:firestore.unavailable", n: 1 },
+        { flow: "watch.session", code: "activation_failed:7", n: 1 },
+      ],
+      lastFailureAt: T0 + 300,
+    });
+    expect(formatWatchTopCodes(t.ios)).toBe(
+      "watch.session/paired_not_installed ×2 · watch.finish/commit_failed:firestore.unavailable ×1 · watch.session/activation_failed:7 ×1",
+    );
+    expect(t.android).toEqual({
+      failures: 3,
+      informational: 1,
+      users: 3,
+      topCodes: [
+        { flow: "watch.finish", code: "auth_missing", n: 1 },
+        { flow: "watch.finish", code: "client_mismatch", n: 1 },
+        { flow: "watch.session", code: "paired_not_installed", n: 1 },
+      ],
+      lastFailureAt: T0 + 70,
+    });
+  });
+
+  it("only successes: zero failures, no last failure; nothing: all zeros", () => {
+    const t = tallyWatchEvents([row("ios", "watch.finish", "committed", "u1", at(T0))]);
+    expect(t.ios).toEqual({ failures: 0, informational: 1, users: 0, topCodes: [], lastFailureAt: null });
+    expect(tallyWatchEvents([])).toEqual({ ios: { failures: 0, informational: 0, users: 0, topCodes: [], lastFailureAt: null }, android: { failures: 0, informational: 0, users: 0, topCodes: [], lastFailureAt: null } });
+    expect(formatWatchTopCodes(tallyWatchEvents([]).ios)).toBe("");
+  });
+
+  it("millisOf reads Timestamps, Dates and numbers", () => {
+    expect(millisOf({ toMillis: () => 42 })).toBe(42);
+    expect(millisOf(new Date(7))).toBe(7);
+    expect(millisOf(9)).toBe(9);
+    expect(millisOf("x")).toBeNull();
+    expect(millisOf(new Date(Number.NaN))).toBeNull();
+    expect(millisOf(null)).toBeNull();
   });
 });
 
@@ -396,6 +494,52 @@ describe("buildFlows — the #1765 tiles", () => {
       { key: "logSample", values: undefined, text: "ios watch.finish/client_mismatch ×1" },
       { key: "clientWatchFinishInfo", values: { count: 1 } },
     ]);
+  });
+
+  it("watch-ios / watch-android (gc-fitness#1877): per platform, healthy when only successes, amber/red by users, last failure in ms", () => {
+    const NOW = T0 + 2 * HOUR;
+    const rows = [
+      ...Array.from({ length: 37 }, () => ({ platform: "ios", flow: "watch.finish", code: "committed", uid: "ok", at: at(T0) })),
+      { platform: "android", flow: "watch.session", code: "paired_not_installed", uid: "a1", at: at(T0) },
+      { platform: "android", flow: "watch.session", code: "paired_not_installed", uid: "a1", at: at(T0 + HOUR) },
+    ];
+    const previous = tallyClientEvents([{ platform: "android", flow: "watch.finish", code: "auth_missing", uid: "x", at: at(T0 - 1) }]);
+    const flows = buildFlows({ ...NO_FLOWS, clientEvents: { current: tallyClientEvents(rows), previous }, flowLogs: null, now: NOW });
+    expect(flows.map((f) => f.key)).toEqual(["client-errors", "watch-ios", "watch-android"]);
+    const [, ios, android] = flows;
+    // "0 failures, 37 finishes OK" reads as healthy, not as "no data".
+    expect(ios).toMatchObject({
+      status: "ok",
+      value: { kind: "count", n: 0 },
+      values: { failures: 0, users: 0, ok: 37, previous: 0, top: "—" },
+      source: "firestore",
+    });
+    expect(ios.reasons).toEqual([{ key: "watchInformational", values: { count: 37 } }]);
+    expect(android).toMatchObject({
+      status: "warn",
+      value: { kind: "count", n: 2 },
+      values: { failures: 2, users: 1, ok: 0, previous: 1, top: "watch.session/paired_not_installed ×2" },
+    });
+    expect(android.reasons).toEqual([
+      { key: "watchFailures", values: { count: 2, users: 1 } },
+      { key: "logSample", values: undefined, text: "watch.session/paired_not_installed ×2" },
+      { key: "watchLastFailure", values: { agoMs: HOUR } },
+    ]);
+
+    // Three distinct users on Wear OS: red. No watch doc at all on iOS: grey, "—".
+    const red = buildFlows({
+      ...NO_FLOWS,
+      clientEvents: {
+        current: tallyClientEvents(["a", "b", "c"].map((uid) => ({ platform: "android", flow: "watch.finish", code: "client_mismatch", uid, at: at(T0) }))),
+        previous: tallyClientEvents([]),
+      },
+      flowLogs: null,
+      now: T0,
+    });
+    const byKey = Object.fromEntries(red.map((f) => [f.key, f]));
+    expect(byKey["watch-android"]).toMatchObject({ status: "crit", value: { kind: "count", n: 3 } });
+    expect(byKey["watch-android"].reasons[0]).toEqual({ key: "watchFailuresCrit", values: { count: 3, users: 3, limit: 3 } });
+    expect(byKey["watch-ios"]).toMatchObject({ status: "unknown", value: { kind: "none" }, reasons: [{ key: "noWatchEvents" }] });
   });
 
   it("client-errors: a capped projection says so", () => {

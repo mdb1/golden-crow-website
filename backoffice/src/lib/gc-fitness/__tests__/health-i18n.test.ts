@@ -33,6 +33,9 @@ const REASON_KEYS = [
   ...keysInSource("flows.ts", /key: "([a-zA-Z]+)"/g),
   // The per-flow labels of the informational client events (`watch.finish`, gc-fitness#1875).
   ...keysInSource("client-events.ts", /reason: "([a-zA-Z]+)"/g),
+  // Pushed by buildFlows on the «Relojes» tiles (gc-fitness#1877), next to the evaluator's own.
+  "watchLastFailure",
+  "watchInformational",
 ].filter((k) => k !== "logSample");
 // `signin-${platform}` is a template in buildFlows; its three expansions are listed here.
 const FLOW_KEYS = [
@@ -40,6 +43,9 @@ const FLOW_KEYS = [
   "signin-ios",
   "signin-android",
   "signin-web",
+  // `watch-${platform}` (gc-fitness#1877): ios = Apple Watch, android = Wear OS.
+  "watch-ios",
+  "watch-android",
   ...keysInSource("flows.ts", /key: "([a-z-]+)"/g),
   ...keysInSource("flows.ts", /dropTile\("([a-z-]+)"/g),
 ];
@@ -48,7 +54,7 @@ const SOURCES: FlowSource[] = ["inviteMarkers", "identityToolkit", "cloudRun", "
 
 it("found the key lists in the source", () => {
   expect(REASON_KEYS.length).toBeGreaterThanOrEqual(24);
-  expect(REASON_KEYS).toEqual(expect.arrayContaining(["flowDrop", "noPrsDetected", "workoutsAbandoned", "scanCapped", "clientWatchFinishInfo"]));
+  expect(REASON_KEYS).toEqual(expect.arrayContaining(["flowDrop", "noPrsDetected", "workoutsAbandoned", "scanCapped", "clientWatchFinishInfo", "noWatchEvents", "watchFailures", "watchFailuresCrit"]));
   expect(FLOW_KEYS).toEqual(expect.arrayContaining(["invites", "signin-android", "web-flow-android", "guest-conversion", "firestore-denied", "error-logs"]));
   // The nine product-flow tiles (#566; quick workouts joined with gc-fitness#1777).
   expect(FLOW_KEYS).toEqual(
