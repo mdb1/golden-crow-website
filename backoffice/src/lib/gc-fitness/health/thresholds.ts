@@ -97,6 +97,16 @@ export const THRESHOLDS = {
     critCount: 10,
   },
   /**
+   * «Relojes» (gc-fitness#1877): failures of the watch flows (`watch.finish` — the iPhone /
+   * phone committing a wrist-finished workout — and `watch.session` — e.g. a paired watch
+   * without the Corvo app) per platform. Judged by PEOPLE, not docs: one user whose watch
+   * retries the same finish five times is one person to write to (amber); from `critUsers`
+   * distinct users it is a broken release or a dead path (red).
+   */
+  watch: {
+    critUsers: 3,
+  },
+  /**
    * Cloud Functions flow log (`[flow] <flow>.<step> <outcome>`, gc-fitness#1765). `failed`
    * is a thrown step; `skipped` is a precondition that did not hold (no SMTP, no token, a
    * quota) — the 200-with-skipped-inside class of failure (#1762); `rejected` is the
@@ -362,6 +372,22 @@ export function evaluateClientErrors(input: { total: number }): Evaluation {
 }
 
 /**
+ * One watch platform on the «Relojes» tile (gc-fitness#1877). No doc at all is `unknown` (no
+ * data — Wear OS before it ships the reporter); informational docs only is green — "0
+ * failures, 37 finishes OK" is health, not silence; any failure is amber; failures from
+ * `critUsers` distinct users are red.
+ */
+export function evaluateWatch(input: { failures: number; informational: number; users: number }): Evaluation {
+  const t = THRESHOLDS.watch;
+  if (input.failures === 0 && input.informational === 0) return { status: "unknown", reasons: [{ key: "noWatchEvents" }] };
+  if (input.failures === 0) return { status: "ok", reasons: [] };
+  if (input.users >= t.critUsers) {
+    return { status: "crit", reasons: [{ key: "watchFailuresCrit", values: { count: input.failures, users: input.users, limit: t.critUsers } }] };
+  }
+  return { status: "warn", reasons: [{ key: "watchFailures", values: { count: input.failures, users: input.users } }] };
+}
+
+/**
  * One Cloud Functions flow (`signin`, `provisioning`, `invite`…) from its step outcomes.
  * `rejected` is the expected "not provisioned" answer and never colors the tile alone;
  * `skipped` or `failed` is amber; `failed` ≥ `failedCritCount`, or ≥ `failedCritRate` of
@@ -416,6 +442,16 @@ export function signedPct(delta: number | null | undefined, locale = "es"): stri
   return new Intl.NumberFormat(locale, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 0 }).format(delta);
 }
 
+/** "hace 5 min" / "hace 2 h" / "hace 3 días" — "5 min ago" / "2 hr. ago" in English. */
+export function ago(elapsedMs: number, locale = "es"): string {
+  if (!Number.isFinite(elapsedMs)) return "—";
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "always", style: "short" });
+  const e = Math.max(0, elapsedMs);
+  if (e < 3_600_000) return rtf.format(-Math.max(1, Math.round(e / 60_000)), "minute");
+  if (e < 48 * 3_600_000) return rtf.format(-Math.round(e / 3_600_000), "hour");
+  return rtf.format(-Math.round(e / 86_400_000), "day");
+}
+
 /** Fill a Reason's numeric values with locale-formatted strings for the message. */
 export function formatReasonValues(values: ReasonValues | undefined, locale: string): Record<string, string | number> {
   if (!values) return {};
@@ -429,5 +465,7 @@ export function formatReasonValues(values: ReasonValues | undefined, locale: str
   if (values.previous != null) out.previous = values.previous;
   if (values.delta != null) out.delta = signedPct(values.delta, locale);
   if (values.limit != null) out.limit = values.limit;
+  if (values.users != null) out.users = values.users;
+  if (values.agoMs != null) out.ago = ago(values.agoMs, locale);
   return out;
 }

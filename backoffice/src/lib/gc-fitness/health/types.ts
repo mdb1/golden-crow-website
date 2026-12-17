@@ -50,6 +50,10 @@ export interface ReasonValues {
   delta?: number;
   /** An absolute threshold the count was judged against (e.g. `clientErrors.crit`). */
   limit?: number;
+  /** Distinct users affected (the «Relojes» tile, gc-fitness#1877). */
+  users?: number;
+  /** Milliseconds since an event, formatted as "hace 2 h" / "2 hr. ago" by the page. */
+  agoMs?: number;
 }
 
 export interface SeriesPoint {

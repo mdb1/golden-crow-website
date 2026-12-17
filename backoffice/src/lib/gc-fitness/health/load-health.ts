@@ -8,7 +8,14 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
-import { fetchClientEventCounts, formatTopCodes, INFORMATIONAL_CLIENT_EVENTS, type ClientEventCounts } from "./client-events";
+import {
+  CLIENT_PLATFORMS,
+  fetchClientEventCounts,
+  formatTopCodes,
+  formatWatchTopCodes,
+  INFORMATIONAL_CLIENT_EVENTS,
+  type ClientEventCounts,
+} from "./client-events";
 import { buildEndpointHealth, fetchEndpointInputs } from "./endpoints";
 import { fetchFlowLogs, type FlowLogTally } from "./flow-logs";
 import { buildProductFlows, deltaOf, fetchProductFlowCounts, SCAN_CAP, type ProductFlowCounts } from "./flows";
@@ -32,6 +39,7 @@ import {
   evaluateGuestConversion,
   evaluateInvites,
   evaluateSignIn,
+  evaluateWatch,
 } from "./thresholds";
 import { WINDOW_SPEC, type EndpointHealth, type FlowHealth, type HealthDashboardData, type HealthWindow } from "./types";
 
@@ -47,6 +55,8 @@ export function buildFlows(input: {
   clientEvents: ClientEventCounts | null;
   /** Cloud Functions flow log per flow × outcome (gc-fitness#1765). */
   flowLogs: FlowLogTally | null;
+  /** "Now" for the «hace 2 h» of the watch tiles; the loader passes its generation time. */
+  now?: number;
 }): FlowHealth[] {
   const flows: FlowHealth[] = [];
 
@@ -166,6 +176,35 @@ export function buildFlows(input: {
       source: "firestore",
       delta: deltaOf({ current: current.total, previous: previous.total }),
     });
+
+    // «Relojes» (gc-fitness#1877): the watch flows per platform — ios = Apple Watch,
+    // android = Wear OS — from the same rows. Same failures as above, seen per person.
+    const now = input.now ?? Date.now();
+    for (const platform of CLIENT_PLATFORMS) {
+      const w = current.watch[platform];
+      const ev = evaluateWatch(w);
+      const reasons = [
+        ...ev.reasons,
+        ...w.topCodes.map((c) => ({ key: "logSample", values: undefined, text: `${c.flow}/${c.code} ×${c.n}` })),
+      ];
+      if (w.lastFailureAt != null) reasons.push({ key: "watchLastFailure", values: { agoMs: Math.max(0, now - w.lastFailureAt) } });
+      if (w.informational > 0) reasons.push({ key: "watchInformational", values: { count: w.informational } });
+      if (current.capped) reasons.push({ key: "scanCapped", values: { count: SCAN_CAP } });
+      flows.push({
+        key: `watch-${platform}`,
+        values: {
+          failures: w.failures,
+          users: w.users,
+          ok: w.informational,
+          previous: previous.watch[platform].failures,
+          top: formatWatchTopCodes(w) || "—",
+        },
+        value: w.failures + w.informational === 0 ? { kind: "none" } : { kind: "count", n: w.failures },
+        status: ev.status,
+        reasons,
+        source: "firestore",
+      });
+    }
   }
 
   if (input.flowLogs) {
@@ -242,6 +281,7 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
     errorLogs,
     clientEvents,
     flowLogs,
+    now: Date.now(),
   });
 
   const productFlows = productCounts ? buildProductFlows(productCounts) : [];
@@ -251,8 +291,9 @@ async function loadUncached(window: HealthWindow): Promise<HealthDashboardData> 
 
 export async function loadHealthDashboard(window: HealthWindow): Promise<HealthDashboardData> {
   // v2: `productFlows` joined the shape (#566); v3: the client-errors + fn-flow tiles
-  // (gc-fitness#1765). An entry cached for 60 s under the old key would lack them.
-  const cached = unstable_cache((w: HealthWindow) => loadUncached(w), ["gc-fitness-health-dashboard-v3"], {
+  // (gc-fitness#1765); v4: the «Relojes» tiles (gc-fitness#1877). An entry cached for 60 s
+  // under the old key would lack them.
+  const cached = unstable_cache((w: HealthWindow) => loadUncached(w), ["gc-fitness-health-dashboard-v4"], {
     revalidate: 60,
   });
   return cached(window);

@@ -4572,6 +4572,14 @@
             "title": "Fallos reportados por las apps",
             "detail": "{total} fallos · iOS {ios} · Android {android} · ventana anterior: {previous} ({delta}) · {top}"
           },
+          "watch-ios": {
+            "title": "Relojes · Apple Watch",
+            "detail": "{failures} fallos · {users} usuarios afectados · {ok} finishes OK · ventana anterior: {previous} fallos · {top}"
+          },
+          "watch-android": {
+            "title": "Relojes · Wear OS",
+            "detail": "{failures} fallos · {users} usuarios afectados · {ok} finishes OK · ventana anterior: {previous} fallos · {top}"
+          },
           "fn-flow": {
             "title": "Functions · {flow}",
             "detail": "{ok} ok · {skipped} skipped · {failed} failed · {rejected} rejected (rechazos esperados)"
@@ -4673,6 +4681,11 @@
         "clientErrors": "{count} fallos reportados por las apps: ninguno llega a una métrica del servidor",
         "clientErrorsCrit": "{count} fallos reportados por las apps ≥ {limit}: un build roto o un camino del backend muerto",
         "clientWatchFinishInfo": "Finish del reloj: {count} informativos (committed, asignación propia resuelta o diferido al entreno en vivo) — no cuentan como fallo",
+        "noWatchEvents": "sin eventos del reloj en la ventana: nadie terminó un entreno en el reloj o la app todavía no los reporta",
+        "watchFailures": "{count} fallos del reloj de {users} usuarios",
+        "watchFailuresCrit": "{count} fallos del reloj de {users} usuarios ≥ {limit}: un release roto o un camino muerto",
+        "watchLastFailure": "último fallo {ago}",
+        "watchInformational": "{count} finishes OK (committed, asignación propia resuelta o diferido al entreno en vivo)",
         "fnFlowFailed": "{count} de {total} pasos tiraron",
         "fnFlowFailedMany": "{count} pasos tiraron ≥ {limit} ({total} intentos)",
         "fnFlowFailedRate": "tiran {pct} de los pasos ≥ {limitPct} ({count} de {total})",
@@ -4680,7 +4693,7 @@
       },
       "thresholdsFooter": "Umbrales: disponibilidad ≥ {availability} · 5xx ámbar {errWarn} / rojo {errCrit} · p95 callable ámbar {p95Warn} / rojo {p95Crit} · invitaciones «skipped» > 0 rojo · sign-in fallido {signInWarn} ámbar / {signInCrit} rojo · flujo web sin completar ≥ {webAbandon} rojo · PERMISSION_DENIED > {denied} rojo. Se editan en",
       "productThresholdsFooter": "Flujos de producto: con ≥ {baseline} eventos en la ventana anterior, caída a ≤ {dropWarn} ámbar / ≤ {dropCrit} rojo · abandonados ≥ {abandonWarn} ámbar / ≥ {abandonCrit} rojo · PR con ≥ {prMin} completados: < {prWarn} ámbar, 0 rojo.",
-      "appsThresholdsFooter": "Fallos reportados por las apps: ≥ {clientWarn} ámbar / ≥ {clientCrit} rojo · Flujos de functions: cualquier paso failed o skipped ámbar; failed ≥ {fnFailed}, o ≥ {fnRate} de ≥ {fnMin} intentos, rojo (rejected solo es informativo)."
+      "appsThresholdsFooter": "Fallos reportados por las apps: ≥ {clientWarn} ámbar / ≥ {clientCrit} rojo · Flujos de functions: cualquier paso failed o skipped ámbar; failed ≥ {fnFailed}, o ≥ {fnRate} de ≥ {fnMin} intentos, rojo (rejected solo es informativo) · Relojes: cualquier fallo ámbar / fallos de ≥ {watchUsers} usuarios rojo."
     }
   },
   "commandPalette": {

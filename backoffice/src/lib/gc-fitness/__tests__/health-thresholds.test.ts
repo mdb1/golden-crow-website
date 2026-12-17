@@ -4,6 +4,7 @@
 // evaluators. Each case is one of the incidents the dashboard exists for.
 
 import {
+  ago,
   evaluateAppleWeb,
   evaluateClientErrors,
   evaluateEndpoint,
@@ -14,6 +15,7 @@ import {
   evaluateInvites,
   evaluateProgressiveOverload,
   evaluateSignIn,
+  evaluateWatch,
   evaluateWorkoutAbandon,
   formatReasonValues,
   isBackgroundService,
@@ -248,6 +250,22 @@ describe("evaluateClientErrors — failures the apps report (gc-fitness#1765)", 
   });
 });
 
+describe("evaluateWatch — «Relojes» per platform (gc-fitness#1877)", () => {
+  it("grey with nothing, green with successes only, amber on any failure, red from critUsers distinct users", () => {
+    expect(evaluateWatch({ failures: 0, informational: 0, users: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noWatchEvents" }] });
+    expect(evaluateWatch({ failures: 0, informational: 37, users: 0 })).toEqual({ status: "ok", reasons: [] });
+    expect(evaluateWatch({ failures: 1, informational: 0, users: 1 })).toEqual({ status: "warn", reasons: [{ key: "watchFailures", values: { count: 1, users: 1 } }] });
+    // One user whose finish retried twenty times is still one person: amber.
+    expect(evaluateWatch({ failures: 20, informational: 5, users: 1 }).status).toBe("warn");
+    expect(evaluateWatch({ failures: 2, informational: 0, users: 2 }).status).toBe("warn");
+    expect(THRESHOLDS.watch.critUsers).toBe(3);
+    expect(evaluateWatch({ failures: 3, informational: 40, users: 3 })).toEqual({
+      status: "crit",
+      reasons: [{ key: "watchFailuresCrit", values: { count: 3, users: 3, limit: 3 } }],
+    });
+  });
+});
+
 describe("evaluateFunctionFlow — the functions flow log (gc-fitness#1765)", () => {
   it("is grey with no lines and green when every step is ok", () => {
     expect(evaluateFunctionFlow({ ok: 0, skipped: 0, failed: 0, rejected: 0 })).toEqual({ status: "unknown", reasons: [{ key: "noFlowEvents" }] });
@@ -329,5 +347,17 @@ describe("formatting", () => {
     });
     expect(formatReasonValues(undefined, "en")).toEqual({});
     expect(formatReasonValues({ count: 12, limit: 10 }, "en")).toEqual({ count: 12, limit: 10 });
+    expect(formatReasonValues({ count: 4, users: 2, agoMs: 2 * 3_600_000 }, "es")).toEqual({ count: 4, users: 2, ago: "hace 2 h" });
+  });
+
+  it("ago says how long since, in minutes, hours (< 48 h) or days", () => {
+    expect(ago(30_000, "es")).toBe("hace 1 min");
+    expect(ago(5 * 60_000, "es")).toBe("hace 5 min");
+    expect(ago(2 * 3_600_000, "es")).toBe("hace 2 h");
+    expect(ago(2 * 3_600_000, "en")).toBe("2 hr. ago");
+    expect(ago(47 * 3_600_000, "es")).toBe("hace 47 h");
+    expect(ago(3 * 86_400_000, "en")).toBe("3 days ago");
+    expect(ago(-5, "es")).toBe("hace 1 min");
+    expect(ago(Number.NaN)).toBe("—");
   });
 });

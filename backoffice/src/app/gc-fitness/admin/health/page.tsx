@@ -258,6 +258,7 @@ export default async function HealthPage({
           fnFailed: THRESHOLDS.functionFlow.failedCritCount,
           fnRate: pct(THRESHOLDS.functionFlow.failedCritRate, locale, 0),
           fnMin: THRESHOLDS.functionFlow.minAttemptsForRate,
+          watchUsers: THRESHOLDS.watch.critUsers,
         })}{" "}
         <code>src/lib/gc-fitness/health/thresholds.ts</code>
       </section>
